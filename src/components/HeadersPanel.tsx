@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -76,8 +75,8 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
         />
       </div>
       <ScrollArea className="min-h-0 flex-1">
-        <Table className="w-full table-fixed">
-          <TableHeader>
+        <table className="w-full table-fixed text-sm">
+          <TableHeader className="sticky top-0 z-10 bg-surface">
             <TableRow>
               <TableHead className="w-44 font-mono text-[10px] tracking-[0.12em] uppercase">
                 Header
@@ -90,12 +89,14 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
           </TableHeader>
           <TableBody>
             {rows.map(({ name, value }) => (
-              <TableRow key={name}>
+              <TableRow key={name} className="h-10">
                 <TableCell className="align-top font-mono text-[11px] whitespace-nowrap text-muted-foreground">
                   {name}
                 </TableCell>
-                <TableCell className="align-top font-mono text-[11px] break-all whitespace-normal">
-                  {value}
+                <TableCell className="align-top p-0">
+                  <div className="max-h-10 overflow-x-hidden overflow-y-auto p-2 font-mono text-[11px] break-all whitespace-normal">
+                    {value}
+                  </div>
                 </TableCell>
                 <TableCell className="align-top">
                   <Button
@@ -110,7 +111,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </table>
         {rows.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No hay headers que coincidan.</p>
         ) : null}
