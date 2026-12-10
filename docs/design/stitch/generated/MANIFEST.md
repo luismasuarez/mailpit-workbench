@@ -4,8 +4,8 @@ Actualiza esta tabla a medida que exportes. La ruta base es esta carpeta.
 
 | Código | Pantalla | Carpeta | Prompt | Estado | Fecha | Notas |
 |---|---|---|---|---|---|---|
-| L1-1 | Inbox poblado (ancla) | generated/L1-1-inbox/ | PROMPT-ANCLA.txt | pendiente | — | ancla |
-| L1-2 | Mensaje abierto | generated/L1-2-mensaje-abierto/ | prompts/L1-2-mensaje-abierto.txt | pendiente | — |  |
+| L1-1 | Inbox poblado (ancla) | generated/L1-1-inbox/ | PROMPT-ANCLA.txt | refinada | 2026-12-10 | Revisado; pendientes responsive 1200–1439 y estado del inspector |
+| L1-2 | Mensaje abierto | generated/L1-2-mensaje-abierto/ | prompts/L1-2-mensaje-abierto.txt | refinada | 2026-12-10 | Adjunto añadido; pendiente rail <1200 y header móvil |
 | L1-3 | Command palette | generated/L1-3-command-palette/ | prompts/L1-3-command-palette.txt | pendiente | — |  |
 | L1-4 | Inbox vacío | generated/L1-4-inbox-vacio/ | prompts/L1-4-inbox-vacio.txt | pendiente | — |  |
 | L1-5 | Mailpit sin conexión | generated/L1-5-mailpit-sin-conexion/ | prompts/L1-5-mailpit-sin-conexion.txt | pendiente | — |  |

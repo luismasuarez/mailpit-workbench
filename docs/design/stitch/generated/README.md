@@ -4,6 +4,9 @@ Artefactos visuales generados por Stitch. **No es código de producto**: no se i
 apps/ ni packages/ y no forma parte del bundle. Es evidencia de diseño para revisar, comparar e
 implementar después.
 
+El procedimiento diario para continuar los prompts está en
+[`../COMO-CONTINUAR.md`](../COMO-CONTINUAR.md).
+
 ## Convención
 
 Cada pantalla vive en su propia carpeta:
