@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
+@import './styles/base.css';
+
+/*
+ * App-level aliases over the Instrument Glass tokens. The source of truth is
+ * DESIGN.md and src/styles/tokens.css; this file only maps short names used by
+ * the inbox styles.
+ */
+:root {
+  --bg: var(--wb-bg);
+  --bg-deep: var(--wb-bg-deep);
+  --surface: var(--wb-surface);
+  --surface-raised: var(--wb-surface-raised);
+  --surface-inset: var(--wb-surface-inset);
+  --on-surface: var(--wb-on-surface);
+  --muted: var(--wb-text-muted);
+  --disabled: var(--wb-text-disabled);
+  --border: var(--wb-border);
+  --border-strong: var(--wb-border-strong);
+  --primary: var(--wb-primary);
+  --primary-hover: var(--wb-primary-hover);
+  --accent: var(--wb-tertiary);
+  --accent-soft: var(--wb-accent-soft);
+  --success: var(--wb-success);
+  --warning: var(--wb-warning);
+  --error: var(--wb-error);
+  --error-text: var(--wb-error-text);
+  --info: var(--wb-info);
+  --mail-canvas: var(--wb-mail-canvas);
+  --code-bg: var(--wb-code-bg);
+  --radius-sm: var(--wb-radius-md);
+  --radius: var(--wb-radius-lg);
+  --radius-lg: var(--wb-radius-xl);
+  --font: var(--wb-font-ui);
+  --mono: var(--wb-font-mono);
+}
+
+html,
+body {
+  min-width: 320px;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.link-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
