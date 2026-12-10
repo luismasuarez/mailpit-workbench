@@ -15,6 +15,11 @@ const fullDateFormat = new Intl.DateTimeFormat('es', {
   timeStyle: 'short',
 })
 
+const relativeFormat = new Intl.RelativeTimeFormat('es', {
+  numeric: 'auto',
+  style: 'short',
+})
+
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null
   const date = new Date(value)
@@ -38,6 +43,24 @@ export function formatListDate(value: string | null | undefined): string {
 export function formatFullDate(value: string | null | undefined): string {
   const date = parseDate(value)
   return date ? fullDateFormat.format(date) : '—'
+}
+
+export function formatRelative(value: string | null | undefined): string {
+  const date = parseDate(value)
+  if (!date) return ''
+
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000)
+  const abs = Math.abs(seconds)
+
+  if (abs < 60) return relativeFormat.format(0, 'second')
+  if (abs < 3600) return relativeFormat.format(Math.round(seconds / 60), 'minute')
+  if (abs < 86400) return relativeFormat.format(Math.round(seconds / 3600), 'hour')
+  return relativeFormat.format(Math.round(seconds / 86400), 'day')
+}
+
+export function projectTag(tags: string[] | null | undefined): string | null {
+  if (!tags || tags.length === 0) return null
+  return tags.find((tag) => tag.startsWith('wb.project.')) ?? null
 }
 
 export function formatSize(bytes: number | null | undefined): string {

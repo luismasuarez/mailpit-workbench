@@ -1,7 +1,16 @@
 import type { ShellStatus } from '../app/AppShell'
 
+export interface SettingsPageProps {
+  status: ShellStatus
+  mailpitUiUrl: string
+  theme: 'dark' | 'light'
+  onThemeChange: (theme: 'dark' | 'light') => void
+  projectName: string
+  projectSlug: string
+}
+
 /** Temporary composition while the M-07 settings implementation lands. */
-export function SettingsPage({ status, mailpitUiUrl }: { status: ShellStatus; mailpitUiUrl: string }) {
+export function SettingsPage({ status, mailpitUiUrl }: SettingsPageProps) {
   return (
     <div className="wb-page wb-page-enter">
       <header className="wb-page__head">

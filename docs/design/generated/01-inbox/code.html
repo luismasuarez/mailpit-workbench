@@ -1,0 +1,767 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inbox — Mailpit Workbench</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#7561d4',
+        'primary-hover': '#6851c3',
+        'secondary': '#9db4b9',
+        'tertiary': '#b4abff',
+        'neutral': '#101f22',
+        'background': '#101f22',
+        'background-deep': '#0b1618',
+        'surface': '#1c2a2d',
+        'surface-raised': '#223236',
+        'surface-inset': '#0c1114',
+        'on-surface': '#ffffff',
+        'text-muted': '#9db4b9',
+        'text-disabled': '#6f858a',
+        'border': '#3b4f54',
+        'border-strong': '#6a8288',
+        'accent-soft': '#231f38',
+        'success': '#04ab62',
+        'warning': '#d29922',
+        'error': '#E66565',
+        'error-text': '#f87171',
+        'info': '#38bdf8',
+        'chaos': '#d29922',
+        'mail-canvas': '#ffffff',
+        'code-bg': '#0c1114',
+        'glass-smoke': '#0b1018',
+        'glass-border': '#94a3b8',
+        'project-1': '#df7e7f',
+        'project-2': '#d78951',
+        'project-3': '#b69d3a',
+        'project-4': '#6cb26f',
+        'project-5': '#00b5b5',
+        'project-6': '#58a5e4',
+        'project-7': '#9e91e4',
+        'project-8': '#c882c2',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '9px',
+        'lg': '12px',
+        'xl': '14px',
+        '2xl': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'base': '4px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'shell-gap': '8px',
+        'topbar-height': '56px',
+        'sidebar-width': '240px',
+        'sidebar-collapsed': '56px',
+        'row-height': '40px',
+        'content-max': '1180px',
+      },
+      fontFamily: {
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Outfit"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'table': ['"JetBrains Mono"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'code': ['"JetBrains Mono"', 'monospace'],
+        'metric': ['"Outfit"', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['20px', { lineHeight: '1.3', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'section-title': ['14px', { lineHeight: '1.4', fontWeight: '600' }],
+        'body': ['13.5px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-mono': ['10px', { lineHeight: '1', letterSpacing: '0.14em', fontWeight: '500' }],
+        'table-header': ['10px', { lineHeight: '1', letterSpacing: '0.12em', fontWeight: '500' }],
+        'mono-id': ['11px', { lineHeight: '1.4', letterSpacing: '0.02em', fontWeight: '400' }],
+        'code': ['12px', { lineHeight: '1.5', fontWeight: '400' }],
+        'metric': ['24px', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'dialog-title': ['16px', { lineHeight: '1.3', fontWeight: '600' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    .bg-grid-masked {
+      background-image:
+        linear-gradient(to right, rgba(157, 180, 185, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(157, 180, 185, 0.06) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 75% at 50% 35%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 35%, #000 35%, transparent 100%);
+    }
+    .instrument-glass {
+      background: linear-gradient(180deg, rgba(20, 28, 44, 0.72) 0%, rgba(7, 11, 20, 0.62) 100%);
+      backdrop-filter: blur(10px) saturate(115%);
+      -webkit-backdrop-filter: blur(10px) saturate(115%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-accent-soft selection:text-tertiary">
+
+  <!-- Page field: masked 64px grid + two soft violet/indigo ambient lights -->
+  <div class="relative min-h-[1024px] w-full overflow-x-hidden bg-background p-sm flex gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="pointer-events-none fixed inset-0 bg-grid-masked" aria-hidden="true"></div>
+    <div class="pointer-events-none fixed -top-32 -left-24 w-[520px] h-[520px] rounded-full bg-primary opacity-[0.12] blur-[90px]" aria-hidden="true"></div>
+    <div class="pointer-events-none fixed -bottom-36 -right-24 w-[540px] h-[540px] rounded-full bg-tertiary opacity-[0.10] blur-[90px]" aria-hidden="true"></div>
+
+    <!-- ISLAND 1: Sidebar Glass (240px) -->
+    <aside aria-label="Navegación principal" class="relative z-10 hidden lg:flex flex-col w-sidebar-width shrink-0 min-h-[calc(1024px-16px)] rounded-xl instrument-glass p-md justify-between" data-stitch-vh="min-h-[calc(1024px-16px)]===min-h-[calc(100vh-16px)]">
+      <div class="flex flex-col gap-lg">
+        <!-- Brand -->
+        <div class="px-sm pt-xs flex items-center justify-between">
+          <div class="flex items-center gap-sm min-w-0">
+            <span class="w-6 h-6 rounded-sm bg-accent-soft border border-primary/50 flex items-center justify-center shrink-0">
+              <i data-lucide="mail" class="w-4 h-4 text-tertiary" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="section-title" class="font-title text-section-title text-on-surface truncate">Mailpit Workbench</span>
+          </div>
+        </div>
+
+        <!-- Project Switcher -->
+        <button type="button" aria-label="Cambiar proyecto activo: Franka" class="w-full h-11 px-sm rounded-md bg-surface-inset/80 hover:bg-surface border border-border flex items-center justify-between gap-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+          <div class="flex items-center gap-sm min-w-0">
+            <span class="w-2 h-2 rounded-full bg-project-5 shrink-0" aria-hidden="true"></span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">Franka</span>
+              <span data-design-text-token="mono-id" class="font-mono text-mono-id text-text-muted truncate">franka</span>
+            </div>
+          </div>
+          <i data-lucide="chevrons-up-down" class="w-4 h-4 text-secondary shrink-0" aria-hidden="true"></i>
+        </button>
+
+        <!-- Group: WORKSPACE -->
+        <nav aria-label="Workspace" class="flex flex-col gap-xs">
+          <div class="px-sm pb-xs">
+            <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase text-text-muted">WORKSPACE</span>
+          </div>
+
+          <a href="#inbox" aria-current="page" class="h-9 px-sm rounded-md bg-accent-soft border border-primary/30 border-l-2 border-l-primary flex items-center justify-between text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="inbox" class="w-4 h-4 text-tertiary" aria-hidden="true"></i>
+              <span data-design-text-token="body" class="font-body text-body">Inbox</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center h-5 min-w-[20px] px-xs rounded-full bg-primary/25 border border-primary/40 text-tertiary">
+              <span data-design-text-token="label-mono" class="font-mono text-label-mono tabular-nums">3</span>
+            </span>
+          </a>
+
+          <a href="#plantillas" class="h-9 px-sm rounded-md hover:bg-surface/70 flex items-center gap-sm text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+            <i data-lucide="file-code-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="body" class="font-body text-body">Plantillas</span>
+          </a>
+
+          <a href="#fixtures" class="h-9 px-sm rounded-md hover:bg-surface/70 flex items-center gap-sm text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+            <i data-lucide="braces" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="body" class="font-body text-body">Fixtures</span>
+          </a>
+
+          <a href="#escenarios" class="h-9 px-sm rounded-md hover:bg-surface/70 flex items-center gap-sm text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+            <i data-lucide="workflow" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="body" class="font-body text-body">Escenarios</span>
+          </a>
+
+          <a href="#runs" class="h-9 px-sm rounded-md hover:bg-surface/70 flex items-center justify-between text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="play-circle" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="body" class="font-body text-body">Runs</span>
+            </span>
+            <span class="font-mono text-mono-id text-text-muted tabular-nums">14</span>
+          </a>
+        </nav>
+
+        <!-- Group: OPERATIONS -->
+        <nav aria-label="Operations" class="flex flex-col gap-xs">
+          <div class="px-sm pb-xs">
+            <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase text-text-muted">OPERATIONS</span>
+          </div>
+
+          <a href="#chaos" class="h-9 px-sm rounded-md hover:bg-surface/70 flex items-center gap-sm text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+            <i data-lucide="zap" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="body" class="font-body text-body">Chaos</span>
+          </a>
+
+          <a href="#release" class="h-9 px-sm rounded-md hover:bg-surface/70 flex items-center gap-sm text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+            <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="body" class="font-body text-body">Release</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="pt-md border-t border-border/60 flex items-center justify-between">
+        <a href="#settings" class="flex-1 h-8 px-sm rounded-md hover:bg-surface/70 flex items-center gap-sm text-secondary hover:text-on-surface transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+          <i data-lucide="settings" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Settings</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ISLAND 2: Main Glass (Header 56px + Content + Capabilities Footer 32px) -->
+    <div class="relative z-10 flex-1 min-w-0 min-h-[calc(1024px-16px)] rounded-xl instrument-glass flex flex-col overflow-hidden" data-stitch-vh="min-h-[calc(1024px-16px)]===min-h-[calc(100vh-16px)]">
+
+      <!-- Integrated Topbar (56px) -->
+      <header class="h-topbar-height shrink-0 px-lg border-b border-border/60 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Colapsar barra lateral" class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-surface/80 hover:bg-surface-raised text-secondary hover:text-on-surface border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+            <i data-lucide="panel-left" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+
+          <nav aria-label="Breadcrumb" class="flex items-center gap-sm text-body-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Franka</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-text-disabled" aria-hidden="true"></i>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Inbox</span>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <!-- Mailpit Status Chip (solid, no glass) -->
+          <div class="h-7 px-sm rounded-full bg-surface border border-border flex items-center gap-sm">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Mailpit conectado" class="w-2 h-2 rounded-full bg-success ring-4 ring-success/20"></span>
+            <span data-design-text-token="mono-id" class="font-mono text-mono-id text-on-surface tabular-nums">Mailpit v1.34.1</span>
+          </div>
+
+          <!-- Command Palette Trigger -->
+          <button type="button" class="h-8 px-sm rounded-md bg-surface-inset border border-border-strong hover:border-tertiary/70 flex items-center gap-sm text-secondary hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+            <kbd class="px-1 rounded-sm bg-surface border border-border font-mono text-label-mono text-text-muted">⌘K</kbd>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Buscar o ejecutar</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cambiar tema" class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-surface hover:bg-surface-raised text-secondary hover:text-on-surface border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+            <i data-lucide="moon" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace Content -->
+      <main class="flex-1 min-h-0 overflow-y-auto px-lg py-lg flex flex-col gap-md">
+
+        <!-- Page Header (no hero, no giant eyebrow) -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="page-title" class="font-title text-page-title text-on-surface">Inbox</h1>
+            <p data-design-text-token="body" aria-live="polite" class="font-body text-body text-text-muted tabular-nums">
+              12 mensajes · 3 sin leer · último hace 2 min
+            </p>
+          </div>
+
+          <div class="flex items-center gap-sm relative">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-sm h-9 px-md rounded-md bg-surface hover:bg-surface-raised text-on-surface border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+              <i data-lucide="external-link" class="w-4 h-4 text-secondary" aria-hidden="true"></i>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Abrir Mailpit</span>
+            </button>
+
+            <!-- Acciones Menu -->
+            <div class="relative">
+              <button id="actions-menu-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-expanded="false" aria-haspopup="menu" class="inline-flex items-center justify-center gap-sm h-9 px-md rounded-md bg-surface hover:bg-surface-raised text-on-surface border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Acciones</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-secondary" aria-hidden="true"></i>
+              </button>
+
+              <div id="actions-menu" role="menu" class="hidden absolute right-0 mt-xs w-56 rounded-lg bg-surface-raised border border-border-strong shadow-xl py-xs z-30">
+                <button role="menuitem" type="button" class="w-full px-md py-sm text-left flex items-center gap-sm hover:bg-surface text-on-surface font-body text-body-sm">
+                  <i data-lucide="check-check" class="w-4 h-4 text-secondary" aria-hidden="true"></i>
+                  <span>Marcar todo como leído</span>
+                </button>
+                <div class="my-xs border-t border-border"></div>
+                <button role="menuitem" type="button" class="w-full px-md py-sm text-left flex items-center gap-sm hover:bg-surface text-error-text font-body text-body-sm">
+                  <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+                  <span>Eliminar todo</span>
+                </button>
+              </div>
+            </div>
+
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Actualizar bandeja" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-transparent hover:bg-surface-raised text-secondary hover:text-on-surface border border-transparent hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-100">
+              <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- TOOLBAR (40px, solid, border-b, NO glass) -->
+        <div class="pb-sm border-b border-border flex flex-col gap-sm">
+          <div class="min-h-[40px] flex flex-wrap items-center justify-between gap-sm">
+            <div class="flex flex-wrap items-center gap-sm flex-1 min-w-[260px]">
+              <!-- Search Input -->
+              <div class="relative flex items-center w-full max-w-[280px]">
+                <span aria-hidden="true" class="absolute left-3 text-secondary pointer-events-none flex items-center">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="search" aria-label="Buscar en Franka" placeholder="Buscar en Franka…" class="w-full h-9 pl-9 pr-3 rounded-md bg-surface-inset border border-border-strong text-on-surface font-body text-body placeholder:text-text-disabled focus:outline-none focus:border-tertiary focus:ring-2 focus:ring-primary/35">
+              </div>
+
+              <!-- Filter Chips (solid, no glass) -->
+              <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Filtros rápidos">
+                <button type="button" class="h-8 px-md rounded-full bg-accent-soft border border-primary/50 text-tertiary font-body text-body-sm">
+                  Todos
+                </button>
+                <button type="button" class="h-8 px-md rounded-full bg-surface-raised hover:bg-surface border border-border text-secondary hover:text-on-surface font-body text-body-sm transition-colors duration-100">
+                  No leídos
+                </button>
+                <button type="button" class="h-8 px-md rounded-full bg-surface-raised hover:bg-surface border border-border text-secondary hover:text-on-surface font-body text-body-sm transition-colors duration-100">
+                  Con adjuntos
+                </button>
+                <button type="button" class="h-8 px-md rounded-full bg-surface-raised hover:bg-surface border border-border text-secondary hover:text-on-surface inline-flex items-center gap-xs font-body text-body-sm transition-colors duration-100">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4" aria-hidden="true"></i>
+                  <span>Filtros</span>
+                  <span class="px-1 rounded-full bg-accent-soft border border-primary/40 font-mono text-label-mono text-tertiary tabular-nums">3</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-sm">
+              <button type="button" class="h-8 px-md rounded-md bg-surface-raised hover:bg-surface border border-border text-secondary hover:text-on-surface inline-flex items-center gap-xs font-body text-body-sm">
+                <span>Orden: Recientes</span>
+                <i data-lucide="chevron-down" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" aria-label="Refrescar resultados" class="w-8 h-8 rounded-md bg-surface-raised hover:bg-surface border border-border text-secondary hover:text-on-surface inline-flex items-center justify-center">
+                <i data-lucide="rotate-cw" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Removable Filter Chips -->
+          <div class="flex flex-wrap items-center gap-xs" aria-label="Filtros activos">
+            <span class="inline-flex items-center gap-xs h-7 px-sm rounded-full bg-surface-raised border border-border text-on-surface font-body text-body-sm">
+              <span>Proyecto: Franka</span>
+              <button type="button" aria-label="Quitar filtro Proyecto: Franka" class="text-text-muted hover:text-on-surface">
+                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
+              </button>
+            </span>
+            <span class="inline-flex items-center gap-xs h-7 px-sm rounded-full bg-surface-raised border border-border text-on-surface font-body text-body-sm">
+              <span>No leídos</span>
+              <button type="button" aria-label="Quitar filtro No leídos" class="text-text-muted hover:text-on-surface">
+                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
+              </button>
+            </span>
+            <span class="inline-flex items-center gap-xs h-7 px-sm rounded-full bg-surface-raised border border-border text-on-surface font-body text-body-sm">
+              <span>Con adjuntos</span>
+              <button type="button" aria-label="Quitar filtro Con adjuntos" class="text-text-muted hover:text-on-surface">
+                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
+              </button>
+            </span>
+            <button type="button" class="h-7 px-sm rounded-full text-tertiary hover:text-on-surface font-body text-body-sm">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Three-Panel Inbox Layout (Solid Data Planes, NO glass) -->
+        <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)_320px] gap-md items-stretch">
+
+          <!-- PANEL 1: Message List (360px) -->
+          <section aria-label="Lista de mensajes" class="bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
+            <!-- Header 40px -->
+            <div class="h-10 px-md bg-surface-raised border-b border-border flex items-center justify-between shrink-0">
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="table-header" class="font-table text-table-header uppercase text-secondary">MENSAJES</span>
+                <span data-design-text-token="mono-id" class="font-mono text-mono-id text-on-surface tabular-nums">12</span>
+              </div>
+              <button type="button" aria-label="Alternar vista compacta o expandida" class="w-7 h-7 rounded-sm bg-surface hover:bg-border/40 border border-border text-secondary hover:text-on-surface inline-flex items-center justify-center">
+                <i data-lucide="list" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <!-- Rows (min 68px, separated by 1px border, NO cards, NO checkboxes) -->
+            <ul class="divide-y divide-border overflow-y-auto flex-1" role="listbox" aria-label="Mensajes">
+              <!-- Row 1: Selected, Unread -->
+              <li role="option" aria-selected="true" tabindex="0" class="min-h-[68px] p-md bg-accent-soft border-l-2 border-l-primary cursor-pointer flex flex-col justify-between gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                    <span class="sr-only">sin leer</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface truncate">Franka</span>
+                  </div>
+                  <div class="flex items-center gap-xs shrink-0 font-mono text-mono-id text-text-muted tabular-nums">
+                    <i data-lucide="paperclip" class="w-3 h-3 text-secondary" aria-label="Con adjunto"></i>
+                    <span>24 KB</span>
+                    <span>10:42</span>
+                  </div>
+                </div>
+                <div class="font-body text-body-sm font-medium text-on-surface truncate">
+                  Tu voucher está listo
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted truncate">Descarga tu comprobante antes de…</span>
+                  <span aria-label="Etiqueta de proyecto: wb.project.franka" class="font-mono text-label-mono text-tertiary shrink-0">wb.project.franka</span>
+                </div>
+              </li>
+
+              <!-- Row 2 -->
+              <li role="option" aria-selected="false" tabindex="0" class="min-h-[68px] p-md hover:bg-surface-raised transition-colors duration-100 cursor-pointer flex flex-col justify-between gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                    <span class="sr-only">sin leer</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface truncate">Franka Onboarding</span>
+                  </div>
+                  <div class="flex items-center gap-xs shrink-0 font-mono text-mono-id text-text-muted tabular-nums">
+                    <span>18 KB</span>
+                    <span>10:35</span>
+                  </div>
+                </div>
+                <div class="font-body text-body-sm font-medium text-on-surface truncate">
+                  Bienvenida a Franka
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted truncate">Tu cuenta quedó lista para operar…</span>
+                  <span aria-label="Etiqueta de proyecto: wb.project.franka" class="font-mono text-label-mono text-text-muted shrink-0">wb.project.franka</span>
+                </div>
+              </li>
+
+              <!-- Row 3: Attachment -->
+              <li role="option" aria-selected="false" tabindex="0" class="min-h-[68px] p-md hover:bg-surface-raised transition-colors duration-100 cursor-pointer flex flex-col justify-between gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-secondary truncate">Franka Billing</span>
+                  </div>
+                  <div class="flex items-center gap-xs shrink-0 font-mono text-mono-id text-text-muted tabular-nums">
+                    <i data-lucide="paperclip" class="w-3 h-3 text-secondary" aria-label="Con adjunto"></i>
+                    <span>48 KB</span>
+                    <span>10:19</span>
+                  </div>
+                </div>
+                <div class="font-body text-body-sm font-medium text-secondary truncate">
+                  Factura #1042 pagada
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted truncate">Adjuntamos el PDF de tu pago…</span>
+                  <span aria-label="Etiqueta de proyecto: wb.project.franka" class="font-mono text-label-mono text-text-muted shrink-0">wb.project.franka</span>
+                </div>
+              </li>
+
+              <!-- Row 4 -->
+              <li role="option" aria-selected="false" tabindex="0" class="min-h-[68px] p-md hover:bg-surface-raised transition-colors duration-100 cursor-pointer flex flex-col justify-between gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                    <span class="sr-only">sin leer</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface truncate">Franka Auth</span>
+                  </div>
+                  <div class="flex items-center gap-xs shrink-0 font-mono text-mono-id text-text-muted tabular-nums">
+                    <span>14 KB</span>
+                    <span>09:54</span>
+                  </div>
+                </div>
+                <div class="font-body text-body-sm font-medium text-on-surface truncate">
+                  Restablece tu contraseña
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted truncate">Enlace válido durante 15 minutos…</span>
+                  <span aria-label="Etiqueta de proyecto: wb.project.franka" class="font-mono text-label-mono text-text-muted shrink-0">wb.project.franka</span>
+                </div>
+              </li>
+
+              <!-- Row 5: UNASSIGNED (Sin proyecto with amber warning icon) -->
+              <li role="option" aria-selected="false" tabindex="0" class="min-h-[68px] p-md hover:bg-surface-raised transition-colors duration-100 cursor-pointer flex flex-col justify-between gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-secondary truncate">Mailer Daemon</span>
+                  </div>
+                  <div class="flex items-center gap-xs shrink-0 font-mono text-mono-id text-text-muted tabular-nums">
+                    <span>32 KB</span>
+                    <span>09:12</span>
+                  </div>
+                </div>
+                <div class="font-body text-body-sm font-medium text-secondary truncate">
+                  Resumen semanal
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted truncate">Reporte de envíos sin tag asignado…</span>
+                  <span class="inline-flex items-center gap-1 text-warning shrink-0">
+                    <i data-lucide="alert-triangle" class="w-3 h-3" aria-hidden="true"></i>
+                    <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase">Sin proyecto</span>
+                  </span>
+                </div>
+              </li>
+            </ul>
+
+            <!-- Pie de lista (40px) -->
+            <div class="h-10 px-md bg-surface-raised border-t border-border flex items-center justify-between gap-sm shrink-0">
+              <span data-design-text-token="mono-id" class="font-mono text-mono-id text-text-muted tabular-nums">1–12 de 12</span>
+              <div class="flex items-center gap-xs">
+                <button type="button" class="h-7 px-sm rounded-sm bg-surface border border-border font-mono text-mono-id text-secondary inline-flex items-center gap-xs">
+                  <span>50 por página</span>
+                  <i data-lucide="chevron-down" class="w-3 h-3" aria-hidden="true"></i>
+                </button>
+                <button type="button" disabled aria-label="Página anterior" class="w-7 h-7 rounded-sm bg-surface border border-border text-text-disabled inline-flex items-center justify-center cursor-not-allowed">
+                  <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button type="button" disabled aria-label="Página siguiente" class="w-7 h-7 rounded-sm bg-surface border border-border text-text-disabled inline-flex items-center justify-center cursor-not-allowed">
+                  <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 2: Mail Preview -->
+          <section aria-label="Vista previa del correo" class="bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
+            <!-- Preview Toolbar -->
+            <div class="min-h-[40px] px-md py-1 bg-surface-raised border-b border-border flex flex-wrap items-center justify-between gap-xs shrink-0">
+              <div class="flex items-center gap-xs shrink-0" role="tablist" aria-label="Modo de inspección">
+                <button type="button" role="tab" aria-selected="true" class="preview-tab h-7 px-sm rounded-sm bg-accent-soft text-tertiary border border-primary/40 font-body text-body-sm" data-tab="preview">Vista previa</button>
+                <button type="button" role="tab" aria-selected="false" class="preview-tab h-7 px-sm rounded-sm text-secondary hover:text-on-surface font-body text-body-sm" data-tab="headers">Headers</button>
+                <button type="button" role="tab" aria-selected="false" class="preview-tab h-7 px-sm rounded-sm text-secondary hover:text-on-surface font-body text-body-sm inline-flex items-center gap-1" data-tab="checks">
+                  <span>Checks</span>
+                  <span class="font-mono text-label-mono text-text-muted tabular-nums">0</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="preview-tab h-7 px-sm rounded-sm text-secondary hover:text-on-surface font-body text-body-sm inline-flex items-center gap-1" data-tab="attachments">
+                  <span>Adjuntos</span>
+                  <span class="font-mono text-label-mono text-tertiary tabular-nums">1</span>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-xs shrink-0">
+                <button type="button" class="h-7 px-sm rounded-sm bg-surface border border-border text-secondary hover:text-on-surface inline-flex items-center gap-1 font-body text-body-sm">
+                  <span>Fuente: Renderizado</span>
+                  <i data-lucide="chevron-down" class="w-3 h-3" aria-hidden="true"></i>
+                </button>
+                <button type="button" aria-label="Vista móvil" class="w-7 h-7 rounded-sm text-secondary hover:text-on-surface inline-flex items-center justify-center">
+                  <i data-lucide="smartphone" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button type="button" aria-label="Vista tablet" class="w-7 h-7 rounded-sm text-secondary hover:text-on-surface inline-flex items-center justify-center">
+                  <i data-lucide="tablet" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button type="button" aria-label="Vista escritorio" class="w-7 h-7 rounded-sm bg-surface border border-border-strong text-on-surface inline-flex items-center justify-center">
+                  <i data-lucide="monitor" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <span class="px-xs font-mono text-mono-id text-text-muted tabular-nums">100 %</span>
+                <button type="button" aria-label="Actualizar preview" class="w-7 h-7 rounded-sm bg-surface hover:bg-border/40 border border-border text-secondary hover:text-on-surface inline-flex items-center justify-center">
+                  <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dark Inset Well with 600px White Mail Canvas -->
+            <div class="flex-1 bg-surface-inset p-md overflow-y-auto flex flex-col items-center gap-sm">
+              <div class="w-full max-w-[600px] flex items-center justify-between">
+                <span data-design-text-token="mono-id" class="font-mono text-mono-id text-text-muted">Preview en sandbox · imágenes remotas bloqueadas</span>
+              </div>
+
+              <!-- Tab: Vista previa (Default) -->
+              <div id="tab-preview" class="tab-panel w-full max-w-[600px] flex-1 flex flex-col">
+                <div title="Vista previa HTML del correo: Tu voucher está listo" class="w-full flex-1 bg-mail-canvas text-neutral rounded-md p-xl border border-border/30 flex flex-col gap-lg">
+                  <div class="border-b border-border/20 pb-md flex items-center justify-between">
+                    <span class="font-title text-dialog-title text-neutral">Franka</span>
+                    <span class="font-mono text-mono-id text-border">VOUCHER-2026</span>
+                  </div>
+                  <div class="flex flex-col gap-md">
+                    <h2 class="font-title text-page-title text-neutral">Tu voucher está listo</h2>
+                    <p class="font-body text-body text-border">
+                      Emitimos el comprobante de tu última operación en Franka. Puedes descargar el PDF adjunto o validar el código en caja.
+                    </p>
+                    <div class="my-sm p-lg rounded-md bg-mail-canvas border border-border/30 text-center">
+                      <span class="font-mono text-dialog-title whitespace-nowrap tracking-wider text-neutral tabular-nums">FRK-9420-88</span>
+                    </div>
+                    <p class="font-body text-body-sm text-border">
+                      Válido hasta el 31 de diciembre de 2026. Si necesitas reenviarlo, hazlo desde tu panel en
+                      <a href="#voucher" class="underline text-primary-hover">https://app.franka.local/vouchers</a>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab: Headers -->
+              <div id="tab-headers" class="tab-panel hidden w-full max-w-[600px] flex-1">
+                <pre class="w-full h-full bg-code-bg border border-border rounded-md p-lg font-code text-code text-on-surface overflow-x-auto">Message-ID: &lt;msg_01J9X4K8@franka.local&gt;
+From: Franka &lt;no-reply@franka.local&gt;
+To: ana.silva@cliente.test
+Subject: Tu voucher está listo
+X-Mailpit-Tag: wb.project.franka
+Date: Thu, 10 Dec 2026 10:42:08 -0300
+Content-Type: multipart/mixed; boundary=&#34;b_voucher_1&#34;</pre>
+              </div>
+
+              <!-- Tab: Checks -->
+              <div id="tab-checks" class="tab-panel hidden w-full max-w-[600px] flex-1">
+                <div class="p-xl rounded-md bg-surface border border-border flex flex-col items-center text-center gap-sm">
+                  <i data-lucide="shield-check" class="w-6 h-6 text-secondary" aria-hidden="true"></i>
+                  <span data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Checks disponibles en S6</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Los análisis HTML Check y Link Check se activan en el hito S6.</span>
+                </div>
+              </div>
+
+              <!-- Tab: Adjuntos -->
+              <div id="tab-attachments" class="tab-panel hidden w-full max-w-[600px] flex-1">
+                <div class="p-md rounded-md bg-surface border border-border flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-sm">
+                    <i data-lucide="file-text" class="w-4 h-4 text-tertiary" aria-hidden="true"></i>
+                    <span class="font-mono text-mono-id text-on-surface">voucher.pdf · 24 KB</span>
+                  </div>
+                  <button type="button" class="h-8 px-md rounded-md bg-surface-raised border border-border-strong font-body text-body-sm text-on-surface">Descargar</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 3: Inspector (320px on xl, collapsible below) -->
+          <aside aria-label="Inspector de mensaje" class="hidden xl:flex bg-surface border border-border rounded-lg flex-col overflow-hidden">
+            <div class="h-10 px-md bg-surface-raised border-b border-border flex items-center justify-between shrink-0">
+              <span data-design-text-token="table-header" class="font-table text-table-header uppercase text-secondary">INSPECTOR</span>
+              <span data-design-text-token="mono-id" class="font-mono text-mono-id text-tertiary">msg_01J9X4K8</span>
+            </div>
+
+            <div class="p-md flex-1 overflow-y-auto flex flex-col gap-md">
+              <!-- Sender & Metadata -->
+              <div class="flex items-center gap-sm">
+                <span class="w-8 h-8 rounded-md bg-accent-soft border border-primary/40 flex items-center justify-center font-mono text-mono-id text-tertiary shrink-0" aria-hidden="true">FR</span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface truncate">Franka</span>
+                  <span data-design-text-token="mono-id" class="font-mono text-mono-id text-text-muted truncate">no-reply@franka.local</span>
+                </div>
+              </div>
+
+              <dl class="grid grid-cols-[64px_1fr] gap-y-xs gap-x-sm text-body-sm">
+                <dt class="text-text-muted">Para</dt>
+                <dd class="font-mono text-mono-id text-on-surface truncate">ana.silva@cliente.test</dd>
+                <dt class="text-text-muted">Fecha</dt>
+                <dd class="font-mono text-mono-id text-on-surface tabular-nums">10 dic 2026 · 10:42</dd>
+              </dl>
+
+              <div class="border-t border-border/70"></div>
+
+              <!-- Managed Project Tag (no x remove button) -->
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase text-text-muted">TAGS</span>
+                <div class="flex items-center gap-xs">
+                  <span aria-label="Etiqueta de proyecto gestionada: wb.project.franka" class="inline-flex items-center gap-xs h-6 px-sm rounded-full bg-accent-soft border border-primary/40 font-mono text-mono-id text-tertiary">
+                    <span class="w-2 h-2 rounded-full bg-project-5" aria-hidden="true"></span>
+                    <span>wb.project.franka</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="border-t border-border/70"></div>
+
+              <!-- Checks -->
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase text-text-muted">CHECKS</span>
+                <div class="flex flex-col gap-xs">
+                  <div class="p-sm rounded-md bg-surface-inset border border-border flex items-center justify-between">
+                    <span class="font-body text-body-sm text-on-surface">HTML</span>
+                    <span class="font-mono text-label-mono uppercase text-secondary">S6</span>
+                  </div>
+                  <div class="p-sm rounded-md bg-surface-inset border border-border flex items-center justify-between">
+                    <span class="font-body text-body-sm text-on-surface">Links</span>
+                    <span class="font-mono text-label-mono uppercase text-secondary">S6</span>
+                  </div>
+                  <div class="p-sm rounded-md bg-surface-inset border border-border flex items-center justify-between gap-sm">
+                    <span class="font-body text-body-sm text-text-muted">Spam: No disponible</span>
+                    <a href="#settings" class="font-body text-body-sm text-tertiary hover:underline">Configurar</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-border/70"></div>
+
+              <!-- Attachments -->
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase text-text-muted">ADJUNTOS</span>
+                <div class="p-sm rounded-md bg-surface-inset border border-border flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-sm min-w-0">
+                    <i data-lucide="paperclip" class="w-4 h-4 text-secondary shrink-0" aria-hidden="true"></i>
+                    <span class="font-mono text-mono-id text-on-surface truncate">voucher.pdf · 24 KB</span>
+                  </div>
+                  <button type="button" class="h-7 px-sm rounded-sm bg-surface hover:bg-surface-raised border border-border text-on-surface font-body text-body-sm shrink-0">
+                    Descargar
+                  </button>
+                </div>
+              </div>
+
+              <div class="border-t border-border/70"></div>
+
+              <!-- Actions -->
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-mono" class="font-label text-label-mono uppercase text-text-muted">ACCIONES</span>
+                <button type="button" class="w-full h-8 px-sm rounded-md bg-surface-raised hover:bg-border/40 border border-border-strong text-on-surface flex items-center gap-sm font-body text-body-sm">
+                  <i data-lucide="mail" class="w-4 h-4 text-secondary" aria-hidden="true"></i>
+                  <span>Marcar como no leído</span>
+                </button>
+                <button type="button" class="w-full h-8 px-sm rounded-md bg-surface-raised hover:bg-border/40 border border-border-strong text-on-surface flex items-center gap-sm font-body text-body-sm">
+                  <i data-lucide="download" class="w-4 h-4 text-secondary" aria-hidden="true"></i>
+                  <span>Descargar .eml</span>
+                </button>
+                <button type="button" disabled title="Relay deshabilitado" class="w-full h-8 px-sm rounded-md bg-surface-inset border border-border text-text-disabled flex items-center justify-between font-body text-body-sm cursor-not-allowed">
+                  <span class="flex items-center gap-sm">
+                    <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>Release</span>
+                  </span>
+                  <span class="font-mono text-label-mono">Relay deshabilitado</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </main>
+
+      <!-- Always-visible Capabilities Footer (32px, solid, inside main) -->
+      <footer class="h-8 shrink-0 px-lg bg-surface-inset border-t border-border flex items-center justify-between gap-md font-mono text-label-mono text-text-muted">
+        <div class="flex items-center gap-md">
+          <span>Mailpit v1.34.1 · live on · webhook off · chaos off · relay off</span>
+        </div>
+        <div class="flex items-center gap-md">
+          <span class="tabular-nums">127.0.0.1:1025</span>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <script>
+    const actionsBtn = document.getElementById('actions-menu-btn');
+    const actionsMenu = document.getElementById('actions-menu');
+    if (actionsBtn && actionsMenu) {
+      actionsBtn.addEventListener('click', () => {
+        const isHidden = actionsMenu.classList.contains('hidden');
+        actionsMenu.classList.toggle('hidden', !isHidden);
+        actionsBtn.setAttribute('aria-expanded', String(isHidden));
+      });
+    }
+
+    document.querySelectorAll('.preview-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.preview-tab').forEach((t) => {
+          t.setAttribute('aria-selected', 'false');
+          t.classList.remove('bg-accent-soft', 'text-tertiary', 'border', 'border-primary/40');
+          t.classList.add('text-secondary');
+        });
+        btn.setAttribute('aria-selected', 'true');
+        btn.classList.add('bg-accent-soft', 'text-tertiary', 'border', 'border-primary/40');
+        btn.classList.remove('text-secondary');
+
+        document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
+        const activePanel = document.getElementById('tab-' + target);
+        if (activePanel) activePanel.classList.remove('hidden');
+      });
+    });
+  </script>
+
+
+</body></html>

@@ -17,6 +17,22 @@ const mailpitProxy: ProxyOptions = {
     proxy.on('proxyReqWs', (proxyReq) => {
       proxyReq.setHeader('origin', mailpitUrl)
     })
+    // Mailpit allows remote images in its preview; the workbench promises a
+    // sandbox with remote assets blocked, so enforce it at the proxy boundary.
+    proxy.on('proxyRes', (proxyRes, req) => {
+      if (req.url?.startsWith('/view/')) {
+        proxyRes.headers['content-security-policy'] = [
+          "default-src 'none'",
+          "img-src 'self' data:",
+          "style-src 'self' 'unsafe-inline'",
+          "font-src 'self' data:",
+          "media-src 'self'",
+          "script-src 'none'",
+          "form-action 'none'",
+          "base-uri 'none'",
+        ].join('; ')
+      }
+    })
   },
 }
 

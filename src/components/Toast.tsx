@@ -1,4 +1,5 @@
 import { Icon } from './ds/Icon'
+import './toast.css'
 
 export type ToastTone = 'success' | 'error'
 

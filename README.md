@@ -4,9 +4,11 @@ UI de escritorio para probar correo transaccional en local sobre [Mailpit](https
 Mailpit sigue siendo el motor (API y SMTP); este workbench añade proyectos, índice local,
 asignación por tag y estados explícitos para cada capacidad.
 
-Estado actual: **MVP-2 en construcción**. Funcionan el shell, la bandeja con detalle e inspector,
-headers/fuente/raw, adjuntos y los empty states. Checks, chaos, release y plantillas se muestran
-como capacidades planificadas con su fase, nunca como acciones muertas.
+Estado actual: **MVP-2 en construcción**. Funcionan el shell, la bandeja de tres paneles (lista,
+preview e inspector), búsqueda, filtros, orden y paginación local sobre la ventana de Mailpit,
+headers/fuente/raw, adjuntos, acciones de lectura y borrado con confirmación, y los empty states.
+Checks, chaos, release y plantillas se muestran como capacidades planificadas con su fase, nunca
+como acciones muertas.
 
 ## Requisitos
 
@@ -33,9 +35,10 @@ API.
 
 ```
 src/
-  app/            AppShell (sidebar + header + footer), navegación
+  app/            AppShell (sidebar + header + footer), navegación y CSS del shell
+  components/     lista, preview, inspector, diálogos y toasts de la bandeja
   components/ds/  primitivos del design system (Button, Chip, Panel, Status…)
-  features/inbox/ bandeja, detalle, inspector y su CSS
+  features/inbox/ controlador de la bandeja, toolbar y CSS de los tres paneles
   pages/          InboxPage, SettingsPage, UnavailablePage
   lib/            adaptador de Mailpit y formateo
   styles/         tokens.css (Instrument Glass) y base/ds

@@ -1,199 +1,129 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DeleteDialog } from '../components/DeleteDialog'
-import { Button } from '../components/ds/Button'
-import { InboxList, type InboxFilter } from '../components/InboxList'
-import { MessageView } from '../components/MessageView'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { InboxList } from '../components/InboxList'
+import { MessageInspector } from '../components/MessageInspector'
+import { MessagePreview } from '../components/MessagePreview'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Toast, type ToastState } from '../components/Toast'
-import '../App.css'
+import { Icon } from '../components/ds/Icon'
+import { InboxToolbar } from '../features/inbox/InboxToolbar'
+import { useInbox, type InboxFilter } from '../features/inbox/useInbox'
 import {
+  deleteAllMessages,
   deleteMessages,
-  getHeaders,
-  getMessage,
-  listMessages,
-  searchMessages,
-  setRead,
-  type MailpitHeaders,
-  type MailpitMessageDetail,
-  type MailpitMessageSummary,
+  markAllRead,
+  MAILPIT_UI_URL,
 } from '../lib/mailpit'
-
-function buildSearchQuery(query: string, filter: InboxFilter): string {
-  const parts: string[] = []
-  if (query) parts.push(query)
-  if (filter === 'unread') parts.push('is:unread')
-  if (filter === 'attachments') parts.push('has:attachment')
-  return parts.join(' ')
-}
-
-function readInitialSelectedId(): string | null {
-  return new URLSearchParams(window.location.search).get('id')
-}
+import { formatRelative, pluralize } from '../lib/format'
+import '../features/inbox/inbox.css'
 
 export interface InboxPageProps {
   projectName: string
+  projectSlug: string
+  smtpAddress: string
   onUnreadChange: (count: number) => void
 }
 
-export function InboxPage({ projectName, onUnreadChange }: InboxPageProps) {
-  const [messages, setMessages] = useState<MailpitMessageSummary[]>([])
-  const [total, setTotal] = useState(0)
-  const [unread, setUnread] = useState(0)
-  const [loadingList, setLoadingList] = useState(true)
-  const [listError, setListError] = useState<string | null>(null)
+type ConfirmState =
+  | { kind: 'message'; id: string; subject: string }
+  | {
+      kind: 'bulk'
+      ids: string[]
+      count: number
+      unread: number
+      scope: string
+    }
 
-  const [query, setQuery] = useState('')
-  const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [filter, setFilter] = useState<InboxFilter>('all')
-  const [limit, setLimit] = useState(50)
+function filterLabel(filter: InboxFilter): string {
+  if (filter === 'unread') return 'No leídos'
+  if (filter === 'attachments') return 'Con adjuntos'
+  return 'Todos'
+}
 
-  const [selectedId, setSelectedId] = useState<string | null>(readInitialSelectedId)
-  const [selected, setSelected] = useState<MailpitMessageSummary | null>(null)
-  const [detail, setDetail] = useState<MailpitMessageDetail | null>(null)
-  const [headers, setHeaders] = useState<MailpitHeaders | null>(null)
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState<string | null>(null)
-  const [previewKey, setPreviewKey] = useState(0)
+export function InboxPage({
+  projectName,
+  projectSlug,
+  smtpAddress,
+  onUnreadChange,
+}: InboxPageProps) {
+  const inbox = useInbox()
+  const {
+    messages,
+    visible,
+    matchingCount,
+    unread,
+    globalUnread,
+    lastReceived,
+    loading,
+    error,
+    query,
+    setQuery,
+    filter,
+    setFilter,
+    sort,
+    setSort,
+    hasFilters,
+    searchQuery,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    rangeStart,
+    rangeEnd,
+    canPrev,
+    canNext,
+    selectedId,
+    select,
+    clearSelection,
+    selectedSummary,
+    detail,
+    headers,
+    detailLoading,
+    detailError,
+    markRead,
+    clearFilters,
+    refresh,
+  } = inbox
 
   const [toast, setToast] = useState<ToastState | null>(null)
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [previewKey, setPreviewKey] = useState(0)
 
-  const listSeq = useRef(0)
-  const detailSeq = useRef(0)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const toastTimer = useRef<number | null>(null)
-  const messagesRef = useRef(messages)
-  const globalUnreadRef = useRef(0)
-
-  const selectedSummary = useMemo(() => {
-    if (!selectedId) return selected
-    return messages.find((message) => message.ID === selectedId) ?? selected
-  }, [messages, selected, selectedId])
+  const openedRef = useRef<string | null>(null)
 
   useEffect(() => {
-    messagesRef.current = messages
-  }, [messages])
-
-  const clearSelection = useCallback(() => {
-    setSelectedId(null)
-    setSelected(null)
-    setDetail(null)
-    setHeaders(null)
-    setDetailError(null)
-    setDetailLoading(false)
-  }, [])
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = query.trim()
-      if (next === debouncedQuery) return
-      setDebouncedQuery(next)
-      setLimit(50)
-      clearSelection()
-    }, 250)
-    return () => window.clearTimeout(timer)
-  }, [query, debouncedQuery, clearSelection])
-
-  const fetchList = useCallback(
-    async (silent = false) => {
-      const seq = ++listSeq.current
-      if (!silent) setLoadingList(true)
-
-      const searchQuery = buildSearchQuery(debouncedQuery, filter)
-
-      try {
-        const nextList = searchQuery
-          ? await searchMessages(searchQuery, limit)
-          : await listMessages(limit)
-
-        if (seq !== listSeq.current) return
-
-        setMessages(nextList.messages)
-        setTotal(nextList.messages_count)
-        setUnread(nextList.messages_unread)
-        globalUnreadRef.current = nextList.unread
-        onUnreadChange(nextList.unread)
-        setListError(null)
-      } catch (cause) {
-        if (seq !== listSeq.current) return
-        setListError(
-          cause instanceof Error ? cause.message : 'No se pudo conectar con Mailpit.',
-        )
-      } finally {
-        if (seq === listSeq.current && !silent) setLoadingList(false)
-      }
-    },
-    [debouncedQuery, filter, limit, onUnreadChange],
-  )
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- initial list fetch
-    void fetchList()
-  }, [fetchList])
+    onUnreadChange(globalUnread)
+  }, [globalUnread, onUnreadChange])
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void fetchList(true)
-    }, 2000)
+      if (document.visibilityState === 'visible') refresh()
+    }, 4000)
     return () => window.clearInterval(interval)
-  }, [fetchList])
-
-  const loadDetail = useCallback(
-    async (id: string) => {
-      const seq = ++detailSeq.current
-      const wasUnread = messagesRef.current.some(
-        (message) => message.ID === id && !message.Read,
-      )
-      setDetailLoading(true)
-      setDetailError(null)
-
-      try {
-        const [nextDetail, nextHeaders] = await Promise.all([
-          getMessage(id),
-          getHeaders(id),
-        ])
-        if (seq !== detailSeq.current) return
-
-        setDetail(nextDetail)
-        setHeaders(nextHeaders)
-        setMessages((prev) =>
-          prev.map((message) =>
-            message.ID === id ? { ...message, Read: true } : message,
-          ),
-        )
-        setSelected((prev) =>
-          prev && prev.ID === id ? { ...prev, Read: true } : prev,
-        )
-
-        if (wasUnread) {
-          setUnread((current) => Math.max(0, current - 1))
-          const nextGlobal = Math.max(0, globalUnreadRef.current - 1)
-          globalUnreadRef.current = nextGlobal
-          onUnreadChange(nextGlobal)
-        }
-      } catch (cause) {
-        if (seq !== detailSeq.current) return
-        setDetailError(
-          cause instanceof Error ? cause.message : 'No se pudo abrir el mensaje.',
-        )
-      } finally {
-        if (seq === detailSeq.current) setDetailLoading(false)
-      }
-    },
-    [onUnreadChange],
-  )
+  }, [refresh])
 
   useEffect(() => {
-    if (!selectedId) return
-    // oxlint-disable-next-line react/set-state-in-effect -- loading message detail
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+    if (!menuOpen) return
 
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    if (selectedId) url.searchParams.set('id', selectedId)
-    else url.searchParams.delete('id')
-    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-  }, [selectedId])
+    const onPointerDown = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
 
   const showToast = useCallback(
     (
@@ -219,197 +149,448 @@ export function InboxPage({ projectName, onUnreadChange }: InboxPageProps) {
     [],
   )
 
+  // Opening an unread message marks it read and offers undo, as DESIGN.md requires.
+  useEffect(() => {
+    if (!selectedId) {
+      openedRef.current = null
+      return
+    }
+    if (openedRef.current === selectedId) return
+
+    const target = messages.find((message) => message.ID === selectedId)
+    if (!target) return
+
+    openedRef.current = selectedId
+    if (target.Read) return
+
+    markRead(selectedId, true)
+    // oxlint-disable-next-line react/set-state-in-effect -- feedback after auto-read
+    showToast('Marcado como leído', 'success', 'Deshacer', () => {
+      markRead(selectedId, false)
+    })
+  }, [selectedId, messages, markRead, showToast])
+
+  const handleToggleRead = useCallback(() => {
+    if (!selectedSummary) return
+    const nextRead = !selectedSummary.Read
+    openedRef.current = selectedSummary.ID
+    markRead(selectedSummary.ID, nextRead)
+    showToast(
+      nextRead ? 'Marcado como leído' : 'Marcado como no leído',
+      'success',
+      'Deshacer',
+      () => {
+        markRead(selectedSummary.ID, !nextRead)
+      },
+    )
+  }, [selectedSummary, markRead, showToast])
+
   const handleSelect = useCallback(
     (id: string) => {
-      setSelectedId(id)
-      setSelected(messages.find((message) => message.ID === id) ?? null)
-      setDetail(null)
-      setHeaders(null)
-      setDetailError(null)
+      select(id)
     },
-    [messages],
+    [select],
   )
-
-  const handleBack = useCallback(() => {
-    clearSelection()
-  }, [clearSelection])
 
   const handleFilterChange = useCallback(
     (next: InboxFilter) => {
-      setFilter(next)
-      setLimit(50)
       clearSelection()
+      setFilter(next)
     },
-    [clearSelection],
+    [clearSelection, setFilter],
   )
 
-  const handleLoadMore = useCallback(() => {
-    setLimit((current) => current + 50)
-  }, [])
+  const handleQueryChange = useCallback(
+    (value: string) => {
+      clearSelection()
+      setQuery(value)
+    },
+    [clearSelection, setQuery],
+  )
 
-  const handleRefreshList = useCallback(() => {
-    void fetchList()
-  }, [fetchList])
+  const handleClearFilters = useCallback(() => {
+    clearSelection()
+    clearFilters()
+  }, [clearSelection, clearFilters])
 
   const handleRefreshDetail = useCallback(() => {
-    if (!selectedId) return
-    void loadDetail(selectedId)
-    setPreviewKey((current) => current + 1)
-  }, [selectedId, loadDetail])
+    setPreviewKey((value) => value + 1)
+    refresh()
+  }, [refresh])
 
-  const handleToggleRead = useCallback(async () => {
-    const target = selectedSummary
-    if (!target) return
-    const nextRead = !target.Read
+  const unreadInScope = hasFilters ? unread : globalUnread
+  const scopeLabel = hasFilters
+    ? `Filtros: ${filterLabel(filter)}${query.trim() ? ` · Búsqueda: ${query.trim()}` : ''}`
+    : 'Todos los mensajes'
 
+  const handleMarkAllRead = useCallback(async () => {
+    setMenuOpen(false)
+    if (busy || unreadInScope === 0) return
+
+    setBusy(true)
     try {
-      await setRead([target.ID], nextRead)
-      setMessages((prev) =>
-        prev.map((message) =>
-          message.ID === target.ID ? { ...message, Read: nextRead } : message,
-        ),
-      )
-      setSelected((prev) =>
-        prev && prev.ID === target.ID ? { ...prev, Read: nextRead } : prev,
-      )
-
-      const delta = nextRead ? -1 : 1
-      setUnread((current) => Math.max(0, current + delta))
-      const nextGlobal = Math.max(0, globalUnreadRef.current + delta)
-      globalUnreadRef.current = nextGlobal
-      onUnreadChange(nextGlobal)
-
-      showToast(
-        nextRead ? 'Marcado como leído' : 'Marcado como no leído',
-        'success',
-        'Deshacer',
-        () => {
-          void setRead([target.ID], !nextRead)
-            .then(() => {
-              setMessages((prev) =>
-                prev.map((message) =>
-                  message.ID === target.ID
-                    ? { ...message, Read: !nextRead }
-                    : message,
-                ),
-              )
-              setSelected((prev) =>
-                prev && prev.ID === target.ID
-                  ? { ...prev, Read: !nextRead }
-                  : prev,
-              )
-              const undoDelta = nextRead ? 1 : -1
-              setUnread((current) => Math.max(0, current + undoDelta))
-              const undoGlobal = Math.max(
-                0,
-                globalUnreadRef.current + undoDelta,
-              )
-              globalUnreadRef.current = undoGlobal
-              onUnreadChange(undoGlobal)
-            })
-            .catch(() => showToast('No se pudo deshacer.', 'error'))
-        },
-      )
-    } catch (cause) {
-      showToast(
-        cause instanceof Error ? cause.message : 'No se pudo cambiar el estado.',
-        'error',
-      )
-    }
-  }, [selectedSummary, showToast, onUnreadChange])
-
-  const handleDelete = useCallback(() => {
-    if (selectedSummary) setDeleteOpen(true)
-  }, [selectedSummary])
-
-  const closeDeleteDialog = useCallback(() => {
-    if (!deleting) setDeleteOpen(false)
-  }, [deleting])
-
-  const handleConfirmDelete = useCallback(async () => {
-    const target = selectedSummary
-    if (!target) return
-
-    setDeleting(true)
-    try {
-      await deleteMessages([target.ID])
-      setMessages((prev) => prev.filter((message) => message.ID !== target.ID))
-      setTotal((current) => Math.max(0, current - 1))
+      await markAllRead(true, hasFilters ? searchQuery : undefined)
       clearSelection()
-      setDeleteOpen(false)
-      showToast('Mensaje eliminado.')
-      void fetchList(true)
+      refresh()
+      showToast(
+        unreadInScope === 1
+          ? '1 mensaje marcado como leído'
+          : `${unreadInScope} mensajes marcados como leídos`,
+      )
     } catch (cause) {
       showToast(
-        cause instanceof Error ? cause.message : 'No se pudo eliminar el mensaje.',
+        cause instanceof Error ? cause.message : 'No se pudieron marcar los mensajes.',
         'error',
       )
     } finally {
-      setDeleting(false)
+      setBusy(false)
     }
-  }, [selectedSummary, showToast, fetchList, clearSelection])
+  }, [busy, unreadInScope, hasFilters, searchQuery, clearSelection, refresh, showToast])
+
+  const openBulkDelete = useCallback(() => {
+    setMenuOpen(false)
+    if (busy || matchingCount === 0) return
+
+    const ids = hasFilters ? messages.map((message) => message.ID) : []
+    const count = hasFilters ? messages.length : matchingCount
+    if (count === 0) return
+
+    setConfirm({
+      kind: 'bulk',
+      ids,
+      count,
+      unread: hasFilters ? unread : globalUnread,
+      scope: scopeLabel,
+    })
+  }, [busy, matchingCount, hasFilters, messages, unread, globalUnread, scopeLabel])
+
+  const handleDeleteSelected = useCallback(() => {
+    setMenuOpen(false)
+    if (!selectedSummary) return
+    setConfirm({
+      kind: 'message',
+      id: selectedSummary.ID,
+      subject: selectedSummary.Subject || '(sin asunto)',
+    })
+  }, [selectedSummary])
+
+  const closeConfirm = useCallback(() => {
+    if (!busy) setConfirm(null)
+  }, [busy])
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!confirm || busy) return
+
+    setBusy(true)
+    try {
+      if (confirm.kind === 'message') {
+        await deleteMessages([confirm.id])
+        showToast('Mensaje eliminado.')
+      } else if (confirm.ids.length > 0) {
+        await deleteMessages(confirm.ids)
+        showToast(
+          confirm.count === 1
+            ? '1 mensaje eliminado.'
+            : `${confirm.count} mensajes eliminados.`,
+        )
+      } else {
+        await deleteAllMessages()
+        showToast(
+          confirm.count === 1
+            ? '1 mensaje eliminado.'
+            : `${confirm.count} mensajes eliminados.`,
+        )
+      }
+
+      clearSelection()
+      setConfirm(null)
+      refresh()
+    } catch (cause) {
+      showToast(
+        cause instanceof Error ? cause.message : 'No se pudo eliminar.',
+        'error',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }, [confirm, busy, showToast, clearSelection, refresh])
+
+  // Keyboard shortcuts from DESIGN.md: j/k, u, r, /.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      if (confirm || menuOpen) return
+
+      const target = event.target as HTMLElement
+      if (
+        target.closest('input, textarea, select, [contenteditable="true"]') ||
+        target.getAttribute('role') === 'menu'
+      ) {
+        return
+      }
+
+      if (event.key === 'j' || event.key === 'k') {
+        event.preventDefault()
+        if (visible.length === 0) return
+        const index = visible.findIndex((message) => message.ID === selectedId)
+        const nextId =
+          index === -1
+            ? visible[0].ID
+            : visible[
+                event.key === 'j'
+                  ? Math.min(index + 1, visible.length - 1)
+                  : Math.max(index - 1, 0)
+              ].ID
+        select(nextId)
+        window.requestAnimationFrame(() => {
+          const rows = document.querySelectorAll<HTMLElement>('.wb-message-row')
+          for (const row of rows) {
+            if (row.dataset.messageId === nextId) {
+              row.focus()
+              break
+            }
+          }
+        })
+      }
+
+      if (event.key === 'u' && selectedSummary) {
+        event.preventDefault()
+        handleToggleRead()
+      }
+
+      if (event.key === 'r') {
+        event.preventDefault()
+        refresh()
+      }
+
+      if (event.key === '/') {
+        event.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [confirm, menuOpen, visible, selectedId, select, selectedSummary, handleToggleRead, refresh])
+
+  // The hook keeps the previous detail while the next one loads; never render
+  // a message that does not belong to the current selection.
+  const activeDetail = detail && detail.ID === selectedId ? detail : null
+  const activeHeaders = activeDetail ? headers : null
+
+  const meta = `${matchingCount} ${pluralize(matchingCount, 'mensaje', 'mensajes')} · ${unread} sin leer${
+    lastReceived ? ` · último ${formatRelative(lastReceived)}` : ''
+  }`
 
   return (
     <div className="wb-page wb-page-enter">
       <header className="wb-page__head">
         <div>
           <h1 className="wb-page__title">Inbox</h1>
-          <p className="wb-page__meta">
-            {total} {total === 1 ? 'mensaje' : 'mensajes'} · {unread} sin leer ·{' '}
-            {projectName}
+          <p className="wb-page__meta" aria-live="polite">
+            {meta}
           </p>
         </div>
+
         <div className="wb-page__actions">
-          <Button icon="refresh" onClick={handleRefreshList} disabled={loadingList}>
-            Actualizar
-          </Button>
+          <a
+            className="wb-btn wb-btn--secondary"
+            href={MAILPIT_UI_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="external" size={15} />
+            Abrir Mailpit
+          </a>
+
+          <div className="wb-menu" ref={menuRef}>
+            <button
+              type="button"
+              className="wb-btn wb-btn--secondary"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              Acciones
+              <Icon name="chevron-down" size={15} />
+            </button>
+
+            {menuOpen ? (
+              <div className="wb-menu__panel" role="menu" aria-label="Acciones de la bandeja">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="wb-menu__item"
+                  disabled={busy || unreadInScope === 0}
+                  title={
+                    unreadInScope === 0
+                      ? 'No hay mensajes sin leer'
+                      : undefined
+                  }
+                  onClick={() => void handleMarkAllRead()}
+                >
+                  <Icon name="check" size={15} />
+                  Marcar todo como leído
+                </button>
+
+                {selectedSummary ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="wb-menu__item wb-menu__item--danger"
+                    disabled={busy}
+                    onClick={handleDeleteSelected}
+                  >
+                    <Icon name="trash" size={15} />
+                    Eliminar mensaje seleccionado
+                  </button>
+                ) : null}
+
+                <div className="wb-menu__divider" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="wb-menu__item wb-menu__item--danger"
+                  disabled={busy || matchingCount === 0}
+                  onClick={openBulkDelete}
+                >
+                  <Icon name="trash" size={15} />
+                  Eliminar todo
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            className="wb-icon-btn"
+            data-variant="outline"
+            aria-label="Actualizar bandeja"
+            title="Actualizar bandeja"
+            disabled={loading}
+            onClick={refresh}
+          >
+            <Icon name="refresh" size={16} />
+          </button>
         </div>
       </header>
 
-      <div className={`inbox-layout${selectedId ? ' inbox-layout--detail' : ''}`}>
+      <InboxToolbar
+        projectName={projectName}
+        query={query}
+        onQueryChange={handleQueryChange}
+        filter={filter}
+        onFilterChange={handleFilterChange}
+        sort={sort}
+        onSortChange={setSort}
+        hasFilters={hasFilters}
+        onClear={handleClearFilters}
+        onRefresh={refresh}
+        loading={loading}
+        searchRef={searchRef}
+      />
+
+      <div
+        className={`wb-inbox${selectedId ? ' wb-inbox--detail' : ''}`}
+        data-inspector={selectedSummary ? 'true' : 'false'}
+      >
         <InboxList
-          messages={messages}
+          messages={visible}
+          total={matchingCount}
           selectedId={selectedId}
-          filter={filter}
-          onFilterChange={handleFilterChange}
-          query={query}
-          onQueryChange={setQuery}
-          loading={loadingList}
-          error={listError}
-          total={total}
-          unread={unread}
-          hasMore={total > messages.length}
-          onLoadMore={handleLoadMore}
+          loading={loading}
+          error={error}
+          projectSlug={projectSlug}
+          smtpAddress={smtpAddress}
+          pageSize={pageSize}
+          rangeStart={rangeStart}
+          rangeEnd={rangeEnd}
+          canPrev={canPrev}
+          canNext={canNext}
+          hasFilters={hasFilters}
           onSelect={handleSelect}
-          onRetry={handleRefreshList}
+          onPrev={() => setPage(Math.max(0, page - 1))}
+          onNext={() => setPage(page + 1)}
+          onPageSize={setPageSize}
+          onRetry={refresh}
+          onClearFilters={handleClearFilters}
         />
 
-        <MessageView
+        <MessagePreview
           key={selectedId ?? 'empty'}
           summary={selectedSummary}
-          detail={detail}
-          headers={headers}
-          read={selectedSummary?.Read ?? true}
+          detail={activeDetail}
+          headers={activeHeaders}
           loading={detailLoading}
           error={detailError}
           previewKey={previewKey}
-          onBack={handleBack}
+          inspectorOpen={inspectorOpen}
+          onToggleInspector={() => setInspectorOpen((open) => !open)}
+          onBack={clearSelection}
           onRefresh={handleRefreshDetail}
-          onToggleRead={() => void handleToggleRead()}
-          onDelete={handleDelete}
           onRetry={handleRefreshDetail}
         />
+
+        {selectedSummary ? (
+          <MessageInspector
+            summary={selectedSummary}
+            detail={activeDetail}
+            read={selectedSummary.Read}
+            open={inspectorOpen}
+            onClose={() => setInspectorOpen(false)}
+            onToggleRead={handleToggleRead}
+          />
+        ) : null}
       </div>
 
       {toast ? <Toast toast={toast} onDismiss={() => setToast(null)} /> : null}
 
-      <DeleteDialog
-        open={deleteOpen}
-        subject={selectedSummary?.Subject ?? detail?.Subject ?? ''}
-        busy={deleting}
-        onCancel={closeDeleteDialog}
-        onConfirm={() => void handleConfirmDelete()}
-      />
+      {confirm ? (
+        <ConfirmDialog
+          title={
+            confirm.kind === 'message'
+              ? 'Eliminar mensaje'
+              : `Eliminar ${confirm.count} ${pluralize(confirm.count, 'mensaje', 'mensajes')}`
+          }
+          confirmLabel={
+            confirm.kind === 'message'
+              ? 'Eliminar'
+              : `Eliminar ${confirm.count} ${pluralize(confirm.count, 'mensaje', 'mensajes')}`
+          }
+          tone="destructive"
+          confirmPhrase={confirm.kind === 'bulk' ? 'eliminar' : undefined}
+          busy={busy}
+          onClose={closeConfirm}
+          onConfirm={() => void handleConfirmDelete()}
+        >
+          {confirm.kind === 'message' ? (
+            <p>
+              Se eliminará <strong>{confirm.subject}</strong> de Mailpit. Esta acción no se puede
+              deshacer.
+            </p>
+          ) : (
+            <div className="wb-confirm">
+              <p>
+                Se eliminarán de Mailpit. Esta acción no se puede deshacer: también se eliminarán
+                los adjuntos y el .eml.
+              </p>
+              <div className="wb-confirm__scope">
+                <span className="wb-active-chip">Proyecto: {projectName}</span>
+                <span className="wb-active-chip">{confirm.scope}</span>
+              </div>
+              <p className="wb-mono wb-confirm__count">
+                {confirm.count} {pluralize(confirm.count, 'mensaje', 'mensajes')} ·{' '}
+                {confirm.unread} sin leer
+              </p>
+            </div>
+          )}
+        </ConfirmDialog>
+      ) : null}
+
+      <span className="visually-hidden" aria-live="polite">
+        {selectedSummary ? `Mensaje seleccionado: ${selectedSummary.Subject || '(sin asunto)'}` : ''}
+      </span>
     </div>
   )
 }
