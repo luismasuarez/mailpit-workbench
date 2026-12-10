@@ -53,7 +53,8 @@ node ~/.config/opencode/skills/stitch-design/scripts/stitch-session.mjs audit \
 ```
 
 1. Revisa el checklist visual:
-   - tres islas glass y ninguna en datos;
+   - dos islas glass de altura completa (sidebar y main) y ninguna en datos;
+   - header de 56 px dentro del main, sin isla propia;
    - contraste y texto legible;
    - filas y densidad;
    - estados con icono + texto + color;
