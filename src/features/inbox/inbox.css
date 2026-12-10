@@ -602,6 +602,15 @@
   overflow: hidden;
 }
 
+/* The panels reset inline padding/margin, so the gap lives on the card. */
+.wb-inbox-panel:first-child > .wb-panel {
+  margin-inline-end: var(--wb-space-sm);
+}
+
+.wb-inbox-panel:last-child > .wb-panel {
+  margin-inline-start: var(--wb-space-sm);
+}
+
 .wb-preview {
   min-width: 0;
 }
