@@ -1,32 +1,26 @@
-import type {
-  MailpitAttachment,
-  MailpitMessageDetail,
-  MailpitMessageSummary,
-} from '../lib/mailpit'
-import { attachmentUrl, rawUrl } from '../lib/mailpit'
+import { Paperclip } from 'lucide-react'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
 import {
-  addressLine,
-  addressName,
-  formatFullDate,
-  formatSize,
-  pluralize,
-  projectTag,
-} from '../lib/format'
-import { Icon } from './ds/Icon'
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { addressLine, addressName, formatFullDate, formatSize, pluralize } from '@/lib/format'
+import { attachmentUrl, type MailpitAttachment, type MailpitMessageDetail, type MailpitMessageSummary } from '@/lib/mailpit'
+import { projectTag, tagColor, tagLabel } from '@/lib/tags'
 
 export interface MessageInspectorProps {
   summary: MailpitMessageSummary | null
   detail: MailpitMessageDetail | null
-  read: boolean
-  onClose: () => void
-  onToggleRead: () => void
 }
 
 function initials(name: string): string {
   const parts = name.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  }
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
   return name.slice(0, 2).toUpperCase()
 }
 
@@ -38,29 +32,21 @@ function AttachmentItem({
   messageId: string
 }) {
   return (
-    <div className="wb-inspector-attachment">
-      <Icon name="paperclip" size={14} />
-      <span className="wb-mono wb-inspector-attachment__name">
+    <div className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5">
+      <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
         {attachment.FileName || 'Adjunto'} · {formatSize(attachment.Size)}
       </span>
-      <a
-        className="wb-btn wb-btn--small"
-        href={attachmentUrl(messageId, attachment.PartID)}
-        download
-      >
-        Descargar
-      </a>
+      <Button asChild variant="ghost" size="xs">
+        <a href={attachmentUrl(messageId, attachment.PartID)} download>
+          Descargar
+        </a>
+      </Button>
     </div>
   )
 }
 
-export function MessageInspector({
-  summary,
-  detail,
-  read,
-  onClose,
-  onToggleRead,
-}: MessageInspectorProps) {
+export function MessageInspector({ summary, detail }: MessageInspectorProps) {
   const messageId = detail?.ID ?? summary?.ID
   if (!messageId) return null
 
@@ -74,168 +60,112 @@ export function MessageInspector({
   const attachments = detail?.Attachments ?? []
   const inline = detail?.Inline ?? []
   const tag = projectTag(tags)
+  const otherTags = tags.filter((item) => item !== tag)
   const senderName = addressName(from)
 
   return (
-    <aside id="message-inspector" className="wb-panel wb-inspector" aria-label="Inspector de mensaje">
-      <header className="wb-panel__header">
-        <span className="wb-table-label">Inspector</span>
-        <span className="wb-inspector__id wb-mono" title={messageId}>
-          {messageId.slice(0, 12)}
-        </span>
-        <button
-          type="button"
-          id="message-inspector-close"
-          className="wb-icon-btn wb-inspector__close"
-          aria-label="Cerrar inspector"
-          onClick={onClose}
-        >
-          <Icon name="x" size={14} />
-        </button>
-      </header>
+    <>
+      <SheetHeader className="border-b border-border px-4 py-3 pr-10">
+        <SheetTitle>Inspector</SheetTitle>
+        <SheetDescription className="font-mono text-[10px]">{messageId}</SheetDescription>
+      </SheetHeader>
 
-      <div className="wb-inspector__body">
-        <div className="wb-inspector__sender">
-          <span className="wb-inspector__avatar wb-mono" aria-hidden="true">
-            {initials(senderName)}
-          </span>
-          <span className="wb-inspector__sender-text">
-            <span className="wb-inspector__sender-name" title={senderName}>
-              {senderName}
-            </span>
-            <span className="wb-mono wb-inspector__sender-address" title={from?.Address}>
-              {from?.Address ?? '—'}
-            </span>
-          </span>
-        </div>
-
-        <dl className="wb-inspector__facts">
-          <dt>Para</dt>
-          <dd className="wb-mono" title={addressLine(to)}>
-            {addressLine(to)}
-          </dd>
-          {cc.length > 0 ? (
-            <>
-              <dt>Cc</dt>
-              <dd className="wb-mono" title={addressLine(cc)}>
-                {addressLine(cc)}
-              </dd>
-            </>
-          ) : null}
-          <dt>Fecha</dt>
-          <dd className="wb-mono" title={formatFullDate(date)}>
-            {formatFullDate(date)}
-          </dd>
-        </dl>
-
-        <div className="wb-inspector__divider" />
-
-        <section className="wb-inspector__section">
-          <p className="wb-label-mono">Tags</p>
-          <div className="wb-inspector__tags">
-            {tag ? (
-              <span className="wb-tag wb-tag--managed" aria-label={`Etiqueta de proyecto: ${tag}`}>
-                <span className="wb-project-dot" aria-hidden="true" />
-                {tag}
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="space-y-4 p-4">
+          <div className="flex items-center gap-2">
+            <Avatar size="sm">
+              <AvatarFallback>{initials(senderName)}</AvatarFallback>
+            </Avatar>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{senderName}</span>
+              <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                {from?.Address ?? '—'}
               </span>
-            ) : (
-              <span className="wb-unassigned">
-                <Icon name="alert-triangle" size={12} aria-hidden="true" />
-                Sin proyecto
-              </span>
-            )}
-            {tags
-              .filter((item) => item !== tag)
-              .map((item) => (
-                <span className="wb-tag" key={item}>
-                  {item}
-                </span>
-              ))}
-          </div>
-        </section>
-
-        <div className="wb-inspector__divider" />
-
-        <section className="wb-inspector__section">
-          <p className="wb-label-mono">Checks</p>
-          <div className="wb-check-row">
-            <span>HTML</span>
-            <span className="wb-mono">S6</span>
-          </div>
-          <div className="wb-check-row">
-            <span>Links</span>
-            <span className="wb-mono">S6</span>
-          </div>
-          <div className="wb-check-row">
-            <span className="wb-muted">Spam: No disponible</span>
-            <a href="#/settings">Configurar</a>
-          </div>
-        </section>
-
-        <div className="wb-inspector__divider" />
-
-        <section className="wb-inspector__section">
-          <p className="wb-label-mono">Adjuntos</p>
-          {attachments.length === 0 ? (
-            <p className="wb-muted wb-inspector__muted">Sin archivos adjuntos.</p>
-          ) : (
-            <div className="wb-inspector__attachments">
-              {attachments.map((attachment) => (
-                <AttachmentItem
-                  key={attachment.PartID}
-                  attachment={attachment}
-                  messageId={messageId}
-                />
-              ))}
-            </div>
-          )}
-          {inline.length > 0 ? (
-            <p className="wb-mono wb-inspector__muted">
-              {inline.length} {pluralize(inline.length, 'imagen inline', 'imágenes inline')}
-            </p>
-          ) : null}
-        </section>
-
-        <div className="wb-inspector__divider" />
-
-        <section className="wb-inspector__section">
-          <p className="wb-label-mono">Acciones</p>
-          <button type="button" className="wb-action-button" onClick={onToggleRead}>
-            <Icon name={read ? 'mail-open' : 'mail'} size={14} />
-            {read ? 'Marcar como no leído' : 'Marcar como leído'}
-          </button>
-          <a className="wb-action-button" href={rawUrl(messageId)} download>
-            <Icon name="download" size={14} />
-            Descargar .eml
-          </a>
-          <button
-            type="button"
-            className="wb-action-button"
-            disabled
-            title="Relay deshabilitado. Configura MP_SMTP_RELAY_* para habilitar release."
-          >
-            <span className="wb-action-button__label">
-              <Icon name="send" size={14} />
-              Release
             </span>
-            <span className="wb-mono wb-action-button__hint">Relay deshabilitado</span>
-          </button>
-        </section>
+          </div>
 
-        <div className="wb-inspector__divider" />
+          <Separator />
 
-        <section className="wb-inspector__section">
-          <p className="wb-label-mono">Metadatos</p>
-          <dl className="wb-inspector__facts">
-            <dt>Message-ID</dt>
-            <dd className="wb-mono wb-inspector__truncate" title={messageID}>
+          <dl className="grid grid-cols-[72px_minmax(0,1fr)] gap-y-2 text-xs">
+            <dt className="text-muted-foreground">Para</dt>
+            <dd className="truncate font-mono" title={addressLine(to)}>
+              {addressLine(to)}
+            </dd>
+            {cc.length > 0 ? (
+              <>
+                <dt className="text-muted-foreground">Cc</dt>
+                <dd className="truncate font-mono" title={addressLine(cc)}>
+                  {addressLine(cc)}
+                </dd>
+              </>
+            ) : null}
+            <dt className="text-muted-foreground">Fecha</dt>
+            <dd>{formatFullDate(date)}</dd>
+            <dt className="text-muted-foreground">Tamaño</dt>
+            <dd className="font-mono">{formatSize(size)}</dd>
+            <dt className="text-muted-foreground">Message-ID</dt>
+            <dd className="truncate font-mono" title={messageID}>
               {messageID || '—'}
             </dd>
-            <dt>Tamaño</dt>
-            <dd className="wb-mono">{formatSize(size)}</dd>
+            <dt className="text-muted-foreground">Return-Path</dt>
+            <dd className="truncate font-mono">{detail?.ReturnPath || '—'}</dd>
           </dl>
-        </section>
-      </div>
-    </aside>
+
+          <Separator />
+
+          <section>
+            <p className="mb-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
+              Tags
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {tag ? (
+                <Badge variant="outline" className="gap-1 font-mono text-[10px] font-normal">
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: tagColor(tag) }}
+                  />
+                  {tagLabel(tag)}
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
+                  Sin proyecto
+                </Badge>
+              )}
+              {otherTags.map((item) => (
+                <Badge key={item} variant="secondary" className="font-mono text-[10px] font-normal">
+                  {item}
+                </Badge>
+              ))}
+            </div>
+          </section>
+
+          <Separator />
+
+          <section>
+            <p className="mb-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
+              Adjuntos
+            </p>
+            {attachments.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Sin archivos adjuntos.</p>
+            ) : (
+              <div className="space-y-1.5">
+                {attachments.map((attachment) => (
+                  <AttachmentItem
+                    key={attachment.PartID}
+                    attachment={attachment}
+                    messageId={messageId}
+                  />
+                ))}
+              </div>
+            )}
+            {inline.length > 0 ? (
+              <p className="mt-2 font-mono text-[10px] text-muted-foreground">
+                {inline.length} {pluralize(inline.length, 'imagen inline', 'imágenes inline')}
+              </p>
+            ) : null}
+          </section>
+        </div>
+      </ScrollArea>
+    </>
   )
 }

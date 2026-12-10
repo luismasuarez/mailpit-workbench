@@ -1,62 +1,119 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 @import './styles/base.css';
+@import './styles/highlight.css';
 
 /*
- * App-level aliases over the Instrument Glass tokens. The source of truth is
- * DESIGN.md and src/styles/tokens.css; this file only maps short names used by
- * the inbox styles.
+ * shadcn/ui theme bridge over Instrument Glass.
+ * The source of truth is src/styles/tokens.css; these aliases only translate
+ * the `--wb-*` contract into the semantic names shadcn components consume.
  */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 :root {
-  --bg: var(--wb-bg);
-  --bg-deep: var(--wb-bg-deep);
-  --surface: var(--wb-surface);
-  --surface-raised: var(--wb-surface-raised);
-  --surface-inset: var(--wb-surface-inset);
-  --on-surface: var(--wb-on-surface);
-  --muted: var(--wb-text-muted);
-  --disabled: var(--wb-text-disabled);
-  --border: var(--wb-border);
-  --border-strong: var(--wb-border-strong);
-  --primary: var(--wb-primary);
-  --primary-hover: var(--wb-primary-hover);
-  --accent: var(--wb-tertiary);
-  --accent-soft: var(--wb-accent-soft);
-  --success: var(--wb-success);
-  --warning: var(--wb-warning);
-  --error: var(--wb-error);
-  --error-text: var(--wb-error-text);
-  --info: var(--wb-info);
-  --mail-canvas: var(--wb-mail-canvas);
-  --code-bg: var(--wb-code-bg);
-  --radius-sm: var(--wb-radius-md);
   --radius: var(--wb-radius-lg);
-  --radius-lg: var(--wb-radius-xl);
-  --font: var(--wb-font-ui);
-  --mono: var(--wb-font-mono);
+
+  --background: var(--wb-bg);
+  --foreground: var(--wb-on-surface);
+  --card: var(--wb-surface);
+  --card-foreground: var(--wb-on-surface);
+  --popover: var(--wb-surface-raised);
+  --popover-foreground: var(--wb-on-surface);
+  --primary: var(--wb-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--wb-surface-raised);
+  --secondary-foreground: var(--wb-on-surface);
+  --muted: var(--wb-surface);
+  --muted-foreground: var(--wb-text-muted);
+  --accent: var(--wb-accent-soft);
+  --accent-foreground: var(--wb-tertiary);
+  --destructive: var(--wb-error);
+  --destructive-foreground: #ffffff;
+  --border: var(--wb-border);
+  --input: var(--wb-border-soft);
+  --ring: var(--wb-primary);
+
+  --chart-1: var(--wb-project-1);
+  --chart-2: var(--wb-project-2);
+  --chart-3: var(--wb-project-3);
+  --chart-4: var(--wb-project-4);
+  --chart-5: var(--wb-project-5);
+
+  --sidebar: var(--wb-bg-deep);
+  --sidebar-foreground: var(--wb-on-surface);
+  --sidebar-primary: var(--wb-primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--wb-surface-raised);
+  --sidebar-accent-foreground: var(--wb-on-surface);
+  --sidebar-border: var(--wb-border-soft);
+  --sidebar-ring: var(--wb-primary);
+  --sidebar-width: var(--wb-sidebar-width);
+  --sidebar-width-icon: var(--wb-sidebar-collapsed);
 }
 
-html,
-body {
-  min-width: 320px;
+@theme inline {
+  --font-sans: var(--wb-font-ui);
+  --font-mono: var(--wb-font-mono);
+  --font-heading: var(--wb-font-ui);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: var(--wb-radius-sm);
+  --radius-md: var(--wb-radius-md);
+  --radius-lg: var(--wb-radius-lg);
+  --radius-xl: var(--wb-radius-xl);
+  --radius-2xl: var(--wb-radius-2xl);
+  --radius-3xl: 24px;
+  --radius-4xl: 28px;
 }
 
-.mono {
-  font-family: var(--mono);
-}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-.muted {
-  color: var(--muted);
-}
+  html {
+    @apply font-sans;
+  }
 
-.link-button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 500;
-}
+  body {
+    @apply bg-background text-foreground;
+  }
 
-.link-button:hover {
-  text-decoration: underline;
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }

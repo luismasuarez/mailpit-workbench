@@ -1,0 +1,162 @@
+import {
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  Mail,
+  MailOpen,
+  MoreHorizontal,
+  PanelRight,
+  Trash2,
+} from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { addressName, formatFullDate, formatSize } from '@/lib/format'
+import { mailpitMessageUrl, rawUrl, type MailpitMessageDetail, type MailpitMessageSummary } from '@/lib/mailpit'
+import { projectTag, tagColor, tagLabel } from '@/lib/tags'
+
+export interface MessageHeaderProps {
+  summary: MailpitMessageSummary | null
+  detail: MailpitMessageDetail | null
+  read: boolean
+  onToggleRead: () => void
+  onRequestDelete: () => void
+  onOpenInspector: () => void
+  inspectorOpen: boolean
+  onBack?: () => void
+}
+
+export function MessageHeader({
+  summary,
+  detail,
+  read,
+  onToggleRead,
+  onRequestDelete,
+  onOpenInspector,
+  inspectorOpen,
+  onBack,
+}: MessageHeaderProps) {
+  const messageId = detail?.ID ?? summary?.ID
+  if (!messageId) return null
+
+  const subject = detail?.Subject ?? summary?.Subject ?? '(sin asunto)'
+  const from = detail?.From ?? summary?.From
+  const date = detail?.Date ?? summary?.Created
+  const size = detail?.Size ?? summary?.Size ?? 0
+  const tags = detail?.Tags ?? summary?.Tags ?? []
+  const tag = projectTag(tags)
+  const otherTags = tags.filter((item) => item !== tag)
+
+  return (
+    <header className="flex shrink-0 items-start gap-2 border-b border-border px-3 py-2.5">
+      {onBack ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="mt-0.5 shrink-0"
+          aria-label="Volver a la bandeja"
+          title="Volver a la bandeja"
+          onClick={onBack}
+        >
+          <ArrowLeft />
+        </Button>
+      ) : null}
+
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-[15px] leading-tight font-semibold" title={subject}>
+          {subject}
+        </h2>
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+          {addressName(from)} · {formatFullDate(date)} · {formatSize(size)}
+        </p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          {tag ? (
+            <Badge variant="outline" className="gap-1 font-mono text-[10px] font-normal">
+              <span
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: tagColor(tag) }}
+              />
+              {tagLabel(tag)}
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="font-mono text-[10px] font-normal text-muted-foreground">
+              Sin proyecto
+            </Badge>
+          )}
+          {otherTags.map((item) => (
+            <Badge
+              key={item}
+              variant="secondary"
+              className="font-mono text-[10px] font-normal"
+            >
+              {item}
+            </Badge>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-0.5">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={read ? 'Marcar como no leído' : 'Marcar como leído'}
+          title={read ? 'Marcar como no leído' : 'Marcar como leído'}
+          onClick={onToggleRead}
+        >
+          {read ? <Mail /> : <MailOpen />}
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Más acciones del mensaje"
+              title="Más acciones"
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem asChild>
+              <a href={rawUrl(messageId)} download>
+                <Download />
+                Descargar .eml
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href={mailpitMessageUrl(messageId)} target="_blank" rel="noreferrer">
+                <ExternalLink />
+                Abrir en Mailpit
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              aria-pressed={inspectorOpen}
+              onSelect={onOpenInspector}
+            >
+              <PanelRight />
+              Inspector
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Eliminar mensaje"
+          title="Eliminar mensaje"
+          onClick={onRequestDelete}
+        >
+          <Trash2 />
+        </Button>
+      </div>
+    </header>
+  )
+}

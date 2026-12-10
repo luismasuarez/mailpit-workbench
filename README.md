@@ -1,18 +1,17 @@
 # Mailpit Workbench
 
 UI de escritorio para probar correo transaccional en local sobre [Mailpit](https://mailpit.axllent.org/).
-Mailpit sigue siendo el motor (API y SMTP); este workbench añade proyectos, índice local,
-asignación por tag y estados explícitos para cada capacidad.
+Mailpit sigue siendo el motor (SMTP, API, tags y preview); este workbench añade una bandeja
+legible con filtros por tag, lectura de HTML/fuente/headers y acciones seguras.
 
-Estado actual: **MVP-2 en construcción**. Funcionan el shell, la bandeja a todo el ancho con
-búsqueda, la vista de mensaje dedicada (preview, headers, checks y adjuntos), el inspector en
-drawer animado, paginación local sobre la ventana de Mailpit, acciones de lectura y borrado con
-confirmación, y los empty states. Checks, chaos, release y plantillas se muestran como capacidades
-planificadas con su fase, nunca como acciones muertas.
+Estado actual: **inbox-first**. No hay registro de proyectos, autenticación ni configuración de
+Mailpit desde la UI. Los tags `wb.project.*` de Mailpit son los proyectos: la barra lateral los
+detecta y los usa como filtro. Para separar correos, la app que envía añade
+`X-Tags: wb.project.<slug>`.
 
 ## Requisitos
 
-- Node 22+ y pnpm.
+- Node 20.19+ y pnpm.
 - Mailpit escuchando en `http://127.0.0.1:8025` (HTTP/API) y `127.0.0.1:1025` (SMTP).
 
 ## Arranque
@@ -22,31 +21,32 @@ pnpm install
 pnpm dev        # http://127.0.0.1:5173
 pnpm build      # tsc -b && vite build
 pnpm lint       # oxlint
+pnpm check      # lint + typecheck + build
 ```
 
 Si otro proyecto ocupa el 5173, Vite elige el siguiente puerto libre y lo imprime en consola.
 `MAILPIT_URL` permite apuntar a otra instancia (por defecto `http://127.0.0.1:8025`); el proxy de
 Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos. El mismo proxy reenvía el WebSocket
-`/api/events` que alimenta el indicador `live` del footer. `VITE_MAILPIT_SMTP` cambia la dirección
-SMTP que muestra ese footer (por defecto `127.0.0.1:1025`); Mailpit no expone su listener SMTP por
-API.
+`/api/events` que alimenta el indicador `live` y bloquea recursos remotos en `/view` con CSP.
+`VITE_MAILPIT_SMTP` cambia la dirección SMTP que muestra la sidebar (por defecto `127.0.0.1:1025`).
 
 ## Estructura
 
 ```
 src/
-  app/            AppShell (sidebar + header + footer), navegación y CSS del shell
-  components/     lista, preview, inspector, diálogos y toasts de la bandeja
-  components/ds/  primitivos del design system (Button, Chip, Panel, Status…)
-  features/inbox/ controlador de la bandeja, toolbar y CSS de los tres paneles
-  pages/          InboxPage, SettingsPage, UnavailablePage
-  lib/            adaptador de Mailpit y formateo
-  styles/         tokens.css (Instrument Glass) y base/ds
-docs/design/
-  stitch/mvp-parity/   prompts de paridad con Mailpit y guía de generación
-  stitch/generated/    HTML y capturas de cada pantalla + mapa de navegación
-DESIGN.md         contrato visual (tokens, layout, componentes, motion)
+  app/            shell con Sidebar de shadcn, estado y breadcrumb
+  components/     inbox, mensaje, headers, fuente y primitivas ui/ (shadcn)
+  features/inbox/ bandeja, búsqueda y alcance por tag
+  hooks/          use-mobile
+  pages/          InboxPage
+  lib/            adaptador de Mailpit, tags y formateo
+  styles/         tokens Instrument Glass, base y resaltado
+DESIGN.md         contrato visual y capa de componentes
 ```
+
+La UI usa **shadcn/ui (Radix + Tailwind v4)**. El tema de shadcn se alimenta de
+`src/styles/tokens.css`; no se usa el tema neutro por defecto. `highlight.js` resuelve el
+resaltado del fuente HTML.
 
 ## Diseño
 
@@ -54,14 +54,16 @@ El sistema visual es **Instrument Glass**: chrome de vidrio ahumado sobre un fon
 datos en superficies sólidas y un único acento violeta. Los tokens viven en `src/styles/tokens.css`
 y se derivan de `DESIGN.md`.
 
-Las pantallas se diseñan primero en Stitch (Google) desde el pack `docs/design/stitch/mvp-parity/`
-y se implementan después. `docs/design/stitch/generated/README.md` documenta cada pantalla, su
-archivo en Stitch y cómo se conecta con las demás.
+El correo se lee en un iframe sandbox con fondo blanco. La vista de fuente permite HTML resaltado,
+texto plano, copiar y descargar el `.eml`; los headers se muestran en tabla con filtro y copia.
 
 ## Reglas de producto
 
-- Las acciones destructivas siempre confirman; no existe "skip confirmations".
+- Las acciones destructivas siempre confirman; el borrado masivo se limita al tag o búsqueda activa.
+- “Marcar todo leído” y “Eliminar todo” respetan el alcance actual, nunca el buzón completo cuando hay un tag.
 - Un check no disponible es SKIP con razón, nunca PASS.
 - El máximo estado de release es `accepted`; no se usa "delivered".
-- El preview de correo es siempre un iframe en sandbox con imágenes remotas bloqueadas.
+- El preview de correo es un iframe en sandbox con recursos remotos bloqueados por CSP.
 - El copy de UI va en español neutro; los términos técnicos conservan su nombre real.
+- Fuera de este corte: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos,
+  release, auth, CORS/TLS y edición de tags.

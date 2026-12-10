@@ -1,13 +1,28 @@
-import type { MailpitMessageSummary } from '../lib/mailpit'
+import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Paperclip, Search } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
-  addressName,
-  formatListDate,
-  formatSize,
-  pluralize,
-  projectTag,
-} from '../lib/format'
-import { PAGE_SIZES } from '../features/inbox/useInbox'
-import { Icon } from './ds/Icon'
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { PAGE_SIZES } from '@/features/inbox/useInbox'
+import type { MailpitMessageSummary } from '@/lib/mailpit'
+import { addressName, formatListDate, formatSize, pluralize } from '@/lib/format'
+import { projectTag, tagColor, tagLabel, UNASSIGNED } from '@/lib/tags'
 
 export interface InboxListProps {
   messages: MailpitMessageSummary[]
@@ -15,7 +30,7 @@ export interface InboxListProps {
   selectedId: string | null
   loading: boolean
   error: string | null
-  projectSlug: string
+  activeTag: string | null
   smtpAddress: string
   pageSize: number
   rangeStart: number
@@ -33,15 +48,18 @@ export interface InboxListProps {
 
 function SkeletonRows() {
   return (
-    <>
+    <div className="space-y-3 p-4">
       {Array.from({ length: 7 }, (_, index) => (
-        <div className="wb-skeleton-row" key={index}>
-          <div className="wb-skeleton-line wb-skeleton-line--short" />
-          <div className="wb-skeleton-line" />
-          <div className="wb-skeleton-line wb-skeleton-line--medium" />
+        <div className="space-y-2" key={index}>
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
         </div>
       ))}
-    </>
+    </div>
   )
 }
 
@@ -51,7 +69,7 @@ export function InboxList({
   selectedId,
   loading,
   error,
-  projectSlug,
+  activeTag,
   smtpAddress,
   pageSize,
   rangeStart,
@@ -69,174 +87,205 @@ export function InboxList({
   const showEmpty = !loading && messages.length === 0 && !error
   const showError = !loading && messages.length === 0 && error
 
+  const emptyTitle = hasQuery
+    ? 'Sin resultados'
+    : activeTag === UNASSIGNED
+      ? 'No hay mensajes sin proyecto'
+      : activeTag
+        ? `Sin correos en ${tagLabel(activeTag)}`
+        : 'Bandeja vacía'
+
+  const emptyDescription = hasQuery ? (
+    'Ajusta la búsqueda o límpiala para ver el resto de la bandeja.'
+  ) : activeTag === UNASSIGNED ? (
+    'Los correos sin tag de proyecto, o con un tag desconocido, aparecen aquí.'
+  ) : activeTag ? (
+    <>
+      Envía un correo a <span className="font-mono">{smtpAddress}</span> con{' '}
+      <span className="font-mono">X-Tags: {activeTag}</span> y aparecerá aquí.
+    </>
+  ) : (
+    <>
+      Envía un correo a <span className="font-mono">{smtpAddress}</span>. Si quieres separarlo por
+      proyecto, añade <span className="font-mono">X-Tags: wb.project.&lt;slug&gt;</span>.
+    </>
+  )
+
   return (
-    <section className="wb-panel wb-message-list" aria-label="Lista de mensajes">
-      <header className="wb-panel__header">
-        <div className="wb-message-list__title">
-          <span className="wb-table-label">Mensajes</span>
-          <span className="wb-mono wb-num">{total}</span>
+    <section className="wb-panel wb-message-list flex h-full min-h-0 flex-col" aria-label="Lista de mensajes">
+      <header className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
+            Mensajes
+          </span>
+          <span className="font-mono text-xs tabular-nums">{total}</span>
         </div>
       </header>
 
       {error && messages.length > 0 ? (
-        <div className="wb-list-banner" role="status">
-          <Icon name="alert-triangle" size={14} />
-          <span>No se pudo actualizar. Mostrando la última lista.</span>
-          <button type="button" className="wb-link-button" onClick={onRetry}>
-            Reintentar
-          </button>
-        </div>
+        <Alert className="m-2 shrink-0 py-2">
+          <AlertTriangle className="size-3.5" />
+          <AlertDescription className="flex items-center gap-2 text-xs">
+            No se pudo actualizar. Mostrando la última lista.
+            <Button variant="link" size="xs" onClick={onRetry}>
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
 
-      <div
-        className="wb-message-list__body"
-        role="listbox"
-        aria-label="Mensajes"
-        aria-busy={loading}
-      >
-        {loading && messages.length === 0 ? <SkeletonRows /> : null}
+      <ScrollArea className="min-h-0 flex-1">
+        <div role="listbox" aria-label="Mensajes" aria-busy={loading}>
+          {loading && messages.length === 0 ? <SkeletonRows /> : null}
 
-        {showEmpty ? (
-          <div className="wb-empty">
-            <span className="wb-empty__icon">
-              <Icon name={hasQuery ? 'search' : 'inbox'} size={20} />
-            </span>
-            <p className="wb-empty__title">{hasQuery ? 'Sin resultados' : 'Bandeja vacía'}</p>
-            <p className="wb-empty__text">
-              {hasQuery ? (
-                'Ajusta la búsqueda o límpiala para ver el resto de la bandeja.'
-              ) : (
-                <>
-                  Envía un correo a <span className="wb-mono">{smtpAddress}</span> con el tag{' '}
-                  <span className="wb-mono">wb.project.{projectSlug}</span> y aparecerá aquí.
-                </>
-              )}
-            </p>
-            {hasQuery ? (
-              <button type="button" className="wb-btn wb-btn--secondary" onClick={onClearSearch}>
-                Limpiar búsqueda
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+          {showEmpty ? (
+            <div className="flex min-h-[280px] items-center justify-center p-4">
+              <Empty className="border-0">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    {hasQuery ? <Search /> : <Inbox />}
+                  </EmptyMedia>
+                  <EmptyTitle>{emptyTitle}</EmptyTitle>
+                  <EmptyDescription>{emptyDescription}</EmptyDescription>
+                </EmptyHeader>
+                {hasQuery ? (
+                  <EmptyContent>
+                    <Button variant="outline" size="sm" onClick={onClearSearch}>
+                      Limpiar búsqueda
+                    </Button>
+                  </EmptyContent>
+                ) : null}
+              </Empty>
+            </div>
+          ) : null}
 
-        {showError ? (
-          <div className="wb-empty">
-            <span className="wb-empty__icon" data-tone="error">
-              <Icon name="alert-triangle" size={20} />
-            </span>
-            <p className="wb-empty__title">No se pudo conectar con Mailpit</p>
-            <p className="wb-empty__text">{error}</p>
-            <button type="button" className="wb-btn wb-btn--secondary" onClick={onRetry}>
-              <Icon name="refresh" size={14} />
-              Reintentar
-            </button>
-          </div>
-        ) : null}
+          {showError ? (
+            <div className="flex min-h-[280px] items-center justify-center p-4">
+              <Empty className="border-0">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <AlertTriangle />
+                  </EmptyMedia>
+                  <EmptyTitle>No se pudo conectar con Mailpit</EmptyTitle>
+                  <EmptyDescription>{error}</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button variant="outline" size="sm" onClick={onRetry}>
+                    Reintentar
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            </div>
+          ) : null}
 
-        {messages.map((message) => {
-          const subject = message.Subject || '(sin asunto)'
-          const selected = message.ID === selectedId
-          const tag = projectTag(message.Tags)
+          {messages.map((message) => {
+            const subject = message.Subject || '(sin asunto)'
+            const selected = message.ID === selectedId
+            const tag = projectTag(message.Tags)
 
-          return (
-            <button
-              key={message.ID}
-              type="button"
-              role="option"
-              aria-selected={selected}
-              className="wb-message-row"
-              data-message-id={message.ID}
-              data-selected={selected ? 'true' : undefined}
-              data-read={message.Read ? 'true' : 'false'}
-              onClick={() => onSelect(message.ID)}
-            >
-              <span className="wb-message-row__top">
-                <span className="wb-message-row__sender">
-                  {message.Read ? null : (
-                    <>
-                      <span className="wb-unread-dot" aria-hidden="true" />
-                      <span className="visually-hidden">sin leer</span>
-                    </>
+            return (
+              <button
+                key={message.ID}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className="wb-message-row"
+                data-message-id={message.ID}
+                data-selected={selected ? 'true' : undefined}
+                data-read={message.Read ? 'true' : 'false'}
+                onClick={() => onSelect(message.ID)}
+              >
+                <span className="wb-message-row__top">
+                  <span className="wb-message-row__sender">
+                    {message.Read ? null : (
+                      <>
+                        <span className="wb-unread-dot" aria-hidden="true" />
+                        <span className="visually-hidden">sin leer</span>
+                      </>
+                    )}
+                    <span className="wb-message-row__name">{addressName(message.From)}</span>
+                  </span>
+                  <span className="wb-message-row__meta">
+                    {message.Attachments > 0 ? (
+                      <Paperclip
+                        className="size-3"
+                        aria-label={`${message.Attachments} ${pluralize(message.Attachments, 'adjunto', 'adjuntos')}`}
+                      />
+                    ) : null}
+                    <span>{formatSize(message.Size)}</span>
+                    <span>{formatListDate(message.Created)}</span>
+                  </span>
+                </span>
+
+                <span className="wb-message-row__subject">{subject}</span>
+
+                <span className="wb-message-row__bottom">
+                  <span className="wb-message-row__snippet">
+                    {message.Snippet || 'Sin vista previa.'}
+                  </span>
+                  {tag ? (
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 gap-1 px-1.5 py-0 font-mono text-[10px] font-normal"
+                    >
+                      <span
+                        className="size-1.5 rounded-full"
+                        style={{ backgroundColor: tagColor(tag) }}
+                      />
+                      {tagLabel(tag)}
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 gap-1 px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
+                    >
+                      <AlertTriangle className="size-2.5" />
+                      Sin proyecto
+                    </Badge>
                   )}
-                  <span className="wb-message-row__name">{addressName(message.From)}</span>
                 </span>
-                <span className="wb-message-row__meta">
-                  {message.Attachments > 0 ? (
-                    <Icon
-                      name="paperclip"
-                      size={12}
-                      aria-label={`${message.Attachments} ${pluralize(message.Attachments, 'adjunto', 'adjuntos')}`}
-                    />
-                  ) : null}
-                  <span>{formatSize(message.Size)}</span>
-                  <span>{formatListDate(message.Created)}</span>
-                </span>
-              </span>
+              </button>
+            )
+          })}
+        </div>
+      </ScrollArea>
 
-              <span className="wb-message-row__subject">{subject}</span>
-
-              <span className="wb-message-row__bottom">
-                <span className="wb-message-row__snippet">
-                  {message.Snippet || 'Sin vista previa.'}
-                </span>
-                {tag ? (
-                  <span
-                    className="wb-message-row__tag wb-mono"
-                    aria-label={`Etiqueta de proyecto: ${tag}`}
-                  >
-                    {tag}
-                  </span>
-                ) : (
-                  <span className="wb-message-row__unassigned">
-                    <Icon name="alert-triangle" size={12} aria-hidden="true" />
-                    <span>Sin proyecto</span>
-                  </span>
-                )}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      <footer className="wb-panel__footer wb-message-list__footer">
-        <span className="wb-mono wb-num">
+      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {rangeStart}–{rangeEnd} de {total}
         </span>
 
-        <div className="wb-message-list__pagination">
-          <label className="wb-page-size">
-            <span className="visually-hidden">Mensajes por página</span>
-            <select
-              value={pageSize}
-              aria-label="Mensajes por página"
-              onChange={(event) => onPageSize(Number(event.target.value))}
-            >
+        <div className="flex items-center gap-1">
+          <Select value={String(pageSize)} onValueChange={(value) => onPageSize(Number(value))}>
+            <SelectTrigger size="sm" className="h-7 w-[104px] text-xs" aria-label="Mensajes por página">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
               {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
+                <SelectItem key={size} value={String(size)}>
                   {size} por página
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="wb-icon-btn"
+            </SelectContent>
+          </Select>
+          <Button
+            variant="ghost"
+            size="icon-sm"
             aria-label="Página anterior"
             disabled={!canPrev}
             onClick={onPrev}
           >
-            <Icon name="chevron-left" size={16} />
-          </button>
-          <button
-            type="button"
-            className="wb-icon-btn"
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
             aria-label="Página siguiente"
             disabled={!canNext}
             onClick={onNext}
           >
-            <Icon name="chevron-right" size={16} />
-          </button>
+            <ChevronRight />
+          </Button>
         </div>
       </footer>
     </section>
