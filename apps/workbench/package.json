@@ -15,6 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/outfit": "5.3.1",
     "@mpw/contracts": "workspace:*",
+    "@mpw/mailpit-client": "workspace:*",
     "better-sqlite3": "13.2.0",
     "fastify": "5.12.8",
     "lucide-react": "1.89.0",

@@ -1,0 +1,18 @@
+From: Workbench Contract <contract@example.test>
+To: Contract Recipient <recipient@example.test>
+Subject: Contract HTML {{RUN_ID}}
+Message-ID: <{{HTML_MESSAGE_ID}}>
+X-Tags: {{TAG}}
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="wb-boundary-{{RUN_ID}}"
+
+--wb-boundary-{{RUN_ID}}
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Contract HTML {{RUN_ID}}</p></body></html>
+--wb-boundary-{{RUN_ID}}
+Content-Type: text/plain; charset=utf-8
+Content-Disposition: attachment; filename="contract-{{RUN_ID}}.txt"
+
+attachment-body-{{RUN_ID}}
+--wb-boundary-{{RUN_ID}}--

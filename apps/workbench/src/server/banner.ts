@@ -7,8 +7,18 @@ export interface BannerBaseInput {
 export interface BannerStatusInput {
   mailpitOk: boolean;
   version?: string;
-  chaosEnabled?: boolean;
+  mode?: 'full' | 'read_only';
+  capabilities?: {
+    relay: boolean;
+    spamAssassin: boolean;
+    rspamd: boolean;
+    chaos: boolean;
+  };
   action?: string;
+}
+
+function onOff(value: boolean): string {
+  return value ? 'on' : 'off';
 }
 
 export function formatBannerBase(input: BannerBaseInput): string {
@@ -20,16 +30,26 @@ export function formatBannerBase(input: BannerBaseInput): string {
 }
 
 export function formatBannerStatus(input: BannerStatusInput): string {
+  const version = input.version ? ` · ${input.version}` : '';
+  const mode =
+    input.mode === 'full'
+      ? ' · modo completo'
+      : input.mode === 'read_only'
+        ? ' · modo lectura'
+        : '';
   const mailpit = input.mailpitOk
-    ? `conectado${input.version ? ` · ${input.version}` : ''}`
+    ? `conectado${version}${mode}`
     : `sin conexión${input.action ? ` · ${input.action}` : ''}`;
 
-  const chaos =
-    input.chaosEnabled === undefined
-      ? 'no disponible'
-      : input.chaosEnabled
-        ? 'activo'
-        : 'deshabilitado';
+  const capabilities = input.capabilities
+    ? `  Capacidades: relay ${onOff(input.capabilities.relay)} · spam ${onOff(
+        input.capabilities.spamAssassin || input.capabilities.rspamd,
+      )} · chaos ${onOff(input.capabilities.chaos)}`
+    : '  Capacidades: no disponibles';
 
-  return [`  Mailpit: ${mailpit}`, `  Chaos: ${chaos}`].join('\n');
+  const lines = [`  Mailpit: ${mailpit}`, capabilities];
+  if (input.mailpitOk && input.action) {
+    lines.push(`  Acción: ${input.action}`);
+  }
+  return lines.join('\n');
 }

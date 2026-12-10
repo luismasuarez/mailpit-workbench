@@ -8,18 +8,24 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm build:contracts && pnpm --filter @mpw/workbench dev",
-    "build": "pnpm build:contracts && pnpm --filter @mpw/workbench build",
+    "dev": "pnpm build:packages && pnpm --filter @mpw/workbench dev",
+    "build": "pnpm build:packages && pnpm --filter @mpw/workbench build",
     "build:contracts": "pnpm --filter @mpw/contracts build",
+    "build:mailpit-client": "pnpm --filter @mpw/mailpit-client build",
+    "build:packages": "pnpm build:contracts && pnpm build:mailpit-client",
     "start": "pnpm --filter @mpw/workbench start",
-    "typecheck": "pnpm build:contracts && pnpm --filter @mpw/contracts typecheck && pnpm --filter @mpw/workbench typecheck",
+    "typecheck": "pnpm build:packages && pnpm --filter @mpw/contracts typecheck && pnpm --filter @mpw/mailpit-client typecheck && pnpm --filter @mpw/workbench typecheck",
     "lint": "eslint .",
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "format:check": "prettier --check .",
     "lint:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs --exclude '^apps/workbench/test/fixtures/'",
-    "test": "pnpm build:contracts && vitest run",
+    "test": "pnpm build:packages && vitest run --project contracts --project mailpit-client --project server --project web",
+    "test:contract": "pnpm build:packages && vitest run --project contract",
+    "test:contract:local": "bash scripts/contract-test-local.sh",
     "test:e2e": "playwright test --config apps/workbench/playwright.config.ts",
-    "check": "pnpm lint && pnpm lint:md && pnpm format:check && pnpm lint:boundaries && pnpm typecheck && pnpm test && pnpm build"
+    "openapi:check": "bash scripts/check-openapi.sh",
+    "openapi:vendor": "bash scripts/vendor-openapi.sh",
+    "check": "pnpm lint && pnpm lint:md && pnpm format:check && pnpm lint:boundaries && pnpm openapi:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

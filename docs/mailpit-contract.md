@@ -5,13 +5,32 @@ Este documento fija qué se usa de Mailpit, qué se considera contrato y qué no
 
 ## 1. Política de versión
 
+Target: **`v1.34.1`** con SHA-256 de OpenAPI
+`2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309`.
+
 - El OpenAPI se vendoriza en `packages/mailpit-client/openapi/mailpit-v1.34.1.json` con hash.
-- El cliente se genera; no se edita a mano.
-- En arranque se compara el hash del OpenAPI vivo con el vendorizado y se emite un warning si
-  cambió.
-- Una versión `v1.x` desconocida funciona en modo lectura; las acciones destructivas (purge,
-  release, chaos) se bloquean hasta validar el contrato.
-- Un major distinto bloquea el arranque o entra en modo seguro.
+- El cliente se genera; no se edita a mano. `pnpm openapi:check` regenera y compara.
+- La versión operativa sale de `GET /api/v1/info` → `Version`; `info.version` del OpenAPI es
+  `v1` y no se usa para decidir compatibilidad.
+- El hash se calcula sobre los bytes crudos de `/api/v1/openapi.json`.
+
+| Versión viva | Hash OpenAPI | Modo | `/readyz` | Escrituras | Error |
+|---|---|---|---|---|---|
+| `v1.34.1` | match | `full` | 200 | permitidas | — |
+| `v1.34.1` | drift | `read_only` | 200 | bloqueadas | `MAILPIT_VERSION_UNSUPPORTED` |
+| `v1.34.1` | no disponible | `read_only` | 200 | bloqueadas | `MAILPIT_VERSION_UNSUPPORTED` |
+| `v1.x` distinta | cualquiera | `read_only` | 200 | bloqueadas | `MAILPIT_VERSION_UNSUPPORTED` |
+| major ≠ 1 o ilegible | cualquiera | `read_only` | 503 | bloqueadas | `MAILPIT_VERSION_UNSUPPORTED` |
+| no responde | — | — | 503 | bloqueadas | `MAILPIT_UNREACHABLE` |
+| `/api/v1/webui` falla | — | — | 503 | bloqueadas | `MAILPIT_UPSTREAM_ERROR` |
+
+`read_only` bloquea **todo método no-GET** del adaptador y `MailpitSmtpClient.sendRaw`.
+`getMessage` se permite porque es GET, aunque marque el mensaje como leído. La excepción de
+lectura se documenta en el cliente y la UI debe ofrecer deshacer.
+
+- La caché del probe es de 5 s para éxitos; los fallos son inmediatos.
+- Un major desconocido no tumba el proceso: el workbench arranca, reporta 503 y queda en solo
+  lectura para permitir diagnóstico.
 - No se lee ni se escribe la base SQLite de Mailpit. El esquema interno no es contrato.
 
 ## 2. Capacidades observadas
@@ -236,7 +255,18 @@ disponible, la assertion es `skip` con razón, no `pass`.
 - El release no confirma entrega.
 - El esquema SQLite es interno.
 
-## 15. Referencias
+## 15. Contract tests
+
+- `pnpm test:contract` valida el adaptador contra Mailpit `v1.34.1` real.
+- Instancia dedicada: `docker compose -p mpw-contract --profile contract up -d --wait mailpit-contract`,
+  con `MP_ENABLE_CHAOS=1`, API `8125` y SMTP `1125`.
+- `pnpm test:contract:local` levanta, ejecuta y limpia con `trap`.
+- El preflight exige versión `v1.34.1`, hash `2bfd...` y chaos on. Si falla, el comando
+  termina con error y un mensaje con el comando exacto; no se omite en silencio.
+- La matriz relay/spam “on” se cubre con fakes unitarios; el end-to-end de release/spam
+  pertenece a S8/S4.
+
+## 16. Referencias
 
 - Mailpit v1.34.1: <https://github.com/axllent/mailpit/releases/tag/v1.34.1>
 - OpenAPI: `server/ui/api/v1/openapi.json` en el tag `v1.34.1`

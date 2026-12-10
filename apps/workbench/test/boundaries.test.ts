@@ -30,4 +30,14 @@ describe('module boundaries', () => {
     const { violations } = runBoundaryCheck('apps/workbench/test/fixtures/boundaries/violation');
     expect(violations, 'the violation fixture must fail the boundary check').toBeGreaterThan(0);
   }, 60_000);
+
+  it('rejects a deep import into mailpit-client internals', () => {
+    const { violations } = runBoundaryCheck(
+      'apps/workbench/test/fixtures/boundaries/mailpit-violation',
+    );
+    expect(
+      violations,
+      'apps must import mailpit-client only through its entrypoint',
+    ).toBeGreaterThan(0);
+  }, 60_000);
 });

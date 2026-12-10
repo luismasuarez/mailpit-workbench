@@ -1,31 +1,76 @@
-import type { DependencyReport, MailpitReadinessReport, ReadinessReport } from '@mpw/contracts';
+import type {
+  CapabilityReport,
+  DependencyReport,
+  MailpitReadinessReport,
+  ReadinessReport,
+} from '@mpw/contracts';
+import { isMailpitError, type MailpitError } from '@mpw/mailpit-client';
 import type { WorkbenchDatabase } from '../db/index.js';
 
-type FetchLike = typeof fetch;
+export interface CapabilityProbe {
+  probeCapabilities(): Promise<CapabilityReport>;
+}
 
 export interface ReadinessProbeOptions {
   db: WorkbenchDatabase;
-  mailpitApi: string;
-  fetchImpl?: FetchLike;
-  timeoutMs?: number;
+  mailpit: CapabilityProbe;
+  mailpitUrl: string;
   cacheSuccessMs?: number;
   now?: () => number;
 }
 
+function actionForCapability(capability: CapabilityReport): string | undefined {
+  switch (capability.reason) {
+    case 'contract_drift':
+      return 'El OpenAPI de Mailpit no coincide con el vendorizado. El workbench opera en solo lectura; fija Mailpit v1.34.1 o actualiza el target.';
+    case 'openapi_unavailable':
+      return 'No se pudo leer /api/v1/openapi.json. El workbench opera en solo lectura; revisa la API de Mailpit.';
+    case 'version_mismatch':
+      return (
+        'Mailpit ' +
+        capability.version +
+        ' no está validado. El workbench opera en solo lectura; fija v1.34.1 o actualiza el target.'
+      );
+    case 'major_mismatch':
+      return (
+        'Mailpit ' +
+        capability.version +
+        ' no es compatible con el target v1.34.1. Usa v1.34.1 o actualiza el workbench; el adaptador está en solo lectura.'
+      );
+    case 'invalid_version':
+      return 'No se pudo leer la versión de Mailpit desde /api/v1/info. Revisa la instancia.';
+    default:
+      return undefined;
+  }
+}
+
+function actionForError(error: MailpitError): string {
+  switch (error.code) {
+    case 'MAILPIT_UNREACHABLE':
+      return 'Levanta Mailpit con `docker compose up -d mailpit` o revisa MAILPIT_API y el puerto 8025.';
+    case 'MAILPIT_UNAUTHORIZED':
+      return 'Mailpit rechazó las credenciales; revisa MAILPIT_API_USER y MAILPIT_API_PASSWORD.';
+    case 'MAILPIT_RATE_LIMITED':
+      return 'Mailpit limitó el probe de capacidades; espera y reintenta.';
+    case 'MAILPIT_UPSTREAM_ERROR':
+      return 'Mailpit respondió con un error en el probe de capacidades; revisa /api/v1/webui y los logs de Mailpit.';
+    default:
+      return 'El probe de capacidades de Mailpit falló; revisa la instancia.';
+  }
+}
+
 export class ReadinessProbe {
   private readonly db: WorkbenchDatabase;
-  private readonly mailpitApi: string;
-  private readonly fetchImpl: FetchLike;
-  private readonly timeoutMs: number;
+  private readonly mailpit: CapabilityProbe;
+  private readonly mailpitUrl: string;
   private readonly cacheSuccessMs: number;
   private readonly now: () => number;
   private cached: { report: ReadinessReport; at: number } | undefined;
 
   constructor(options: ReadinessProbeOptions) {
     this.db = options.db;
-    this.mailpitApi = options.mailpitApi.replace(/\/+$/, '');
-    this.fetchImpl = options.fetchImpl ?? fetch;
-    this.timeoutMs = options.timeoutMs ?? 1000;
+    this.mailpit = options.mailpit;
+    this.mailpitUrl = options.mailpitUrl.replace(/\/+$/, '');
     this.cacheSuccessMs = options.cacheSuccessMs ?? 5000;
     this.now = options.now ?? Date.now;
   }
@@ -70,69 +115,49 @@ export class ReadinessProbe {
 
   private async checkMailpit(): Promise<MailpitReadinessReport> {
     try {
-      const ready = await this.fetchImpl(`${this.mailpitApi}/readyz`, {
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-
-      if (!ready.ok) {
-        return this.mailpitFailure();
-      }
-
-      const info = await this.fetchImpl(`${this.mailpitApi}/api/v1/info`, {
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-
-      if (!info.ok) {
-        return {
-          ok: true,
-          url: this.mailpitApi,
-        };
-      }
-
-      const body = (await info.json()) as { Version?: unknown };
-      if (typeof body.Version === 'string') {
-        return {
-          ok: true,
-          url: this.mailpitApi,
-          version: body.Version,
-        };
-      }
-
-      return {
-        ok: true,
-        url: this.mailpitApi,
-      };
-    } catch {
-      return this.mailpitFailure();
+      const capability = await this.mailpit.probeCapabilities();
+      return this.reportForCapability(capability);
+    } catch (error) {
+      return this.reportForError(error);
     }
   }
 
-  private mailpitFailure(): MailpitReadinessReport {
-    return {
-      ok: false,
-      url: this.mailpitApi,
-      error: 'MAILPIT_UNREACHABLE',
-      action:
-        'Levanta Mailpit con `docker compose up -d mailpit` o revisa MAILPIT_API y el puerto 8025.',
+  private reportForCapability(capability: CapabilityReport): MailpitReadinessReport {
+    const report: MailpitReadinessReport = {
+      ok: capability.compatible,
+      url: this.mailpitUrl,
+      capability,
     };
-  }
-}
-
-export async function probeChaos(
-  mailpitApi: string,
-  fetchImpl: FetchLike = fetch,
-  timeoutMs = 1000,
-): Promise<boolean | undefined> {
-  try {
-    const response = await fetchImpl(`${mailpitApi.replace(/\/+$/, '')}/api/v1/webui`, {
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!response.ok) {
-      return undefined;
+    if (capability.version.length > 0 && capability.version !== 'unknown') {
+      report.version = capability.version;
     }
-    const body = (await response.json()) as { ChaosEnabled?: unknown };
-    return typeof body.ChaosEnabled === 'boolean' ? body.ChaosEnabled : undefined;
-  } catch {
-    return undefined;
+
+    const action = actionForCapability(capability);
+    if (action !== undefined) {
+      report.action = action;
+    }
+
+    if (!capability.compatible) {
+      report.error = 'MAILPIT_VERSION_UNSUPPORTED';
+    }
+
+    return report;
+  }
+
+  private reportForError(error: unknown): MailpitReadinessReport {
+    const report: MailpitReadinessReport = {
+      ok: false,
+      url: this.mailpitUrl,
+    };
+
+    if (isMailpitError(error)) {
+      report.error = error.code;
+      report.action = actionForError(error);
+      return report;
+    }
+
+    report.error = 'MAILPIT_UPSTREAM_ERROR';
+    report.action = 'El probe de capacidades de Mailpit falló; revisa la instancia.';
+    return report;
   }
 }

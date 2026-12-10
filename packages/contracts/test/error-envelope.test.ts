@@ -27,6 +27,22 @@ describe('isErrorEnvelope', () => {
     ).toBe(true);
   });
 
+  it('accepts the new Mailpit adapter codes', () => {
+    for (const code of [
+      'MAILPIT_UNAUTHORIZED',
+      'MAILPIT_REQUEST_INVALID',
+      'MAILPIT_RATE_LIMITED',
+      'MAILPIT_UPSTREAM_ERROR',
+      'MAILPIT_SMTP_REJECTED',
+    ] as const) {
+      expect(
+        isErrorEnvelope({
+          error: { code, message: 'Mailpit failure', requestId: 'req_adapter' },
+        }),
+      ).toBe(true);
+    }
+  });
+
   it('rejects an unknown code', () => {
     expect(
       isErrorEnvelope({

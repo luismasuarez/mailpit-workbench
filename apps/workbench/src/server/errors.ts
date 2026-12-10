@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ErrorCode, ErrorEnvelope } from '@mpw/contracts';
+import { isMailpitError } from '@mpw/mailpit-client';
 import type { AppConfig } from './config.js';
 
 export class HttpError extends Error {
@@ -52,9 +53,35 @@ export function isApiPath(url: string): boolean {
   return path.startsWith('/api') || path === '/healthz' || path === '/readyz';
 }
 
+const ERROR_STATUS: Partial<Record<ErrorCode, number>> = {
+  MAILPIT_REQUEST_INVALID: 400,
+  MESSAGE_NOT_FOUND: 404,
+  NOT_FOUND: 404,
+  LIMIT_EXCEEDED: 413,
+  MAILPIT_CHAOS_DISABLED: 409,
+  MAILPIT_RELAY_DISABLED: 409,
+  MAILPIT_SPAM_DISABLED: 409,
+  MAILPIT_UNAUTHORIZED: 502,
+  MAILPIT_UPSTREAM_ERROR: 502,
+  MAILPIT_SMTP_REJECTED: 502,
+  MAILPIT_RATE_LIMITED: 503,
+  MAILPIT_UNREACHABLE: 503,
+  MAILPIT_VERSION_UNSUPPORTED: 503,
+};
+
+export function httpStatusForErrorCode(code: ErrorCode): number {
+  return ERROR_STATUS[code] ?? 500;
+}
+
 export function registerErrorHandler(app: FastifyInstance, config: AppConfig): void {
   app.setErrorHandler((error: unknown, request, reply) => {
     const requestId = requestIdFor(request);
+
+    if (isMailpitError(error)) {
+      const statusCode = httpStatusForErrorCode(error.code);
+      app.log.warn(error.toLogObject(), error.message);
+      return sendError(reply, requestId, statusCode, error.code, error.message, error.details);
+    }
 
     if (error instanceof HttpError) {
       app.log.warn({ requestId, code: error.code }, error.message);
