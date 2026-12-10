@@ -250,14 +250,14 @@ export function InboxList({
         </div>
       </ScrollArea>
 
-      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2">
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-t border-border px-3 py-2">
+        <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
           {rangeStart}–{rangeEnd} de {total}
         </span>
 
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <Select value={String(pageSize)} onValueChange={(value) => onPageSize(Number(value))}>
-            <SelectTrigger size="sm" className="h-7 w-[104px] text-xs" aria-label="Mensajes por página">
+            <SelectTrigger size="sm" className="h-7 w-[118px] text-xs" aria-label="Mensajes por página">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
