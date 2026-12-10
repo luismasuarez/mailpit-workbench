@@ -1,4 +1,4 @@
-import { File, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react'
+import { File, MailOpen, MailWarning, Monitor, Paperclip, RefreshCw, Smartphone, Tablet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -114,7 +114,7 @@ export function MessagePreview({
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <File />
+                  <MailWarning />
                 </EmptyMedia>
                 <EmptyTitle>No se pudo abrir el mensaje</EmptyTitle>
                 <EmptyDescription>{error}</EmptyDescription>
@@ -135,7 +135,7 @@ export function MessagePreview({
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <File />
+                  <MailOpen />
                 </EmptyMedia>
                 <EmptyTitle>Selecciona un mensaje</EmptyTitle>
                 <EmptyDescription>
@@ -273,7 +273,7 @@ export function MessagePreview({
               <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
-                    <File />
+                    <Paperclip />
                   </EmptyMedia>
                   <EmptyTitle>Sin adjuntos</EmptyTitle>
                   <EmptyDescription>Este mensaje no incluye archivos adjuntos.</EmptyDescription>
