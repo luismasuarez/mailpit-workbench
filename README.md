@@ -24,7 +24,10 @@ pnpm lint       # oxlint
 
 Si otro proyecto ocupa el 5173, Vite elige el siguiente puerto libre y lo imprime en consola.
 `MAILPIT_URL` permite apuntar a otra instancia (por defecto `http://127.0.0.1:8025`); el proxy de
-Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos.
+Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos. El mismo proxy reenvía el WebSocket
+`/api/events` que alimenta el indicador `live` del footer. `VITE_MAILPIT_SMTP` cambia la dirección
+SMTP que muestra ese footer (por defecto `127.0.0.1:1025`); Mailpit no expone su listener SMTP por
+API.
 
 ## Estructura
 

@@ -5,7 +5,8 @@ import { CommandPalette } from './components/CommandPalette'
 import { InboxPage } from './pages/InboxPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { UnavailablePage } from './pages/UnavailablePage'
-import { getInfo, MAILPIT_UI_URL } from './lib/mailpit'
+import { getInfo, getWebUiConfig, MAILPIT_SMTP_ADDRESS, MAILPIT_UI_URL } from './lib/mailpit'
+import { subscribeMailpitEvents } from './lib/mailpitEvents'
 import './styles/base.css'
 import './styles/ds.css'
 
@@ -44,10 +45,10 @@ export function App() {
     connected: false,
     version: null,
     live: false,
-    webhook: false,
-    chaos: false,
-    relay: false,
-    smtpAddress: '127.0.0.1:1025',
+    webhook: null,
+    chaos: null,
+    relay: null,
+    smtpAddress: MAILPIT_SMTP_ADDRESS,
   })
 
   useEffect(() => {
@@ -63,23 +64,59 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false
-    getInfo()
-      .then((info) => {
-        if (cancelled) return
-        setStatus((current) => ({
-          ...current,
-          connected: true,
-          version: info.Version,
-        }))
-        setUnread(info.Unread)
+
+    Promise.allSettled([getInfo(), getWebUiConfig()]).then(([infoResult, configResult]) => {
+      if (cancelled) return
+
+      setStatus((current) => {
+        const next = { ...current }
+
+        if (infoResult.status === 'fulfilled') {
+          next.connected = true
+          next.version = infoResult.value.Version
+        } else {
+          next.connected = false
+        }
+
+        if (configResult.status === 'fulfilled') {
+          next.chaos = configResult.value.ChaosEnabled
+          next.relay = configResult.value.MessageRelay.Enabled
+        }
+
+        return next
       })
-      .catch(() => {
-        if (!cancelled) setStatus((current) => ({ ...current, connected: false }))
-      })
+
+      if (infoResult.status === 'fulfilled') setUnread(infoResult.value.Unread)
+    })
+
     return () => {
       cancelled = true
     }
   }, [])
+
+  // Mailpit's live event stream drives the footer `live` flag, the version
+  // (stats include it) and the unread badge. Reconnects are handled inside.
+  useEffect(
+    () =>
+      subscribeMailpitEvents({
+        onOpen: () => {
+          setStatus((current) => ({ ...current, connected: true, live: true }))
+        },
+        onClose: () => {
+          setStatus((current) => ({ ...current, live: false }))
+        },
+        onEvent: (event) => {
+          if (event.Type !== 'stats') return
+          setUnread(event.Data.Unread)
+          setStatus((current) =>
+            current.version === event.Data.Version
+              ? current
+              : { ...current, version: event.Data.Version },
+          )
+        },
+      }),
+    [],
+  )
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

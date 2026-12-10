@@ -67,6 +67,24 @@ export interface MailpitMessageDetail {
 
 export type MailpitHeaders = Record<string, string[]>
 
+export interface MailpitWebUiConfig {
+  Label: string
+  MessageRelay: {
+    Enabled: boolean
+    SMTPServer: string
+    ReturnPath: string
+    AllowedRecipients: string
+    BlockedRecipients: string
+    OverrideFrom: string
+    PreserveMessageIDs: boolean
+  }
+  SpamAssassin: boolean
+  Rspamd: boolean
+  ChaosEnabled: boolean
+  DuplicatesIgnored: boolean
+  HideDeleteAllButton: boolean
+}
+
 export interface MailpitInfo {
   Version: string
   LatestVersion: string
@@ -101,6 +119,14 @@ export const MAILPIT_UI_URL =
   typeof configuredUiUrl === 'string' && configuredUiUrl.length > 0
     ? configuredUiUrl
     : 'http://127.0.0.1:8025'
+
+// Mailpit does not expose its SMTP listener address through the API, so the
+// footer shows the locally configured value.
+const configuredSmtp = import.meta.env.VITE_MAILPIT_SMTP
+export const MAILPIT_SMTP_ADDRESS =
+  typeof configuredSmtp === 'string' && configuredSmtp.length > 0
+    ? configuredSmtp
+    : '127.0.0.1:1025'
 
 async function readError(response: Response): Promise<string> {
   const text = await response.text().catch(() => '')
@@ -155,6 +181,10 @@ export function getInfo(): Promise<MailpitInfo> {
   return request<MailpitInfo>('/api/v1/info')
 }
 
+export function getWebUiConfig(): Promise<MailpitWebUiConfig> {
+  return request<MailpitWebUiConfig>('/api/v1/webui')
+}
+
 export function setRead(ids: string[], read: boolean): Promise<void> {
   return requestVoid('/api/v1/messages', {
     method: 'PUT',
@@ -166,6 +196,27 @@ export function deleteMessages(ids: string[]): Promise<void> {
   return requestVoid('/api/v1/messages', {
     method: 'DELETE',
     ...jsonBody({ IDs: ids }),
+  })
+}
+
+/** Deletes every stored message. Use only from an explicit destructive confirmation. */
+export function deleteAllMessages(): Promise<void> {
+  return requestVoid('/api/v1/messages', {
+    method: 'DELETE',
+    ...jsonBody({ IDs: [] }),
+  })
+}
+
+/**
+ * Marks the whole mailbox, or the messages matching `search`, as read/unread.
+ * Mailpit treats an empty `IDs` array plus no `Search` as "all messages".
+ */
+export function markAllRead(read = true, search?: string): Promise<void> {
+  const body: { Read: boolean; Search?: string } = { Read: read }
+  if (search) body.Search = search
+  return requestVoid('/api/v1/messages', {
+    method: 'PUT',
+    ...jsonBody(body),
   })
 }
 
