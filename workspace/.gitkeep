@@ -1,4 +1,0 @@
-# Workspace versionable del workbench.
-#
-# projects/<slug>/... contiene definiciones (project.yaml, templates, fixtures,
-# scenarios). .workbench/ guarda la base y artefactos y no se versiona.
