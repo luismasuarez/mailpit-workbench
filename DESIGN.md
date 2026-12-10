@@ -304,8 +304,8 @@ Dentro del main:
 
 La bandeja en desktop es **lista + mensaje**:
 
-- La lista muestra remitente, asunto, snippet, tag de proyecto, adjunto, tamaño y hora. Es una columna de ~32 % con mínimo de 24 %.
-- El mensaje se lee al lado; no se sustituye la lista. La cabecera del mensaje trae asunto, remitente/fecha/tamaño, tags y acciones.
+- La lista muestra remitente, asunto, snippet, tag de proyecto, adjunto, tamaño y hora en formato de 12 horas. Es una columna de ~32 % con mínimo de 24 %.
+- El mensaje se lee al lado; no se sustituye la lista. La cabecera del mensaje trae asunto, remitente, fecha larga de 12 horas y tamaño, tags y acciones.
 - El inspector se abre bajo demanda desde `Más acciones → Inspector`, como `Sheet` lateral sobre un scrim.
 - La vista de mensaje conserva tabs de `Vista previa`, `Headers` y `Adjuntos`, selector de fuente, toggles de dispositivo y refresh del preview. Checks queda fuera de este corte.
 - En móvil, la lista y el mensaje se alternan; el botón volver vive en la cabecera del mensaje.
