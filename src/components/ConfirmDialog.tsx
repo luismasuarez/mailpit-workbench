@@ -12,6 +12,8 @@ export interface ConfirmDialogProps {
   tone?: 'default' | 'destructive'
   /** When set, the confirm button stays disabled until the user types this exact text. */
   confirmPhrase?: string
+  /** Disables every control while the action is in flight. */
+  busy?: boolean
   onConfirm: () => void
   onClose: () => void
 }
@@ -23,24 +25,27 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   tone = 'default',
   confirmPhrase,
+  busy = false,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
   const [typed, setTyped] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const matches = !confirmPhrase || typed === confirmPhrase
 
   useEffect(() => {
-    confirmRef.current?.focus()
-  }, [])
+    if (tone === 'destructive') cancelRef.current?.focus()
+    else confirmRef.current?.focus()
+  }, [tone])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !busy) onClose()
       if (event.key !== 'Tab') return
       const nodes = dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button, input, [href], select, textarea, [tabindex]:not([tabindex="-1"])',
+        'button:not(:disabled), input:not(:disabled), [href], select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
       )
       if (!nodes || nodes.length === 0) return
       const first = nodes[0]
@@ -55,15 +60,22 @@ export function ConfirmDialog({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, busy])
 
   return (
-    <div className="wb-dialog__scrim" role="presentation" onClick={onClose}>
+    <div
+      className="wb-dialog__scrim"
+      role="presentation"
+      onClick={() => {
+        if (!busy) onClose()
+      }}
+    >
       <div
         ref={dialogRef}
         className="wb-dialog"
         role="alertdialog"
         aria-modal="true"
+        aria-busy={busy}
         aria-labelledby="wb-dialog-title"
         onClick={(event) => event.stopPropagation()}
       >
@@ -74,7 +86,13 @@ export function ConfirmDialog({
           <h2 id="wb-dialog-title" className="wb-dialog__title">
             {title}
           </h2>
-          <button type="button" className="ds-icon-btn" aria-label="Cerrar" onClick={onClose}>
+          <button
+            type="button"
+            className="ds-icon-btn"
+            aria-label="Cerrar"
+            disabled={busy}
+            onClick={onClose}
+          >
             <Icon name="x" size={16} />
           </button>
         </header>
@@ -92,19 +110,22 @@ export function ConfirmDialog({
               onChange={(event) => setTyped(event.target.value)}
               autoComplete="off"
               spellCheck={false}
+              disabled={busy}
             />
           </label>
         ) : null}
 
         <footer className="wb-dialog__foot">
-          <Button onClick={onClose}>{cancelLabel}</Button>
+          <Button ref={cancelRef} onClick={onClose} disabled={busy}>
+            {cancelLabel}
+          </Button>
           <Button
             ref={confirmRef}
             variant={tone === 'destructive' ? 'destructive' : 'primary'}
-            disabled={!matches}
+            disabled={!matches || busy}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {busy ? 'Procesando…' : confirmLabel}
           </Button>
         </footer>
       </div>

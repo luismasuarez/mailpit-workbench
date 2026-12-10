@@ -137,7 +137,14 @@ export function App() {
 
   const body = useMemo(() => {
     if (view === 'inbox') {
-      return <InboxPage projectName={PROJECT.name} onUnreadChange={setUnread} />
+      return (
+        <InboxPage
+          projectName={PROJECT.name}
+          projectSlug={PROJECT.slug}
+          smtpAddress={status.smtpAddress}
+          onUnreadChange={setUnread}
+        />
+      )
     }
     if (view === 'settings') {
       return (
@@ -152,7 +159,7 @@ export function App() {
       )
     }
     return <UnavailablePage view={view} />
-  }, [view, status])
+  }, [view, status, theme])
 
   return (
     <div className="wb-field">
