@@ -25,8 +25,9 @@ Target: **`v1.34.1`** con SHA-256 de OpenAPI
 | `/api/v1/webui` falla | — | — | 503 | bloqueadas | `MAILPIT_UPSTREAM_ERROR` |
 
 `read_only` bloquea **todo método no-GET** del adaptador y `MailpitSmtpClient.sendRaw`.
-`getMessage` se permite porque es GET, aunque marque el mensaje como leído. La excepción de
-lectura se documenta en el cliente y la UI debe ofrecer deshacer.
+`getMessage` y `getViewHtml`/`getViewText` se permiten porque son GET, aunque Mailpit marque el
+mensaje como leído. La excepción de lectura se documenta en el cliente y en la UI: en S3 abrir el
+preview marca leído y ofrece Undo; en `read_only` el Undo queda bloqueado y se avisa.
 
 - La caché del probe es de 5 s para éxitos; los fallos son inmediatos.
 - Un major desconocido no tumba el proceso: el workbench arranca, reporta 503 y queda en solo
@@ -175,14 +176,23 @@ Filtros usados:
 - negación con `!` o `-`
 
 La búsqueda no distingue mayúsculas, pero no ignora acentos. `before:` es exclusivo y `after:`
-inclusivo. Usar `yyyy/mm/dd` para evitar ambigüedad.
+inclusivo. Para fechas usar `yyyy/mm/dd`; para el poll incremental usar RFC3339 UTC
+(`after:2026-12-10T04:45:00Z`), no `yyyy/mm/dd HH:MM:SS` (probado: devuelve 0).
+
+S3 usa esta búsqueda solo para sync (`after:`) y reconciliación. La bandeja y sus filtros se
+resuelven en el índice local; no se expone la sintaxis `from:`/`tag:` al usuario en S3. La
+búsqueda de cuerpo completo y la sintaxis Mailpit quedan para S4/S6 si se necesitan.
 
 ## 7. Detalle y preview
 
 - `GET /api/v1/message/{id}` **marca leído**; abrir el detalle tiene ese efecto real. La UI debe
   ofrecer deshacer.
-- `GET /view/{id}.html?embed=1` devuelve un documento HTML completo con imágenes inline
-  reescritas y enlaces `target="_blank"`; se muestra en iframe sandbox.
+- `GET /view/{id}.html?embed=1` también **marca leído**. Devuelve un documento HTML completo con
+  imágenes inline reescritas y enlaces `target="_blank"`; se muestra en iframe sandbox. El BFF
+  actualiza el índice local y ofrece Undo.
+- El preview se sirve con CSP `default-src 'none'; img-src data:; style-src 'unsafe-inline';
+  font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`; las imágenes
+  remotas quedan bloqueadas por defecto.
 - El HTML de correo es contenido no confiable: sin scripts, sin same-origin, sin fetch
   server-side de URLs arbitrarias.
 - `GET /view/latest.html?query=...` es útil para smoke tests, no para la bandeja.
@@ -220,9 +230,13 @@ disponible, la assertion es `skip` con razón, no `pass`.
 ## 11. Webhook
 
 - `MP_WEBHOOK_URL`, `MP_WEBHOOK_LIMIT`, `MP_WEBHOOK_DELAY`.
-- Solo mensajes recibidos; POST con summary; cabecera `Mailpit-Label`.
-- Sin reintentos, sin firma, sin filtros y con límite por defecto de 1 req/s.
-- El workbench usa polling por defecto. El webhook es opcional y solo encola.
+- Solo mensajes recibidos; POST con `MessageSummary` (`ID`, `MessageID`, `Read`, `From`, `To`,
+  `Cc`, `Bcc`, `ReplyTo`, `Subject`, `Created`, `Tags`, `Size`, `Attachments`, `Snippet`).
+- Cabecera opcional `Mailpit-Label`; sin firma, sin reintentos y con límite por defecto de
+  1 req/s.
+- Basic auth solo se puede pasar en la URL (`user:pass@host`); no hay cabecera configurable.
+- El workbench usa polling por defecto. En S3 el webhook se habilita en el bundle con Basic auth
+  dedicada, responde 202 e indexa; si se pierde, el reconciler lo cubre.
 - Si el workbench está en el host y Mailpit en Docker, usar `host.docker.internal` y
   `extra_hosts` en Linux.
 
@@ -247,7 +261,7 @@ disponible, la assertion es `skip` con razón, no `pass`.
 - Un solo buzón por instancia; no hay multi-buzón.
 - La poda es global (`MP_MAX_MESSAGES`, `MP_MAX_AGE`).
 - La paginación es por offset, no por cursor.
-- El detalle marca leído.
+- El detalle y `/view` marcan leído; el workbench lo asume y ofrece Undo.
 - Los tags son globales y no jerárquicos.
 - No hay API de screenshots.
 - No hay import HTTP de MIME crudo.

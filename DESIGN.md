@@ -74,8 +74,11 @@ Dentro del `main`:
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- En `<1200 px`, el inspector se colapsa.
-- En `<900 px`, lista y detalle son dos vistas.
+- En `≥1440 px`, lista, preview e inspector conviven.
+- En `1024–1439 px`, el inspector es un overlay colapsable; lista y preview siguen visibles.
+- En `900–1023 px`, lista y detalle son dos vistas; el sidebar sigue visible.
+- En `<900 px`, el sidebar pasa a drawer y lista/detalle siguen en dos vistas.
+- En `<640 px`, una columna y acciones en barra inferior.
 - El estado de capacidades siempre está visible en el pie del shell.
 
 ## 4. Tokens
@@ -117,9 +120,20 @@ Valores exactos de `portal_cloud/apps/console/src/index.css`:
 | Running | `--wb-running` | `--wb-accent` | Corrida en curso |
 | Chaos | `--wb-chaos` | `--warning` + patrón rayado | Banner/estado |
 | Proyecto 1–8 | `--wb-project-1..8` | `oklch(0.70 0.12 H)` con H = 20, 55, 95, 145, 195, 245, 290, 330 | Punto/badge, nunca fondo grande |
+| Superficie de datos | `--wb-surface` | `--card` | Paneles de bandeja, detalle e inspector |
+| Superficie elevada | `--wb-surface-raised` | dark `#223236`; light `#f4f8f6` | Hover de fila, cabeceras |
+| Superficie hundida | `--wb-surface-inset` | dark `#0c1114`; light `#eef4f1` | Inputs, pozos de preview, código |
+| Borde fuerte | `--wb-border-strong` | dark `#6a8288`; light `#b9cbc5` | Inputs y controles interactivos |
+| Texto deshabilitado | `--wb-text-disabled` | dark `#6f858a`; light `#9aada7` | Solo disabled, nunca lectura |
+| Texto de error | `--wb-error-text` | dark `#f87171`; light `#b91c1c` | FAIL y validación |
+| Info | `--wb-info` | `#38bdf8` | Estados de sistema |
+| Radio de control | `--wb-radius-control` | `9px` | Botones, inputs |
+| Radio de panel | `--wb-radius-panel` | `12px` | Tablas, paneles |
+| Radio de isla | `--wb-radius-island` | `14px` | Shell y overlays |
 
-La paleta propia es **borrador**. Se valida con contraste real y una página de muestra en S1.
-No se inventan hex: se usan OKLCH y los tokens existentes.
+La paleta propia se validó en S1 y se extiende en S3 con las superficies de datos de la bandeja.
+No se inventan hex: se usan OKLCH y los tokens existentes. El prototipo de Stitch usa los mismos
+valores; `--wb-code-bg` se alinea a `#0c1114`.
 
 ## 5. Tipografía
 
@@ -157,11 +171,18 @@ UI o la del contenido, no mono.
 | `CapabilityBanner` | Relay/chaos/spam off | Estado + cómo habilitarlo |
 | `RunTimeline` | Pasos de una corrida | `aria-live="polite"` |
 | `MailPreview` | HTML del correo | Iframe sandbox, fondo blanco |
+| `ProjectSwitcher` | Proyecto activo y Unassigned | Cambia la URL; no crea proyectos solo |
+| `MessageList` | Bandeja por proyecto | Filas 40 px desktop, 64 px móvil; selección con barra izquierda |
+| `MessageInspector` | Metadatos, tags, adjuntos y acciones | Superficie sólida; sin glass |
+| `MessageTabs` | Vista previa, Headers, Checks, Adjuntos | Checks S6; Adjuntos S3 |
+| `ReadUndoToast` | Preview marca leído | Undo 5 s; en `read_only` se avisa sin Undo |
+| `TagRepairBanner` | Tag desconocido o perdido | Explica y ofrece reparar; no auto-crea proyecto |
+| `PurgeDialog` | Purga de proyecto | Confirmación `PURGE <slug>`; CTA destructivo deshabilitado hasta coincidir |
 
 ## 7. Interacción
 
-- Atajos: `j/k` navegar, `Enter` abrir, `u` leído/no leído, `r` correr, `?` ayuda, `⌘K`
-  command palette.
+- Atajos: `j/k` navegar, `Enter` abrir, `u` leído/no leído, `r` correr, `?` ayuda.
+  En S3, `⌘K` enfoca la búsqueda de la bandeja; la command palette completa llega en S4.
 - Foco visible de 2 px con offset 2; nunca `outline: none` sin reemplazo.
 - Estado con icono + texto, no solo color.
 - `aria-live="polite"` para progreso de corrida; `role="status"` en skeletons.
@@ -193,10 +214,11 @@ UI o la del contenido, no mono.
 
 | Ancho | Comportamiento |
 |---|---|
-| `≥1200 px` | Sidebar + lista + inspector |
-| `900–1199 px` | Sidebar + lista; inspector colapsable |
-| `<900 px` | Lista y detalle en dos vistas; sidebar en drawer |
-| `<640 px` | Una columna; acciones en menú; preview a pantalla completa |
+| `≥1440 px` | Sidebar + lista (360 px) + preview + inspector (320 px) |
+| `1024–1439 px` | Sidebar + lista + preview; inspector en overlay colapsable |
+| `900–1023 px` | Sidebar + lista/detalle en dos vistas |
+| `<900 px` | Sidebar en drawer; lista/detalle en dos vistas |
+| `<640 px` | Una columna; acciones en barra inferior; preview a pantalla completa |
 
 ## 11. Estados de carga y error
 
@@ -237,3 +259,47 @@ UI o la del contenido, no mono.
       valida 320 px sin scroll horizontal.
 - [x] `prefers-reduced-motion` con transición 0 s.
 - [x] Revisión de que el shell no se lea como un clon de pcloud.
+
+## 14. Contrato de S3 — Inbox y detalle
+
+S3 porta la intención de L1-1 y L1-2, no su HTML. Las piezas y su alcance:
+
+| Superficie | S3 | Otro slice |
+|---|---|---|
+| Project switcher + Inbox | Real; proyectos activos + Unassigned | — |
+| Búsqueda y filtros | Local: texto, no leídos, con adjuntos, orden | Checks en S6 |
+| Lista de mensajes | Real; no leído, adjunto, tag, hora, snippet | — |
+| Preview | Iframe sandbox, canvas blanco, ancho desktop/móvil | Zoom en S4 |
+| Tabs | Vista previa, Headers, Checks, Adjuntos | Checks ejecutados en S6 |
+| Inspector | Remitente, To, fecha, tags, adjuntos, acciones | Checks S6; Release S8 |
+| Detalle | Breadcrumb, header, metadatos, deep link | Run tag si existe |
+| Empty inbox | SMTP y `X-Tags` copiables | “Enviar prueba” S4 |
+| Offline | Banner persistente, reintentar, lista stale | — |
+| Auth | Login/setup/logout | — |
+| Proyectos | Lista, crear/editar, ingesta, danger | Overview: no en S3 |
+
+Reglas específicas:
+
+- La lista no usa glass; el preview es un iframe blanco dentro de un pozo oscuro.
+- El preview lleva `title` descriptivo, `sandbox` sin `allow-scripts` ni `allow-same-origin`,
+  `referrerpolicy="no-referrer"` y CSP de imágenes locales.
+- Abrir el preview marca leído porque Mailpit `/view` lo hace; se muestra toast con Undo.
+  En `read_only` se avisa que el Undo no está disponible.
+- Checks se muestran como disponibilidad: HTML/Links “S6”, Spam “No disponible” con enlace a
+  Settings. Nunca un PASS sin snapshot.
+- Release se muestra deshabilitado con la razón “S8 / relay off”; nunca `delivered`.
+- “Abrir Mailpit” solo se habilita si `WORKBENCH_MAILPIT_UI_URL` está configurado.
+- La command palette completa se difiere a S4; `⌘K` enfoca la búsqueda.
+- Los estados `PRUNED`, `PURGED`, `UNASSIGNED` usan icono + texto, no solo color.
+- 320 px sin scroll horizontal; foco visible; `prefers-reduced-motion` sin pulsos.
+
+## 15. Validación en S3
+
+- [ ] Bandeja y detalle con tokens dark/light y contraste 4.5:1 / 3:1.
+- [ ] 320 px, 640 px, 900 px, 1024 px, 1440 px sin scroll horizontal.
+- [ ] Teclado: `j/k`, `Enter`, `u`, `Tab`, foco visible y retorno de foco en diálogos.
+- [ ] `prefers-reduced-motion` con transición 0 s y sin pulsos.
+- [ ] Preview sin scripts, sin same-origin y con imágenes remotas bloqueadas.
+- [ ] Checks/release como planned/disabled, nunca como PASS.
+- [ ] `⌘K` enfoca búsqueda; no hay palette muerta.
+- [ ] Proyectos y auth con formularios accesibles y errores asociados.

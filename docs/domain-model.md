@@ -5,9 +5,10 @@
 | Entidad | Responsabilidad | Persistencia |
 |---|---|---|
 | `MailpitInstance` | Instancia Mailpit conocida: URL, SMTP, auth, versión, capabilities | DB |
-| `Project` | Agrupación lógica de trabajo; slug inmutable | Workspace + DB |
-| `ProjectIngestRule` | Fallback de asignación por tag/recipient/header | Workspace |
-| `MailpitMessage` | Índice de un mensaje de Mailpit | DB |
+| `Project` | Agrupación lógica de trabajo; slug inmutable; `active`, `archived` u `orphaned` | Workspace + DB |
+| `ProjectIngestRule` | Fallback de asignación por tag/recipient; header en S4 | Workspace + DB (proyección) |
+| `MailpitMessage` | Índice de un mensaje de Mailpit; asignación, poda y purga | DB |
+| `SyncState` | Cursor de polling y última reconciliación completa | DB |
 | `Template` | Identidad de una plantilla | Workspace |
 | `TemplateVersion` | Snapshot inmutable de asunto, HTML, texto y variables | Workspace + DB |
 | `Fixture` | Mensaje `.eml` o plantilla + datos | Workspace |
@@ -39,8 +40,10 @@
 
 1. Un `Project` tiene `slug` único e inmutable.
 2. El tag de proyecto es `wb.project.<slug>`; el tag de corrida es `wb.run.<ulid>`.
-3. Un `MailpitMessage` se indexa una sola vez por `mailpit_id`.
-4. Un mensaje sin proyecto conocido va a `Unassigned`; no se auto-crea un proyecto.
+3. Un `MailpitMessage` se indexa una sola vez por `mailpit_id`; el índice es local e
+   idempotente.
+4. Un mensaje sin proyecto conocido va a `Unassigned`; no se auto-crea un proyecto. Un tag
+   desconocido o ambiguo también va a `Unassigned` con razón visible.
 5. Un `Fixture` y un `Scenario` pertenecen a un proyecto.
 6. Una `TemplateVersion` es inmutable; editar crea una versión nueva.
 7. Una `Run` toma un lease exclusivo; no hay dos corridas de escritura simultáneas.
@@ -49,6 +52,13 @@
 10. Un `Release` es `requested`, `accepted` o `failed`; nunca `delivered`.
 11. La poda de Mailpit no borra la evidencia de una corrida; el mensaje se marca `pruned_at`.
 12. El workspace es la fuente de verdad de las definiciones; la DB lo es de runs y auditoría.
+13. Un tag explícito `wb.project.<slug>` gana; las reglas de ingesta son fallback y nunca lo
+    sobrescriben.
+14. Archivar un proyecto no borra mensajes; purgar es una acción separada con confirmación
+    tipada `PURGE <slug>`.
+15. Un mensaje `purged_at` no se sirve por preview/headers/adjuntos; un `pruned_at` conserva
+    metadatos y se muestra como podado.
+16. La auth local es single-operator; la sesión se guarda hasheada y no hay RBAC en v1.
 
 ## 4. Convención de tags
 
@@ -66,7 +76,12 @@ Reglas:
 - Mailpit limita los tags a `a-z A-Z 0-9 - . space _ @`, entre 1 y 100 caracteres.
 - No se usa `:` en tags.
 - Un mensaje puede tener varios tags; el proyecto se resuelve por prioridad:
-  regla de ingesta > `wb.project.*` > `Unassigned`.
+  1. un único `wb.project.<slug>` válido;
+  2. varios tags de proyecto distintos → `ambiguous` → `Unassigned`;
+  3. tag de proyecto inexistente → `unknown_project` → `Unassigned`;
+  4. sin tag de proyecto → reglas de ingesta (`tag`, `recipient`);
+  5. nada coincide → `Unassigned`.
+- Las reglas **no** sobrescriben un tag explícito.
 - Renombrar un tag desde la UI de Mailpit se detecta en la reconciliación; el workbench avisa y
   ofrece reparar el mapeo.
 - Borrar un proyecto es **archivar**; no borra mensajes. Purgar mensajes es una acción separada.
@@ -96,10 +111,27 @@ name: Franka
 description: Correo transaccional de la agencia
 color: project-3
 default_from: no-reply@franka.local
+archived: false
 tags:
   project: wb.project.franka
   environment: wb.env.dev
+ingest:
+  rules:
+    - priority: 10
+      match: tag
+      pattern: franka
+    - priority: 20
+      match: recipient
+      pattern: dev+franka@example.test
 ```
+
+Reglas de `project.yaml`:
+
+- `slug` es inmutable y se valida con `[a-z0-9][a-z0-9-]{0,39}`.
+- `color` es `project-1..project-8`.
+- `tags.project` debe ser exactamente `wb.project.<slug>`.
+- `ingest.rules` admite `tag` y `recipient` en S3; `header` se añade en S4.
+- La escritura es atómica; el archivo es la fuente y la tabla es una proyección.
 
 ### 5.2 `template.yaml`
 
@@ -204,6 +236,28 @@ pending → running → done
                  └→ dead (max attempts)
 ```
 
+### 6.4 Project
+
+```text
+active ⇄ archived
+   └→ orphaned   (falta project.yaml)
+```
+
+- `archived`: oculto del switcher; conserva tag y mensajes.
+- `orphaned`: el workspace no tiene `project.yaml`; no se borra ni se recrea solo.
+- No existe `deleted`: eliminar es archivar; purgar mensajes es otra acción.
+
+### 6.5 MailpitMessage
+
+```text
+indexed → pruned   (Mailpit lo podó)
+        └→ purged  (el workbench lo purgó)
+```
+
+- `pruned`: conserva metadatos; preview/headers/adjuntos devuelven `MESSAGE_PRUNED`.
+- `purged`: no se sirve contenido; devuelve `MESSAGE_PURGED`.
+- La asignación puede ser `project`, `unassigned`, `orphan` o `ambiguous`, con razón visible.
+
 ## 7. Retención
 
 | Dato | Retención borrador |
@@ -236,9 +290,24 @@ La retención se configura en `settings` y se documenta en el runbook de operaci
 | `TEMPLATE_RENDER_FAILED` | Variable faltante o render roto |
 | `MESSAGE_NOT_FOUND` | El mensaje esperado no llegó |
 | `MESSAGE_PRUNED` | El mensaje fue podado por Mailpit |
+| `MESSAGE_PURGED` | El mensaje fue purgado por el workbench |
 | `ASSERTION_FAILED` | Una assertion no se cumple |
 | `LIMIT_EXCEEDED` | Límite de tamaño, tags o páginas |
 | `DESTRUCTIVE_CONFIRMATION_REQUIRED` | Purga o reset sin confirmación |
+| `CONFIRMATION_MISMATCH` | La frase tipada no coincide |
+| `SEARCH_INVALID` | Query de búsqueda inválida |
+| `PROJECT_NOT_FOUND` | Slug de proyecto inexistente |
+| `PROJECT_INVALID` | YAML, slug, color o reglas inválidas |
+| `PROJECT_SLUG_CONFLICT` | Slug ya existe |
+| `PROJECT_SLUG_IMMUTABLE` | Intento de cambiar el slug |
+| `PROJECT_ARCHIVED` | Acción no permitida sobre un proyecto archivado |
+| `AUTH_REQUIRED` | Sin sesión |
+| `AUTH_INVALID` | Credenciales incorrectas |
+| `AUTH_RATE_LIMITED` | Login limitado |
+| `CSRF_INVALID` | Token CSRF u Origin inválido |
+| `INGEST_UNAUTHORIZED` | Webhook sin Basic auth |
+| `INGEST_INVALID` | Payload de webhook inválido |
+| `SYNC_IN_PROGRESS` | Sync manual concurrente |
 | `NOT_FOUND` | Ruta o recurso inexistente |
 | `INTERNAL_ERROR` | Error no controlado del servidor |
 
@@ -248,5 +317,7 @@ La retención se configura en `settings` y se documenta en el runbook de operaci
   configurable.
 - `D-011` se aceptó en S2: target `v1.34.1` + hash; `read_only` si la versión o el hash no
   coinciden; major desconocido en `read_only` con `/readyz` 503.
+- S3 cierra D-003, D-004 y D-006. El índice, la ingesta y la búsqueda local viven en ADR-0007;
+  la auth local en ADR-0008.
 - `D-012`: idempotencia de envíos.
 - `D-013`: formato del DSL de assertions.

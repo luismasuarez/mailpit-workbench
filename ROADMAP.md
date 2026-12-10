@@ -319,44 +319,66 @@ de pruebas.
 - **Demo:** probe que muestra `v1.34.1`, relay off, spam off y el modo `full`; el bundle muestra
   chaos on.
 
-### S3 — Projects, tags and inbox index
+### S3 — Projects, tags and inbox index (S3.0 + S3.1)
 
-- **Status:** planned
+- **Status:** ready; implementación no iniciada. S3.0 primero; S3.1 espera su gate.
 - **Goal:** multi-proyecto real sobre un solo Mailpit, sin aislamiento falso.
 - **Why now:** es el esqueleto organizativo; sin proyecto, una plantilla no tiene dueño.
 - **Depends on:** S2.
-- **Deliverables:**
-  - CRUD de proyecto y `project.yaml`.
-  - Contrato `wb.project.*` y reglas de ingesta.
-  - Polling, reconciliación y webhook opcional.
-  - Webhook habilitado en el bundle cuando exista el endpoint de ingesta, con polling de
-    reconciliación.
-  - Índice de mensajes, búsqueda, bandeja, read/unread y deep links.
-  - `Unassigned`, archivado y purga separada.
+- **Plan:** [docs/plans/S3-projects-tags-inbox.md](docs/plans/S3-projects-tags-inbox.md).
+
+**Split:**
+
+- **S3.0 — Auth, router and shell (≈2 d).** Auth local, sesión, CSRF, rate limit, bootstrap,
+  router de producto, shell con project switcher y rutas profundas.
+- **S3.1 — Projects, ingest and inbox (≈6,5 d).** CRUD y `project.yaml`, índice local,
+  polling + webhook + reconciliación, API, bandeja, detalle y pruebas.
+
+**Deliverables:**
+
+- S3.0:
+  - Auth local single-operator con Argon2id, cookie HttpOnly, CSRF y rate limit.
+  - Bootstrap por `WORKBENCH_ADMIN_PASSWORD_HASH` o token de un solo uso.
+  - React Router v7 con `/projects/:slug/inbox/:messageId` y filtros en query params.
+  - Shell con project switcher, Unassigned y estados offline/read-only.
+- S3.1:
+  - CRUD de proyecto y `project.yaml`; reglas de ingesta en el workspace.
+  - Contrato `wb.project.*`; tag explícito gana; reglas son fallback.
+  - Índice local idempotente por `mailpit_id`; `Unassigned` virtual.
+  - Polling, reconciliación, poda en dos fases y webhook opcional con Basic auth.
+  - Webhook habilitado en el bundle con polling de reconciliación.
+  - Bandeja con búsqueda local, filtros, read/unread, deep links y polling de UI.
+  - `Unassigned`, archivado y purga separada con `PURGE <slug>`.
   - Detalle de mensaje, headers, adjuntos y preview en iframe sandbox.
-- **Out of scope:** plantillas, fixtures, escenarios y assertions.
+- **Out of scope:** plantillas, fixtures, escenarios, assertions, checks ejecutados y release.
 - **Acceptance criteria:**
+  - [ ] S3.0: login, logout y bootstrap funcionan; API sin sesión devuelve `AUTH_REQUIRED`.
+  - [ ] S3.0: CSRF bloquea mutaciones sin token; login se limita a 5 intentos/minuto.
   - [ ] Un mensaje con `X-Tags` aparece en <2 s con webhook o <15 s con polling.
   - [ ] Una ráfaga de 50 mensajes termina con 50 indexados aunque el webhook descarte avisos.
   - [ ] Crear un proyecto desde la UI genera `project.yaml` sin editarlo a mano.
   - [ ] No hay duplicados; el índice es idempotente por `mailpit_id`.
-  - [ ] Un tag ausente va a `Unassigned`.
+  - [ ] Un tag ausente va a `Unassigned`; un tag desconocido se puede reparar.
   - [ ] Un mensaje podado se marca `pruned_at` y no rompe la vista.
-  - [ ] Borrar un proyecto no borra mensajes.
-  - [ ] Purgar exige confirmación tipada.
+  - [ ] Archivar un proyecto no borra mensajes; purgar exige confirmación tipada.
   - [ ] Renombrar un tag se detecta y se ofrece reparar.
-- **Verification:** test de integración con SMTP real + API; comprobar `total` y tags; prueba de
-  reconciliación tras reiniciar el workbench.
-- **Risks:** webhook no configurado, colisión de tags, poda global.
-- **Open decisions:** D-003, D-004, D-006.
-- **Demo:** crear proyecto, enviar con `X-Tags`, ver el mensaje y abrir el preview.
+  - [ ] Búsqueda local, filtros y paginación son estables; preview marca leído con Undo.
+  - [ ] Headers, adjuntos y preview sandbox funcionan a 320 px y con teclado.
+- **Verification:** `pnpm check`; `pnpm test:contract:local`; `pnpm test:integration:local`;
+  smoke del bundle; Playwright; test de reconciliación tras reiniciar el workbench.
+- **Risks:** webhook sin reintentos, colisión de tags, poda global, drift del índice local,
+  bootstrap de auth y dependencia nativa de Argon2id.
+- **Open decisions:** — (D-003, D-004 y D-006 cerradas; decisiones de implementación en el plan,
+  ADR-0007 y ADR-0008).
+- **Demo:** crear proyecto, enviar con `X-Tags`, ver el mensaje, abrir el preview, reparar un tag,
+  archivar y purgar con confirmación tipada.
 
 ### S4 — Template Lab v1
 
 - **Status:** planned
 - **Goal:** escribir, versionar, previsualizar y probar plantillas.
 - **Why now:** ya existen proyecto, envío, preview y checks; es la primera feature de autoría.
-- **Depends on:** S3.
+- **Depends on:** S3.1.
 - **Deliverables:**
   - Plantilla y versiones inmutables.
   - Variables tipadas y datos de ejemplo.
@@ -547,6 +569,8 @@ Reglas:
 | [ADR-0003](docs/decisions/ADR-0003-design-reference.md) | Geometría del shell de pcloud console con tokens propios | 2026-12-10 |
 | [ADR-0004](docs/decisions/ADR-0004-workspace-format.md) | Workspace file-first: definiciones en archivos, runs en la base | 2026-12-10 |
 | [ADR-0006](docs/decisions/ADR-0006-distribution-bundle.md) | Bundle local de dos servicios: una URL, loopback y Docker como requisito | 2026-12-10 |
+| [ADR-0007](docs/decisions/ADR-0007-inbox-index-and-ingest.md) | Índice local de inbox, ingesta por tag explícito y reconciliación | 2026-12-10 |
+| [ADR-0008](docs/decisions/ADR-0008-local-auth.md) | Auth local single-operator con Argon2id y sesión cookie | 2026-12-10 |
 
 ### 9.2 Open decisions
 
@@ -571,7 +595,9 @@ Reglas:
 
 > D-011 aceptada el 2026-12-10 con evidencia: Mailpit `v1.34.1` vivo, hash de OpenAPI
 > `2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309`, contract tests
-> 12/12 en verde y matriz unitaria de versión/hash/modo.
+> 12/12 en verde y matriz unitaria de versión/hash/modo. S3 no deja decisiones de producto
+> abiertas: D-003, D-004 y D-006 están cerradas; el diseño de índice, ingesta, búsqueda y auth
+> vive en ADR-0007/0008 y en el plan de S3.
 
 ### 9.3 Superseded
 
@@ -673,3 +699,7 @@ Una feature es “shippable” solo si funciona con:
   desconocida, drift o OpenAPI no verificable es `read_only`; major desconocido es `read_only`
   con `/readyz` 503. Evidencia: contract tests 12/12 contra instancia dedicada, smoke del
   bundle con `/readyz` y banner, y matriz unitaria de versión/hash/modo. S3 desbloqueado.
+- **2026-12-10:** plan de S3 escrito y decisiones cerradas. S3 se divide en S3.0 (auth local,
+  router y shell) y S3.1 (proyectos, ingesta, índice y UI). Se aceptan ADR-0007 (índice local,
+  tag explícito y reconciliación) y ADR-0008 (auth local single-operator). D-003, D-004 y D-006
+  quedan cerradas; la implementación no ha comenzado.
