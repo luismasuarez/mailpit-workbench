@@ -397,7 +397,7 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
   )
 
   return (
-    <div className="wb-page flex min-h-0 flex-1 flex-col">
+    <div className="wb-page wb-page-enter flex min-h-0 flex-1 flex-col">
       <header className="wb-page__head">
         <div className="wb-page__heading">
           <h1 className="wb-page__title">Inbox</h1>
@@ -450,7 +450,7 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
             disabled={loading}
             onClick={refresh}
           >
-            <RefreshCw />
+            <RefreshCw className={loading ? 'animate-spin' : undefined} />
           </Button>
         </div>
       </header>
@@ -465,13 +465,19 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
       )}
 
       {isMobile ? (
-        <div className="flex min-h-0 flex-1 flex-col">{selectedId ? preview : list}</div>
+        <div
+          key={selectedId ? 'detail' : 'list'}
+          data-direction={selectedId ? 'forward' : 'back'}
+          className="wb-screen-enter flex min-h-0 flex-1 flex-col"
+        >
+          {selectedId ? preview : list}
+        </div>
       ) : (
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="32" minSize="24" className="wb-inbox-panel">
             {list}
           </ResizablePanel>
-          <ResizableHandle withHandle />
+          <ResizableHandle withHandle className="wb-split-handle" />
           <ResizablePanel defaultSize="68" minSize="40" className="wb-inbox-panel">
             {preview}
           </ResizablePanel>

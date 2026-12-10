@@ -429,14 +429,18 @@ Iconos lineales de 16 px, stroke 1.5, estilo Lucide. 12 px dentro de badges y ch
 
 ## Motion
 
-- Hover de fila: 100 ms.
+- Escala: fast 120 ms, row 100 ms, overlay 180 ms, screen 220 ms, page 240 ms; easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+- Hover de fila y barra de selección: 100 ms.
 - Glass hover: 200 ms.
-- Entrada de página: 200–280 ms, opacidad y 8 px de desplazamiento; sin animación de salida.
-- Detalle de mensaje: la lista se sustituye sin animación de slide; el cambio de vista es inmediato.
+- Entrada de página: 240 ms, opacidad y 8 px de desplazamiento; sin animación de salida.
+- Vista móvil lista ↔ detalle: 220 ms, fade y 12 px de desplazamiento direccional; sin animación de salida.
+- Contenido de tabs: 180 ms, fade y 4 px; el iframe del preview entra con fade.
+- Copiado: el check entra con zoom en 100 ms. Refresh: el icono gira mientras carga.
+- Divisor de paneles: 120 ms al hover y al arrastrar.
 - Inspector drawer: entrada y salida de 180 ms con slide horizontal + fade; el scrim acompaña con fade.
 - Running: pulso de 1.6 s solo en el punto de estado.
 - Overlays: 150–200 ms.
-- prefers-reduced-motion: duración 0, sin pulsos, desplazamientos ni slide.
+- prefers-reduced-motion: duración 0 y una sola iteración para animaciones, transiciones y pulsos; sin desplazamientos ni slide.
 
 Sin animaciones ornamentales. El movimiento comunica progreso, cambio de vista o foco.
 

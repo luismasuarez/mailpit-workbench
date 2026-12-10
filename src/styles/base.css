@@ -218,8 +218,38 @@ svg {
   animation: wb-page-in var(--wb-motion-page) var(--wb-ease) both;
 }
 
+/* ---------- Screen transitions (mobile list <-> detail) ---------- */
+
+@keyframes wb-screen-forward {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes wb-screen-back {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.wb-screen-enter[data-direction='forward'] {
+  animation: wb-screen-forward var(--wb-motion-screen) var(--wb-ease) both;
+}
+
+.wb-screen-enter[data-direction='back'] {
+  animation: wb-screen-back var(--wb-motion-screen) var(--wb-ease) both;
+}
+
+/* Reduced motion wins over tokens, utility animations and Radix overlays. */
 @media (prefers-reduced-motion: reduce) {
-  .wb-page-enter {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

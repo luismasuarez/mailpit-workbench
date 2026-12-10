@@ -333,7 +333,9 @@
   background: transparent;
   color: inherit;
   text-align: left;
-  transition: background-color var(--wb-motion-row) var(--wb-ease);
+  transition:
+    background-color var(--wb-motion-row) var(--wb-ease),
+    box-shadow var(--wb-motion-row) var(--wb-ease);
 }
 
 .wb-message-row:hover {
@@ -609,6 +611,15 @@
 
 .wb-inbox-panel:last-child > .wb-panel {
   margin-inline-start: var(--wb-space-sm);
+}
+
+.wb-split-handle {
+  transition: background-color var(--wb-motion-fast) var(--wb-ease);
+}
+
+.wb-split-handle:hover,
+.wb-split-handle[data-separator='active'] {
+  background-color: var(--wb-primary);
 }
 
 .wb-preview {

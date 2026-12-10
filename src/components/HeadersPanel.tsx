@@ -87,7 +87,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
               <TableHead className="sticky top-0 z-10 w-10 bg-card shadow-[inset_0_-1px_0_var(--wb-border)]" />
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody key={filter} className="animate-in fade-in-0 duration-100">
             {rows.map(({ name, value }) => (
               <TableRow key={name} className="h-10">
                 <TableCell className="align-top font-mono text-[11px] whitespace-nowrap text-muted-foreground">
@@ -103,7 +103,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
                     aria-label={`Copiar ${name}`}
                     onClick={() => void copy(name, value)}
                   >
-                    {copied === name ? <Check /> : <Copy />}
+                    {copied === name ? <Check className="animate-in zoom-in-75 duration-100" /> : <Copy />}
                   </Button>
                 </TableCell>
               </TableRow>

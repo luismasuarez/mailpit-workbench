@@ -129,7 +129,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
               title="Copiar dirección SMTP"
               onClick={() => void copySmtpAddress()}
             >
-              {copiedSmtp ? <Check /> : <Copy />}
+              {copiedSmtp ? <Check className="animate-in zoom-in-75 duration-100" /> : <Copy />}
             </Button>
           </div>
           <Button asChild variant="ghost" size="sm" className="justify-start">
