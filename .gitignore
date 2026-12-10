@@ -1,3 +1,10 @@
+# Local secrets and tool config (never commit keys)
+.env
+.env.*
+!.env.example
+.opencode/opencode.jsonc
+.opencode/*.local.jsonc
+
 # Logs
 logs
 *.log
