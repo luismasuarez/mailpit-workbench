@@ -208,6 +208,15 @@ export function deleteAllMessages(): Promise<void> {
 }
 
 /**
+ * Deletes the messages matching a Mailpit search. This is the safe bulk path
+ * for a tag/project scope: it never widens beyond the query.
+ */
+export function deleteMessagesBySearch(query: string): Promise<void> {
+  const params = new URLSearchParams({ query, tz: 'UTC' })
+  return requestVoid(`/api/v1/search?${params.toString()}`, { method: 'DELETE' })
+}
+
+/**
  * Marks the whole mailbox, or the messages matching `search`, as read/unread.
  * Mailpit treats an empty `IDs` array plus no `Search` as "all messages".
  */

@@ -9,6 +9,7 @@ import {
   type MailpitMessageDetail,
   type MailpitMessageSummary,
 } from '../../lib/mailpit'
+import { UNASSIGNED } from '../../lib/tags'
 
 export const PAGE_SIZES = [50, 100, 200] as const
 export const PAGE_SIZE_DEFAULT = 50
@@ -29,7 +30,7 @@ function readInitialSelectedId(): string | null {
   return new URLSearchParams(window.location.search).get('id')
 }
 
-export function useInbox() {
+export function useInbox(tagFilter: string | null = null, projectTags: string[] = []) {
   const [messages, setMessages] = useState<MailpitMessageSummary[]>([])
   const [matchingCount, setMatchingCount] = useState(0)
   /** Unread messages matching the current query. */
@@ -63,8 +64,16 @@ export function useInbox() {
     return () => window.clearTimeout(timer)
   }, [query])
 
-  const searchQuery = debouncedQuery
-  const hasQuery = searchQuery.length > 0
+  // Project scope uses Mailpit's own search syntax. "Sin proyecto" excludes
+  // every known project tag; unknown wb.project.* tags still show up there.
+  const scopeQuery =
+    tagFilter === UNASSIGNED
+      ? projectTags.map((tag) => `-tag:${tag}`).join(' ')
+      : tagFilter
+        ? `tag:${tagFilter}`
+        : ''
+  const searchQuery = [scopeQuery, debouncedQuery].filter(Boolean).join(' ')
+  const hasQuery = debouncedQuery.length > 0
 
   useEffect(() => {
     let cancelled = false

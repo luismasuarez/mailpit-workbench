@@ -1,33 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppShell, type ShellStatus } from './app/AppShell'
-import type { ViewName } from './app/navigation'
-import { CommandPalette } from './components/CommandPalette'
 import { InboxPage } from './pages/InboxPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { UnavailablePage } from './pages/UnavailablePage'
-import { getInfo, getWebUiConfig, MAILPIT_SMTP_ADDRESS, MAILPIT_UI_URL } from './lib/mailpit'
+import { Toaster } from './components/ui/sonner'
+import { getInfo, MAILPIT_SMTP_ADDRESS } from './lib/mailpit'
 import { subscribeMailpitEvents } from './lib/mailpitEvents'
-import './styles/base.css'
-import './styles/ds.css'
+import { projectTagsFromCounts, UNASSIGNED } from './lib/tags'
 
 type Theme = 'dark' | 'light'
-
-const PROJECT = { name: 'Franka', slug: 'franka' }
-
-function readView(): ViewName {
-  const hash = window.location.hash.replace(/^#\/?/, '')
-  const known: ViewName[] = [
-    'inbox',
-    'templates',
-    'fixtures',
-    'scenarios',
-    'runs',
-    'chaos',
-    'release',
-    'settings',
-  ]
-  return (known as string[]).includes(hash) ? (hash as ViewName) : 'inbox'
-}
 
 function readTheme(): Theme {
   const stored = window.localStorage.getItem('wb.theme')
@@ -36,66 +15,50 @@ function readTheme(): Theme {
 }
 
 export function App() {
-  const [view, setView] = useState<ViewName>(readView)
   const [theme, setTheme] = useState<Theme>(readTheme)
-  const [collapsed, setCollapsed] = useState(false)
-  const [unread, setUnread] = useState(0)
-  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [tags, setTags] = useState<Record<string, number>>({})
   const [status, setStatus] = useState<ShellStatus>({
     connected: false,
     version: null,
     live: false,
-    webhook: null,
-    chaos: null,
-    relay: null,
+    total: 0,
     smtpAddress: MAILPIT_SMTP_ADDRESS,
   })
+
+  const infoTimer = useRef<number | null>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     window.localStorage.setItem('wb.theme', theme)
   }, [theme])
 
-  useEffect(() => {
-    const onHash = () => setView(readView())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+  const refreshInfo = useCallback(() => {
+    if (infoTimer.current !== null) window.clearTimeout(infoTimer.current)
+    infoTimer.current = window.setTimeout(() => {
+      void getInfo()
+        .then((info) => {
+          setTags(info.Tags)
+          setStatus((current) => ({
+            ...current,
+            connected: true,
+            version: info.Version,
+            total: info.Messages,
+          }))
+        })
+        .catch(() => {
+          setStatus((current) => ({ ...current, connected: false }))
+        })
+    }, 400)
   }, [])
 
   useEffect(() => {
-    let cancelled = false
-
-    Promise.allSettled([getInfo(), getWebUiConfig()]).then(([infoResult, configResult]) => {
-      if (cancelled) return
-
-      setStatus((current) => {
-        const next = { ...current }
-
-        if (infoResult.status === 'fulfilled') {
-          next.connected = true
-          next.version = infoResult.value.Version
-        } else {
-          next.connected = false
-        }
-
-        if (configResult.status === 'fulfilled') {
-          next.chaos = configResult.value.ChaosEnabled
-          next.relay = configResult.value.MessageRelay.Enabled
-        }
-
-        return next
-      })
-
-      if (infoResult.status === 'fulfilled') setUnread(infoResult.value.Unread)
-    })
-
+    refreshInfo()
     return () => {
-      cancelled = true
+      if (infoTimer.current !== null) window.clearTimeout(infoTimer.current)
     }
-  }, [])
+  }, [refreshInfo])
 
-  // Mailpit's live event stream drives the footer `live` flag, the version
-  // (stats include it) and the unread badge. Reconnects are handled inside.
   useEffect(
     () =>
       subscribeMailpitEvents({
@@ -106,88 +69,49 @@ export function App() {
           setStatus((current) => ({ ...current, live: false }))
         },
         onEvent: (event) => {
-          if (event.Type !== 'stats') return
-          setUnread(event.Data.Unread)
-          setStatus((current) =>
-            current.version === event.Data.Version
-              ? current
-              : { ...current, version: event.Data.Version },
-          )
+          if (event.Type === 'stats') {
+            setStatus((current) => ({
+              ...current,
+              version: event.Data.Version,
+              total: event.Data.Total,
+            }))
+            return
+          }
+          if (
+            event.Type === 'new' ||
+            event.Type === 'update' ||
+            event.Type === 'delete' ||
+            event.Type === 'prune' ||
+            event.Type === 'truncate'
+          ) {
+            refreshInfo()
+          }
         },
       }),
-    [],
+    [refreshInfo],
   )
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        setPaletteOpen((open) => !open)
-      }
-      if (event.key === 'Escape') setPaletteOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  const navigate = (next: ViewName) => {
-    setView(next)
-    window.location.hash = `#/${next}`
-  }
-
-  const body = useMemo(() => {
-    if (view === 'inbox') {
-      return (
-        <InboxPage
-          projectName={PROJECT.name}
-          projectSlug={PROJECT.slug}
-          smtpAddress={status.smtpAddress}
-          onUnreadChange={setUnread}
-        />
-      )
-    }
-    if (view === 'settings') {
-      return (
-        <SettingsPage
-          status={status}
-          mailpitUiUrl={MAILPIT_UI_URL}
-          theme={theme}
-          onThemeChange={setTheme}
-          projectName={PROJECT.name}
-          projectSlug={PROJECT.slug}
-        />
-      )
-    }
-    return <UnavailablePage view={view} />
-  }, [view, status, theme])
+  const projectTags = useMemo(() => projectTagsFromCounts(tags), [tags])
+  const effectiveTag =
+    activeTag === UNASSIGNED || !activeTag || tags[activeTag] ? activeTag : null
 
   return (
     <div className="wb-field">
       <AppShell
-        view={view}
-        projectName={PROJECT.name}
-        projectSlug={PROJECT.slug}
-        collapsed={collapsed}
+        tags={tags}
+        activeTag={effectiveTag}
+        onSelectTag={setActiveTag}
         theme={theme}
-        unread={unread}
-        status={status}
-        onNavigate={navigate}
-        onToggleCollapsed={() => setCollapsed((value) => !value)}
         onToggleTheme={() => setTheme((value) => (value === 'dark' ? 'light' : 'dark'))}
-        onOpenCommand={() => setPaletteOpen(true)}
+        status={status}
       >
-        {body}
-      </AppShell>
-      {paletteOpen ? (
-        <CommandPalette
-          current={view}
-          onClose={() => setPaletteOpen(false)}
-          onSelect={(next) => {
-            navigate(next)
-            setPaletteOpen(false)
-          }}
+        <InboxPage
+          tagFilter={effectiveTag}
+          projectTags={projectTags}
+          smtpAddress={status.smtpAddress}
         />
-      ) : null}
+      </AppShell>
+      <Toaster theme={theme} />
     </div>
   )
 }

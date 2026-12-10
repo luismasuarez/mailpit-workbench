@@ -58,11 +58,6 @@ export function formatRelative(value: string | null | undefined): string {
   return relativeFormat.format(Math.round(seconds / 86400), 'day')
 }
 
-export function projectTag(tags: string[] | null | undefined): string | null {
-  if (!tags || tags.length === 0) return null
-  return tags.find((tag) => tag.startsWith('wb.project.')) ?? null
-}
-
 export function formatSize(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || Number.isNaN(bytes)) return '—'
   if (bytes < 1024) return `${bytes} B`

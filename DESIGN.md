@@ -208,13 +208,15 @@ components:
 
 ## Overview
 
-Mailpit Workbench es una herramienta local para desarrolladores que convierte un Mailpit compartido en un banco de pruebas de correo por proyecto: bandeja, plantillas versionadas, fixtures, escenarios, assertions, caos y release. La UI debe sentirse como un **control room nocturno**: precisa, densa, calmada y luminosa, no como una landing ni como un dashboard genérico de SaaS.
+Mailpit Workbench es una herramienta local para desarrolladores que convierte un Mailpit compartido en una bandeja legible por proyecto. Los tags `wb.project.*` de Mailpit son los proyectos; el workbench los usa como filtros y no mantiene un registro paralelo. La UI debe sentirse como un **control room nocturno**: precisa, densa, calmada y luminosa, no como una landing ni como un dashboard genérico de SaaS.
 
-En Inbox la navegación es **maestro-detalle**: la lista ocupa todo el ancho y, al abrir un mensaje, se sustituye por una vista dedicada. El inspector no compite por el espacio: se abre bajo demanda como drawer lateral.
+En desktop, Inbox es **lista + mensaje**: la lista ocupa una columna redimensionable y el mensaje se lee al lado sin perder el contexto. En móvil, la lista y el mensaje se alternan. El inspector no compite por el espacio: se abre bajo demanda como drawer lateral.
 
 La dirección visual se llama **Instrument Glass**. El chrome de la aplicación —topbar, sidebar y superficie principal— es vidrio ahumado sobre un fondo verde-azulado profundo con una rejilla enmascarada y dos luces violeta/índigo muy suaves. Los datos —tablas, formularios, código, inspector y preview de correo— viven en **planos sólidos** para que se lean sin esfuerzo. La luz es direccional: un borde superior de 1 px, un brillo interior y halos cortos en el acento violeta. El vidrio no es decoración: marca la jerarquía del chrome y desaparece donde importa el dato.
 
 El resultado es una herramienta moderna y profesional para desarrolladores: alta densidad, contraste real, estados explícitos y un único acento violeta que funciona como señal. Nada de neón, nada de vidrio sobre vidrio, nada de gradientes de marketing. Tampoco es un clon de la UI de Mailpit ni de la marca de pcloud: la geometría de islas es una referencia, la identidad es propia.
+
+> **Corte actual (2026-12-10): Inbox-first.** Implementado: shell con Sidebar, tag rail, bandeja, mensaje, headers, fuente resaltada, adjuntos, leído/no leído y borrado con alcance. Fuera: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos, release, auth y configuración de Mailpit. Las secciones de este documento que mencionan esas capacidades son contratos de fases futuras, no UI actual.
 
 ## Colors
 
@@ -291,22 +293,22 @@ La escala es densa: el título de página no pasa de 20–24 px, las filas de ta
 
 ## Layout
 
-La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo la superficie principal scrollea. Hay dos islas flotantes con 8 px de separación: sidebar de 240 px (colapsada a 56 px) y main glass. El topbar de 56 px vive dentro del main. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
+La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo la superficie principal scrollea. La shell usa el `Sidebar` de shadcn: 240 px expandida y 56 px colapsada. El topbar de 56 px vive dentro del main. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
 
 Dentro del main:
 
-- Page header de lista: título de 20 px, descripción de 13.5 px y acciones a la derecha. Sin hero, sin eyebrow gigante.
-- Page header de detalle: botón volver, asunto de 20 px, meta `remitente · fecha · tamaño` y acciones a la derecha.
-- Toolbar: solo búsqueda; 34 px de alto. Los filtros, el orden y el refresco duplicado quedan fuera de este corte.
-- Contenido: un panel sólido a todo el ancho, con 12 px de separación del header.
-- Footer de capacidades: 32 px, mono 10 px, borde superior de 1 px; siempre visible.
+- Page header de Inbox: título de 20 px, meta con el tag activo y conteos, y acciones a la derecha. Sin hero, sin eyebrow gigante.
+- Toolbar: solo búsqueda; 36 px de alto. Los filtros de estado, el orden y el refresco duplicado quedan fuera de este corte.
+- Contenido: dos paneles sólidos con separador redimensionable; 12 px de separación del header.
+- El estado de Mailpit vive en el footer de la sidebar; no hay footer de capacidades duplicado.
 
-La bandeja es **lista → detalle**, no tres columnas permanentes:
+La bandeja en desktop es **lista + mensaje**:
 
-- La lista ocupa todo el ancho del contenido y muestra remitente, asunto, snippet, tag de proyecto, adjunto, tamaño y hora. En ≥900 px el snippet admite dos líneas; por debajo, una.
-- Al hacer clic en un mensaje, la lista se desmonta y se entra a una vista dedicada del mensaje. La cabecera cambia a volver + asunto + remitente/fecha/tamaño; el preview ocupa todo el panel.
-- El inspector no tiene columna fija: se abre bajo demanda desde el botón `Inspector` de la cabecera, como drawer lateral de 320 px sobre un scrim.
-- La vista de mensaje conserva tabs de `Vista previa`, `Headers`, `Checks` y `Adjuntos`, selector de fuente, toggles de dispositivo y refresh del preview.
+- La lista muestra remitente, asunto, snippet, tag de proyecto, adjunto, tamaño y hora. Es una columna de ~32 % con mínimo de 24 %.
+- El mensaje se lee al lado; no se sustituye la lista. La cabecera del mensaje trae asunto, remitente/fecha/tamaño, tags y acciones.
+- El inspector se abre bajo demanda desde `Más acciones → Inspector`, como `Sheet` lateral sobre un scrim.
+- La vista de mensaje conserva tabs de `Vista previa`, `Headers` y `Adjuntos`, selector de fuente, toggles de dispositivo y refresh del preview. Checks queda fuera de este corte.
+- En móvil, la lista y el mensaje se alternan; el botón volver vive en la cabecera del mensaje.
 - La paginación vive en el footer de la lista: 50/100/200 por página sobre la ventana cargada de Mailpit, sin cursor falso.
 
 Las pantallas de datos no se convierten en una cuadrícula de cards. Se usan tablas, listas, timelines y paneles sólidos. Los formularios se agrupan en secciones con labels, no en cards flotantes.
@@ -318,7 +320,7 @@ Hay cuatro capas y no se mezclan:
 1. **Page field (fondo):** rejilla de 64 px enmascarada y dos blobs violeta/índigo con blur de 90 px y opacidad 0.10–0.16.
 2. **Chrome glass:** topbar, sidebar y main. Vidrio ahumado, blur de 10 px, saturación 115 %.
 3. **Planos de datos:** tablas, formularios, inspector, código, preview. Superficie sólida, borde de 1 px, sin blur.
-4. **Overlays:** command palette, diálogos, popovers e inspector drawer. Una capa por encima del chrome, con opacidad alta y sombra profunda.
+4. **Overlays:** diálogos, dropdowns, `Sheet` del inspector y toasts. Una capa por encima del chrome, con opacidad alta y sombra profunda.
 
 Receta del glass:
 
@@ -351,9 +353,9 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 
 ## Components
 
-- **Shell:** topbar, sidebar y main son islas glass; el contenido interior es sólido. El footer de capacidades es una franja sólida, no una segunda barra glass.
-- **Topbar:** 56 px; breadcrumb Sección › Página; chip de Mailpit con punto + versión; botón de command palette con atajo; toggle de tema. Sin avatar ni menú de usuario en v1.
-- **Sidebar:** 240 px; switcher de proyecto arriba con punto de color, nombre, slug mono y chevron; grupos WORKSPACE y OPERATIONS; item activo con barra izquierda de 2 px violeta, lavado accent-soft y borde violeta tenue; footer con Settings y colapso.
+- **Shell:** topbar, sidebar y main son islas glass; el contenido interior es sólido. La shell usa `SidebarProvider` + `SidebarInset` de shadcn; no hay barra de navegación de módulos.
+- **Topbar:** 56 px; trigger de sidebar; breadcrumb `Mailpit › tag activo`; chip de Mailpit con punto + versión; toggle de tema. Sin avatar ni menú de usuario.
+- **Sidebar:** 240 px expandida, 56 px colapsada a iconos. Header con marca; grupo `Bandejas` con `Todos`, los tags `wb.project.*` y `Sin proyecto`; conteo por tag; tooltip en modo icono; footer con estado de Mailpit, SMTP y `Abrir Mailpit`. Sin Settings ni command palette.
 - **Botones:** primario violeta con texto blanco, highlight interior y sombra corta violeta; secundario sólido con borde; ghost transparente; destructivo rojo; icon button de 28–34 px. Alturas 28/32/34 px. Foco de 2 px con offset 2 y halo.
 - **Inputs:** fondo inset, borde border-strong, label arriba, ayuda y error asociados; focus con anillo violeta; los campos técnicos usan mono. Sin glass.
 - **Tablas:** superficie sólida; cabecera mono uppercase de 10 px; filas de 40 px; hover y selección; checkbox a la izquierda; acciones a la derecha; paginación en el footer. Nunca glass.
@@ -361,11 +363,11 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 - **StatusBadge:** 26 px, pill, icono de 12 px + label mono de 10 px + color semántico. PASS, FAIL, SKIP, ERROR, RUNNING, QUEUED, CHAOS. Nunca solo color.
 - **StatusDot:** 6 px; halo de 3 px solo en running o healthy; sin animación salvo running.
 - **Paneles:** surface sólida, header de 40 px, título de sección y acción; sin card dentro de card.
-- **InboxList:** panel sólido a todo el ancho; header de 40 px con label `Mensajes` y conteo; filas de 68 px (76 px con snippet de dos líneas en ≥900 px); separadores de 1 px; footer de paginación. Sin botón de vista compacta.
-- **MessageDetail:** vista dedicada que sustituye la lista. El page header funciona como cabecera del mensaje: volver, asunto, remitente/fecha/tamaño, `Inspector`, `Abrir en Mailpit` y `Acciones`. El preview ocupa el resto del main.
-- **InspectorDrawer:** drawer lateral de 320 px, panel sólido, scrim tenue, entrada y salida por slide + fade de 180 ms. Se abre desde `Inspector`, cierra con Escape o clic en el scrim y devuelve el foco al botón. No reserva columna permanente.
-- **CodeBlock / editor:** fondo code-bg, borde, line numbers, copiar; sintaxis contenida (violeta, menta, ámbar); sin ejecutar.
-- **MailPreview:** pozo oscuro con un lienzo blanco de correo centrado (600 px máx.); toolbar con tabs `Vista previa`, `Headers`, `Checks` y `Adjuntos`, selector de fuente `Renderizado/HTML/Texto`, toggles desktop/tablet/mobile y refresh; `Abrir en Mailpit` vive en la cabecera del detalle. Iframe con título descriptivo y sandbox; sin glass. Abrir el detalle marca leído y ofrece un toast con Deshacer. Los adjuntos se descargan; nunca se ejecutan.
+- **InboxList:** panel sólido con `ScrollArea`; header con label `Mensajes` y conteo; filas de 68 px (76 px con snippet de dos líneas en ≥900 px); separadores de 1 px; footer con rango, páginas y selector 50/100/200. Estado vacío con `Empty`.
+- **MessageDetail:** panel de mensaje con cabecera propia: asunto, remitente/fecha/tamaño, tags y acciones (leído/no leído, más acciones, eliminar). El preview ocupa el resto del panel.
+- **InspectorDrawer:** `Sheet` lateral de shadcn, panel sólido, scrim tenue. Se abre desde `Más acciones → Inspector`, cierra con Escape o clic en el scrim. No reserva columna permanente.
+- **CodeBlock:** fondo code-bg, borde, copiar y descargar; HTML fuente con resaltado `highlight.js` (violeta, menta, ámbar); texto plano en mono; sin ejecutar.
+- **MailPreview:** pozo oscuro con un lienzo blanco de correo centrado; toolbar con tabs `Vista previa`, `Headers` y `Adjuntos`, selector de fuente `Renderizado/HTML fuente/Texto`, toggles desktop/tablet/mobile y refresh. Iframe con título descriptivo y sandbox; recursos remotos bloqueados por CSP. Abrir el mensaje marca leído y ofrece un toast con Deshacer. Los adjuntos se descargan; nunca se ejecutan.
 - **RunTimeline:** línea vertical de 1 px, nodos de estado, timestamps mono, detalle expandible; el paso running pulsa; aria-live polite.
 - **AssertionMatrix:** tabla con esperado, actual, estado y evidencia; fila expandible; filtros por estado; sin gráficos decorativos.
 - **DiffViewer:** lado a lado o unificado; fondo code-bg; adiciones verde tenue, eliminaciones rojo tenue; mono; resumen +N −N.
@@ -484,17 +486,21 @@ Los timelines muestran pasos con estado, hora y detalle; el paso activo es el ú
 
 | Ancho | Comportamiento |
 |---|---|
-| ≥1200 px | Sidebar fija + lista a todo el ancho o detalle a todo el ancho; inspector como drawer de 320 px |
-| 900–1199 px | Sidebar fija + lista/detalle a todo el ancho; inspector drawer; snippet de lista a 2 líneas |
-| <900 px | Sidebar drawer; lista o detalle a todo el ancho; inspector drawer; snippet de lista a 1 línea |
-| <640 px | Una columna; acciones de cabecera apiladas; inspector drawer a todo el ancho |
+| ≥1200 px | Sidebar fija + lista (32 %) y mensaje (68 %) redimensionables; inspector como `Sheet` |
+| 900–1199 px | Sidebar fija + lista/mensaje redimensionables; inspector `Sheet`; snippet a 2 líneas |
+| <900 px | Sidebar en `Sheet` de shadcn; lista o mensaje a todo el ancho; inspector `Sheet`; snippet a 1 línea |
+| <640 px | Una columna; acciones de cabecera compactas; inspector a todo el ancho |
 
-En móvil, la topbar conserva 56 px y la navegación pasa a drawer. El detalle ocupa el ancho completo; el inspector se abre sobre el preview con animación y sin reservar columna. Nunca hay scroll horizontal.
+En móvil, la topbar conserva 56 px y la navegación pasa a `Sheet`. El mensaje ocupa el ancho completo; el inspector se abre sobre el mensaje con animación y sin reservar columna. Nunca hay scroll horizontal.
+
+## Component layer
+
+La UI usa **shadcn/ui (Radix + Tailwind v4)** para primitivas: `Sidebar`, `Resizable`, `Tabs`, `Table`, `Empty`, `AlertDialog`, `Sheet`, `Sonner`, `Button`, `Input`, `Badge`, `DropdownMenu`, `ScrollArea`, `Skeleton`, `Tooltip`, `Breadcrumb` y `Avatar`. El tema de shadcn se alimenta de `src/styles/tokens.css`: no se usa el tema neutro por defecto. `highlight.js` solo resuelve el resaltado del fuente HTML.
 
 ## Content & Tone
 
-UI en español neutro. Copy de desarrollador: directo, específico, sin marketing. Los términos del dominio se mantienen: proyecto, bandeja, plantilla, versión, fixture, escenario, corrida, assertion, check, lease, chaos, release. Los IDs, tags, headers y código van en inglés/mono.
+UI en español neutro. Copy de desarrollador: directo, específico, sin marketing. Los términos del dominio se mantienen: bandeja, mensaje, tag, proyecto, headers, adjuntos, leído, no leído. Los IDs, tags, headers y código van en inglés/mono.
 
-Ejemplos: “12 mensajes · 3 sin leer”; “Envía un correo a 127.0.0.1:1025 con el tag wb.project.franka”; “Relay deshabilitado. Configura MP_SMTP_RELAY_* para habilitar release”; “accepted no significa delivered”.
+Ejemplos: “12 mensajes · 3 sin leer”; “Envía un correo a 127.0.0.1:1025 con el tag wb.project.franka”; “Sin proyecto: los correos sin tag de proyecto aparecen aquí”; “Preview en sandbox · recursos remotos bloqueados”.
 
 No usar signos de admiración, emojis, “¡Genial!”, “New ✨” ni lenguaje de landing.

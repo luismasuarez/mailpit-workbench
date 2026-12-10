@@ -1,0 +1,63 @@
+/* Instrument Glass theme for highlight.js tokens. Keep the palette tied to
+ * tokens.css so source view never introduces new colors. */
+.hljs {
+  color: var(--wb-on-surface);
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--wb-text-disabled);
+  font-style: italic;
+}
+
+.hljs-tag,
+.hljs-name,
+.hljs-selector-tag,
+.hljs-keyword {
+  color: var(--wb-tertiary);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--wb-info);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--wb-success);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--wb-warning);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-built_in,
+.hljs-type {
+  color: var(--wb-project-6);
+}
+
+.hljs-deletion {
+  color: var(--wb-error-text);
+}
+
+.hljs-meta,
+.hljs-meta .hljs-keyword {
+  color: var(--wb-text-muted);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 600;
+}

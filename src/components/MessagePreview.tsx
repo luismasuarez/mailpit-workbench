@@ -1,15 +1,35 @@
 import { useState } from 'react'
+import { File, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { HeadersPanel } from '@/components/HeadersPanel'
+import { MessageHeader } from '@/components/MessageHeader'
+import { SourcePanel } from '@/components/SourcePanel'
+import { attachmentUrl, previewUrl, rawUrl } from '@/lib/mailpit'
 import type {
   MailpitAttachment,
   MailpitHeaders,
   MailpitMessageDetail,
   MailpitMessageSummary,
-} from '../lib/mailpit'
-import { attachmentUrl, previewUrl } from '../lib/mailpit'
-import { formatSize } from '../lib/format'
-import { Icon } from './ds/Icon'
+} from '@/lib/mailpit'
+import { formatSize } from '@/lib/format'
 
-type DetailTab = 'preview' | 'headers' | 'checks' | 'attachments'
+type DetailTab = 'preview' | 'headers' | 'attachments'
 type SourceMode = 'rendered' | 'html' | 'text'
 type Device = 'desktop' | 'tablet' | 'mobile'
 
@@ -20,6 +40,12 @@ export interface MessagePreviewProps {
   loading: boolean
   error: string | null
   previewKey: number
+  read: boolean
+  onToggleRead: () => void
+  onRequestDelete: () => void
+  onOpenInspector: () => void
+  inspectorOpen: boolean
+  onBack?: () => void
   onRefresh: () => void
   onRetry: () => void
 }
@@ -32,24 +58,19 @@ function AttachmentRow({
   messageId: string
 }) {
   return (
-    <li className="wb-attachment-row">
-      <Icon name="file" size={16} />
-      <span className="wb-attachment-row__info">
-        <span className="wb-attachment-row__name">
-          {attachment.FileName || 'Adjunto'}
-        </span>
-        <span className="wb-mono wb-attachment-row__meta">
+    <li className="flex items-center gap-2 border-b border-border px-3 py-2 last:border-0">
+      <File className="size-4 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm">{attachment.FileName || 'Adjunto'}</span>
+        <span className="block font-mono text-[11px] text-muted-foreground">
           {attachment.ContentType} · {formatSize(attachment.Size)}
         </span>
       </span>
-      <a
-        className="wb-btn wb-btn--small"
-        href={attachmentUrl(messageId, attachment.PartID)}
-        download
-      >
-        <Icon name="download" size={14} />
-        Descargar
-      </a>
+      <Button asChild variant="outline" size="xs">
+        <a href={attachmentUrl(messageId, attachment.PartID)} download>
+          Descargar
+        </a>
+      </Button>
     </li>
   )
 }
@@ -61,6 +82,12 @@ export function MessagePreview({
   loading,
   error,
   previewKey,
+  read,
+  onToggleRead,
+  onRequestDelete,
+  onOpenInspector,
+  inspectorOpen,
+  onBack,
   onRefresh,
   onRetry,
 }: MessagePreviewProps) {
@@ -70,269 +97,184 @@ export function MessagePreview({
 
   const messageId = detail?.ID ?? summary?.ID ?? null
   const subject = detail?.Subject ?? summary?.Subject ?? '(sin asunto)'
+  const attachments = detail?.Attachments ?? []
 
   if (!messageId) {
     return (
-      <section className="wb-panel wb-preview" aria-label="Vista previa del mensaje">
+      <section className="wb-panel wb-preview flex h-full min-h-0 flex-col" aria-label="Vista previa del mensaje">
         {error ? (
-          <div className="wb-empty wb-empty--panel">
-            <span className="wb-empty__icon" data-tone="error">
-              <Icon name="alert-triangle" size={22} />
-            </span>
-            <p className="wb-empty__title">No se pudo abrir el mensaje</p>
-            <p className="wb-empty__text">{error}</p>
-            <button type="button" className="wb-btn wb-btn--secondary" onClick={onRetry}>
-              <Icon name="refresh" size={14} />
-              Reintentar
-            </button>
+          <div className="flex flex-1 items-center justify-center p-4">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <File />
+                </EmptyMedia>
+                <EmptyTitle>No se pudo abrir el mensaje</EmptyTitle>
+                <EmptyDescription>{error}</EmptyDescription>
+              </EmptyHeader>
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                Reintentar
+              </Button>
+            </Empty>
           </div>
         ) : loading ? (
-          <div className="wb-preview__loading" role="status" aria-label="Cargando mensaje">
-            <div className="wb-skeleton-line wb-skeleton-line--short" />
-            <div className="wb-skeleton-line" />
-            <div className="wb-skeleton-line wb-skeleton-line--medium" />
-            <div className="wb-skeleton-line" />
+          <div className="space-y-3 p-6">
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
+            <div className="h-48 animate-pulse rounded bg-muted" />
           </div>
         ) : (
-          <div className="wb-empty wb-empty--panel">
-            <span className="wb-empty__icon">
-              <Icon name="mail" size={22} />
-            </span>
-            <p className="wb-empty__title">Selecciona un mensaje</p>
-            <p className="wb-empty__text">
-              Elige un correo de la lista para ver su contenido, headers y adjuntos.
-            </p>
-            <p className="wb-empty__hint wb-mono">j/k para navegar · Enter para abrir</p>
+          <div className="flex flex-1 items-center justify-center p-4">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <File />
+                </EmptyMedia>
+                <EmptyTitle>Selecciona un mensaje</EmptyTitle>
+                <EmptyDescription>
+                  Elige un correo de la lista para ver su contenido, headers y adjuntos.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
         )}
       </section>
     )
   }
 
-  const attachments = detail?.Attachments ?? []
-  const headerEntries = headers ? Object.entries(headers) : []
-  const headerText = headerEntries
-    .map(([name, values]) => `${name}: ${values.join(', ')}`)
-    .join('\n')
-
-  const selectSource = (next: SourceMode) => {
-    setSource(next)
-    setTab('preview')
-  }
-
-  const previewBody = () => {
-    if (loading && !detail) {
-      return (
-        <div className="wb-preview__loading" role="status" aria-label="Cargando mensaje">
-          <div className="wb-skeleton-line wb-skeleton-line--short" />
-          <div className="wb-skeleton-line" />
-          <div className="wb-skeleton-line wb-skeleton-line--medium" />
-          <div className="wb-skeleton-line" />
-        </div>
-      )
-    }
-
-    if (error && !detail) {
-      return (
-        <div className="wb-empty wb-empty--panel">
-          <span className="wb-empty__icon" data-tone="error">
-            <Icon name="alert-triangle" size={22} />
-          </span>
-          <p className="wb-empty__title">No se pudo abrir el mensaje</p>
-          <p className="wb-empty__text">{error}</p>
-          <button type="button" className="wb-btn wb-btn--secondary" onClick={onRetry}>
-            <Icon name="refresh" size={14} />
-            Reintentar
-          </button>
-        </div>
-      )
-    }
-
-    if (source === 'rendered') {
-      return (
-        <div className="wb-mail-shell" data-device={device}>
-          <iframe
-            key={`${messageId}-${previewKey}`}
-            className="wb-mail-frame"
-            title={`Vista previa del correo ${subject}`}
-            src={previewUrl(messageId)}
-            sandbox="allow-popups"
-          />
-        </div>
-      )
-    }
-
-    const content =
-      source === 'html' ? detail?.HTML ?? '' : detail?.Text ?? ''
-    return (
-      <div className="wb-mail-shell" data-device={device}>
-        <pre className="wb-source">
-          {content.trim() || `Sin contenido ${source === 'html' ? 'HTML' : 'de texto'}.`}
-        </pre>
-      </div>
-    )
-  }
-
   return (
-    <section className="wb-panel wb-preview" aria-label={`Vista previa del mensaje: ${subject}`}>
-      <header className="wb-preview__toolbar">
-        <div className="wb-preview__tabs" role="tablist" aria-label="Modo de inspección">
-          <button
-            type="button"
-            role="tab"
-            className="wb-preview__tab"
-            aria-selected={tab === 'preview'}
-            onClick={() => setTab('preview')}
-          >
-            Vista previa
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="wb-preview__tab"
-            aria-selected={tab === 'headers'}
-            onClick={() => setTab('headers')}
-          >
-            Headers
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="wb-preview__tab"
-            aria-selected={tab === 'checks'}
-            onClick={() => setTab('checks')}
-          >
-            Checks
-            <span className="wb-mono wb-tab-count">0</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="wb-preview__tab"
-            aria-selected={tab === 'attachments'}
-            onClick={() => setTab('attachments')}
-          >
-            Adjuntos
-            <span className="wb-mono wb-tab-count">{attachments.length}</span>
-          </button>
-        </div>
+    <section
+      className="wb-panel wb-preview flex h-full min-h-0 flex-col"
+      aria-label={`Vista previa del mensaje: ${subject}`}
+    >
+      <MessageHeader
+        summary={summary}
+        detail={detail}
+        read={read}
+        onToggleRead={onToggleRead}
+        onRequestDelete={onRequestDelete}
+        onOpenInspector={onOpenInspector}
+        inspectorOpen={inspectorOpen}
+        onBack={onBack}
+      />
 
-        <div className="wb-preview__controls">
-          <label className="wb-source-select">
-            <span className="visually-hidden">Fuente del mensaje</span>
-            <select
-              value={source}
-              aria-label="Fuente del mensaje"
-              onChange={(event) => selectSource(event.target.value as SourceMode)}
-            >
-              <option value="rendered">Fuente: Renderizado</option>
-              <option value="html">Fuente: HTML</option>
-              <option value="text">Fuente: Texto</option>
-            </select>
-            <Icon name="chevron-down" size={14} aria-hidden="true" />
-          </label>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as DetailTab)}
+        className="flex min-h-0 flex-1 flex-col gap-0"
+      >
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+          <TabsList variant="line" className="h-8">
+            <TabsTrigger value="preview">Vista previa</TabsTrigger>
+            <TabsTrigger value="headers">Headers</TabsTrigger>
+            <TabsTrigger value="attachments">
+              Adjuntos
+              {attachments.length > 0 ? (
+                <span className="font-mono text-[10px] tabular-nums">{attachments.length}</span>
+              ) : null}
+            </TabsTrigger>
+          </TabsList>
 
-          <div className="wb-segment" role="group" aria-label="Ancho de la vista previa">
-            <button
-              type="button"
-              aria-label="Vista móvil"
-              aria-pressed={device === 'mobile'}
-              onClick={() => setDevice('mobile')}
+          <div className="flex items-center gap-1.5">
+            {tab === 'preview' ? (
+              <Select value={source} onValueChange={(value) => setSource(value as SourceMode)}>
+                <SelectTrigger size="sm" className="h-7 w-[150px] text-xs" aria-label="Fuente del mensaje">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rendered">Renderizado</SelectItem>
+                  <SelectItem value="html">HTML fuente</SelectItem>
+                  <SelectItem value="text">Texto</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+
+            {tab === 'preview' && source === 'rendered' ? (
+              <ToggleGroup
+                type="single"
+                size="sm"
+                value={device}
+                onValueChange={(value) => {
+                  if (value) setDevice(value as Device)
+                }}
+                aria-label="Ancho de la vista previa"
+              >
+                <ToggleGroupItem value="mobile" aria-label="Vista móvil" title="Vista móvil">
+                  <Smartphone />
+                </ToggleGroupItem>
+                <ToggleGroupItem value="tablet" aria-label="Vista tablet" title="Vista tablet">
+                  <Tablet />
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="desktop"
+                  aria-label="Vista escritorio"
+                  title="Vista escritorio"
+                >
+                  <Monitor />
+                </ToggleGroupItem>
+              </ToggleGroup>
+            ) : null}
+
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Actualizar vista previa"
+              title="Actualizar vista previa"
+              onClick={onRefresh}
             >
-              <Icon name="smartphone" size={16} />
-            </button>
-            <button
-              type="button"
-              aria-label="Vista tablet"
-              aria-pressed={device === 'tablet'}
-              onClick={() => setDevice('tablet')}
-            >
-              <Icon name="tablet" size={16} />
-            </button>
-            <button
-              type="button"
-              aria-label="Vista escritorio"
-              aria-pressed={device === 'desktop'}
-              onClick={() => setDevice('desktop')}
-            >
-              <Icon name="monitor" size={16} />
-            </button>
+              <RefreshCw />
+            </Button>
           </div>
-
-          <span className="wb-preview__zoom wb-mono">100 %</span>
-
-          <button
-            type="button"
-            className="wb-icon-btn"
-            aria-label="Actualizar vista previa"
-            title="Actualizar vista previa"
-            onClick={onRefresh}
-          >
-            <Icon name="refresh" size={14} />
-          </button>
         </div>
-      </header>
 
-      {tab === 'preview' ? (
-        <>
-          <p className="wb-preview__note wb-mono">
-            Preview en sandbox · imágenes remotas bloqueadas
-          </p>
-          <div className="wb-preview__well">{previewBody()}</div>
-        </>
-      ) : null}
-
-      {tab === 'headers' ? (
-        <div className="wb-preview__body">
-          {headerText ? (
-            <pre className="wb-headers">{headerText}</pre>
+        <TabsContent value="preview" className="mt-0 flex min-h-0 flex-1 flex-col">
+          {source === 'rendered' ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <p className="shrink-0 px-3 py-1.5 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
+                Preview en sandbox · recursos remotos bloqueados
+              </p>
+              <div className="wb-mail-shell min-h-0 flex-1" data-device={device}>
+                <iframe
+                  key={`${messageId}-${previewKey}`}
+                  className="wb-mail-frame"
+                  title={`Vista previa del correo ${subject}`}
+                  src={previewUrl(messageId)}
+                  sandbox="allow-popups"
+                />
+              </div>
+            </div>
+          ) : source === 'html' ? (
+            <SourcePanel
+              code={detail?.HTML ?? ''}
+              language="xml"
+              label="HTML fuente"
+              downloadHref={rawUrl(messageId)}
+              downloadLabel="Descargar .eml"
+            />
           ) : (
-            <p className="wb-muted">Cargando headers…</p>
+            <SourcePanel code={detail?.Text ?? ''} language="plaintext" label="Texto" />
           )}
-        </div>
-      ) : null}
+        </TabsContent>
 
-      {tab === 'checks' ? (
-        <div className="wb-preview__body">
-          <div className="wb-checks-card">
-            <span className="wb-empty__icon">
-              <Icon name="shield-check" size={20} />
-            </span>
-            <p className="wb-empty__title">Checks disponibles en S6</p>
-            <p className="wb-empty__text">
-              Los análisis HTML Check y Link Check se activan en el hito S6. Hasta entonces se
-              muestran como no disponibles, nunca como PASS.
-            </p>
-            <dl className="wb-check-list">
-              <div>
-                <dt>HTML</dt>
-                <dd>S6</dd>
-              </div>
-              <div>
-                <dt>Links</dt>
-                <dd>S6</dd>
-              </div>
-              <div>
-                <dt>Spam</dt>
-                <dd>No disponible</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      ) : null}
+        <TabsContent value="headers" className="mt-0 min-h-0 flex-1 overflow-hidden">
+          <HeadersPanel headers={headers} />
+        </TabsContent>
 
-      {tab === 'attachments' ? (
-        <div className="wb-preview__body">
+        <TabsContent value="attachments" className="mt-0 min-h-0 flex-1 overflow-hidden">
           {attachments.length === 0 ? (
-            <div className="wb-empty wb-empty--panel">
-              <span className="wb-empty__icon">
-                <Icon name="paperclip" size={20} />
-              </span>
-              <p className="wb-empty__title">Sin adjuntos</p>
-              <p className="wb-empty__text">Este mensaje no incluye archivos adjuntos.</p>
+            <div className="flex flex-1 items-center justify-center p-4">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <File />
+                  </EmptyMedia>
+                  <EmptyTitle>Sin adjuntos</EmptyTitle>
+                  <EmptyDescription>Este mensaje no incluye archivos adjuntos.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </div>
           ) : (
-            <ul className="wb-attachment-list">
+            <ul className="max-h-full overflow-y-auto">
               {attachments.map((attachment) => (
                 <AttachmentRow
                   key={attachment.PartID}
@@ -342,8 +284,8 @@ export function MessagePreview({
               ))}
             </ul>
           )}
-        </div>
-      ) : null}
+        </TabsContent>
+      </Tabs>
     </section>
   )
 }
