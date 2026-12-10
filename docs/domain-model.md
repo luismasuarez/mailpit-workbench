@@ -222,10 +222,15 @@ La retención se configura en `settings` y se documenta en el runbook de operaci
 | Código | Cuándo |
 |---|---|
 | `MAILPIT_UNREACHABLE` | No se puede conectar a Mailpit |
-| `MAILPIT_VERSION_UNSUPPORTED` | Versión major desconocida |
+| `MAILPIT_VERSION_UNSUPPORTED` | Versión/hash no coincide o escritura en `read_only` |
 | `MAILPIT_CHAOS_DISABLED` | Se intenta chaos sin `MP_ENABLE_CHAOS` |
 | `MAILPIT_RELAY_DISABLED` | Se intenta release sin relay |
 | `MAILPIT_SPAM_DISABLED` | Se intenta spam check sin servicio |
+| `MAILPIT_UNAUTHORIZED` | Mailpit rechaza credenciales HTTP o SMTP |
+| `MAILPIT_REQUEST_INVALID` | Mailpit rechaza una petición mal formada |
+| `MAILPIT_RATE_LIMITED` | Mailpit responde 429 |
+| `MAILPIT_UPSTREAM_ERROR` | Mailpit responde 5xx o una respuesta inválida |
+| `MAILPIT_SMTP_REJECTED` | Mailpit rechaza un mensaje SMTP con 4xx/5xx |
 | `RUN_LEASE_BUSY` | Otra corrida tiene el lease |
 | `FIXTURE_INVALID` | Fixture fuera del workspace o MIME inválido |
 | `TEMPLATE_RENDER_FAILED` | Variable faltante o render roto |
@@ -241,5 +246,7 @@ La retención se configura en `settings` y se documenta en el runbook de operaci
 
 - `D-005`, `D-006` y `D-009` se aceptaron en S1: workspace file-first, tags `wb.*` y retención
   configurable.
+- `D-011` se aceptó en S2: target `v1.34.1` + hash; `read_only` si la versión o el hash no
+  coinciden; major desconocido en `read_only` con `/readyz` 503.
 - `D-012`: idempotencia de envíos.
 - `D-013`: formato del DSL de assertions.

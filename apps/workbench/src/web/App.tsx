@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useReadiness } from './lib/readiness';
+import { readinessFooter, useReadiness } from './lib/readiness';
 import { applyTheme, nextTheme, readTheme, type Theme } from './lib/theme';
 import { EmptySection } from './pages/EmptySection';
 import { getSection, useHashSection } from './routes';
@@ -28,12 +28,7 @@ export function App() {
     applyTheme(next);
   };
 
-  const footer =
-    readiness.status === 'ready'
-      ? `Mailpit ${readiness.version ?? 'conectado'} · S1 · shell`
-      : readiness.status === 'loading'
-        ? 'Mailpit… · S1 · shell'
-        : 'Mailpit sin conexión · S1 · shell';
+  const footer = readinessFooter(readiness);
 
   return (
     <>

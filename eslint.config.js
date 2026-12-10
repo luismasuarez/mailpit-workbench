@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/coverage/**',
       'spikes/**',
       'apps/workbench/test/fixtures/**',
+      'packages/mailpit-client/src/generated/**',
       'playwright-report/**',
       'test-results/**',
       '.dependency-cruiser.cjs',

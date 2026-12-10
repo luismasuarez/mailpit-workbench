@@ -26,6 +26,10 @@ services:
       HOST: 0.0.0.0
       PORT: '8080'
       MAILPIT_API: http://mailpit:8025
+      MAILPIT_SMTP_HOST: mailpit
+      MAILPIT_SMTP_PORT: '1025'
+      MAILPIT_HTTP_TIMEOUT_MS: '5000'
+      MAILPIT_HTTP_MAX_RETRIES: '2'
       WORKBENCH_WORKSPACE: /workspace
       WORKBENCH_DB: /workspace/.workbench/workbench.db
       MIGRATIONS_DIR: /app/migrations
@@ -53,6 +57,22 @@ services:
       timeout: 3s
       retries: 12
       start_period: 10s
+
+  mailpit-contract:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    profiles: ['contract']
+    environment:
+      MP_DATABASE: /tmp/mailpit.db
+      MP_ENABLE_CHAOS: '1'
+    ports:
+      - '127.0.0.1:${MPW_CONTRACT_API_PORT:-8125}:8025'
+      - '127.0.0.1:${MPW_CONTRACT_SMTP_PORT:-1125}:1025'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8025/readyz']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
 
   inspector:
     image: alpine/socat:1.8.1.3@sha256:0e7fa20211dba39c1759e602901c4b0121a17ab626cdce7f2c001ad73a5f6771

@@ -1,7 +1,7 @@
 import { Menu, Moon, Sun } from 'lucide-react';
 import { Button } from '../components/ui/button';
-import { StatusBadge, type StatusTone } from '../components/ui/status-badge';
-import type { ReadinessState } from '../lib/readiness';
+import { StatusBadge } from '../components/ui/status-badge';
+import { readinessBadge, type ReadinessState } from '../lib/readiness';
 import type { Theme } from '../lib/theme';
 import type { Section } from '../routes';
 
@@ -14,30 +14,6 @@ export interface TopbarProps {
   readiness: ReadinessState;
 }
 
-function statusFor(readiness: ReadinessState): {
-  tone: StatusTone;
-  label: string;
-  action?: string;
-} {
-  if (readiness.status === 'loading') {
-    return { tone: 'neutral', label: 'Mailpit…' };
-  }
-
-  if (readiness.status === 'ready') {
-    return {
-      tone: 'success',
-      label: readiness.version ? `Mailpit ${readiness.version}` : 'Mailpit conectado',
-    };
-  }
-
-  const action = readiness.action;
-  return {
-    tone: 'danger',
-    label: 'Mailpit sin conexión',
-    ...(action === undefined ? {} : { action }),
-  };
-}
-
 export function Topbar({
   section,
   sidebarOpen,
@@ -46,7 +22,7 @@ export function Topbar({
   onToggleTheme,
   readiness,
 }: TopbarProps) {
-  const status = statusFor(readiness);
+  const status = readinessBadge(readiness);
 
   return (
     <header className="glass-surface topbar">
@@ -67,7 +43,7 @@ export function Topbar({
       </div>
 
       <div className="topbar__actions">
-        <StatusBadge tone={status.tone} label={status.label} title={status.action} />
+        <StatusBadge tone={status.tone} label={status.label} title={status.title} />
         <Button
           variant="icon"
           data-testid="theme-toggle"

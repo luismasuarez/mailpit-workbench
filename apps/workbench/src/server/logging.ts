@@ -7,8 +7,16 @@ const REDACT_PATHS = [
   'res.headers["set-cookie"]',
   'password',
   'token',
+  'apiPassword',
+  'smtpPassword',
+  'MAILPIT_API_PASSWORD',
+  'MAILPIT_SMTP_PASSWORD',
   '*.password',
   '*.token',
+  '*.apiPassword',
+  '*.smtpPassword',
+  '*.MAILPIT_API_PASSWORD',
+  '*.MAILPIT_SMTP_PASSWORD',
 ];
 
 export function createLogger(config: AppConfig, destination?: DestinationStream): Logger {

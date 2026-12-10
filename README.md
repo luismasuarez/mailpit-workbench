@@ -4,9 +4,10 @@ Plano de control local para convertir un Mailpit existente en un banco de prueba
 reproducible por proyecto: plantillas versionadas, fixtures, escenarios, assertions, caos y
 evidencia de cada corrida.
 
-> **Estado:** S1 cerrado. Stack: TypeScript end-to-end + SQLite (ADR-0001/0002); shell, health,
-> migraciones y bundle de dos servicios (ADR-0006). Siguiente: S2, adaptador de Mailpit y probe
-> de capacidades. `spikes/` es un walking skeleton descartable.
+> **Estado:** S2 cerrado. Stack: TypeScript end-to-end + SQLite (ADR-0001/0002); shell, health,
+> migraciones, bundle de dos servicios (ADR-0006) y adaptador de Mailpit con probe de
+> capacidades y contract tests (D-011). Siguiente: S3, proyectos, tags e inbox.
+> `spikes/` es un walking skeleton descartable.
 
 ## Qué es
 
@@ -70,8 +71,58 @@ MAILPIT_API=http://127.0.0.1:8025 pnpm dev
 # Si 8080 o 8025 están ocupados
 MPW_SMTP_HOST_PORT=11025 MPW_INSPECTOR_HOST_PORT=18025 \
   docker compose --profile inspector up -d mailpit inspector
-PORT=18080 MPW_PUBLIC_SMTP_PORT=11025 MAILPIT_API=http://127.0.0.1:18025 pnpm dev
+PORT=18080 MPW_PUBLIC_SMTP_PORT=11025 \
+  MAILPIT_API=http://127.0.0.1:18025 \
+  MAILPIT_SMTP_HOST=127.0.0.1 MAILPIT_SMTP_PORT=11025 pnpm dev
 ```
+
+## Adaptador de Mailpit
+
+`packages/mailpit-client` es la única puerta HTTP/SMTP al motor. Usa el OpenAPI vendorizado
+`openapi/mailpit-v1.34.1.json`, `openapi-typescript` + `openapi-fetch` para HTTP y
+`smtp-connection` para MIME crudo. El código generado no se edita:
+`pnpm openapi:check` lo regenera y compara.
+
+Variables principales:
+
+| Variable | Default | Uso |
+|---|---|---|
+| `MAILPIT_API` | `http://127.0.0.1:8025` | API HTTP de Mailpit |
+| `MAILPIT_API_USER` / `MAILPIT_API_PASSWORD` | — | Basic auth opcional, siempre en par |
+| `MAILPIT_SMTP_HOST` | `127.0.0.1` | Host SMTP del adaptador |
+| `MAILPIT_SMTP_PORT` | `1025` | Puerto SMTP del adaptador; en compose es `mailpit:1025` |
+| `MAILPIT_SMTP_USER` / `MAILPIT_SMTP_PASSWORD` | — | Auth SMTP opcional, siempre en par |
+| `MAILPIT_SMTP_SECURE` / `MAILPIT_SMTP_REQUIRE_TLS` | `false` | TLS implícito o STARTTLS; mutuamente excluyentes |
+| `MAILPIT_HTTP_TIMEOUT_MS` | `5000` | Timeout por intento HTTP |
+| `MAILPIT_HTTP_MAX_RETRIES` | `2` | Reintentos solo en GET |
+
+`MPW_PUBLIC_SMTP_PORT` es solo el puerto que imprime el banner; no cambia el destino del
+adaptador. El bundle usa `MPW_SMTP_HOST_PORT` para publicar SMTP y `MAILPIT_SMTP_PORT=1025`
+dentro de la red del compose.
+
+Política de versión (D-011): solo `v1.34.1` con el hash
+`2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309` habilita escrituras. Una
+`v1.x` distinta, un drift del hash o un OpenAPI no verificable dejan el workbench en
+`read_only`; un major distinto responde `/readyz` 503. En `read_only` se bloquean todas las
+operaciones no-GET y el envío SMTP con `MAILPIT_VERSION_UNSUPPORTED`.
+
+### Tests de contrato
+
+```bash
+# Levanta Mailpit v1.34.1 dedicado con chaos, ejecuta y limpia
+pnpm test:contract:local
+
+# Equivalente manual
+docker compose -p mpw-contract --profile contract up -d --wait mailpit-contract
+MAILPIT_CONTRACT_API=http://127.0.0.1:8125 \
+MAILPIT_CONTRACT_SMTP_PORT=1125 pnpm test:contract
+docker compose -p mpw-contract --profile contract down -v
+```
+
+`pnpm test:contract` falla con un mensaje claro si Mailpit no está disponible, no es
+`v1.34.1`, el hash no coincide o chaos está deshabilitado; nunca se omite en silencio. La
+instancia dedicada usa el proyecto `mpw-contract` y los puertos `8125`/`1125` para no tocar
+el bundle ni el Mailpit compartido.
 
 El workbench escucha en `http://127.0.0.1:8080` por defecto. El bundle y el desarrollo usan una
 sola URL; la UI de Mailpit solo se publica con el perfil `inspector`.
@@ -110,11 +161,12 @@ PW_BASE_URL=http://127.0.0.1:18080 pnpm test:e2e
 
 ## Estado y siguiente paso
 
-- **Fase actual:** S1 cerrado; S2 es el siguiente slice.
+- **Fase actual:** S2 cerrado; S3 es el siguiente slice.
 - **Stack:** TypeScript end-to-end con Node 24, Fastify, `better-sqlite3` y SQLite WAL.
-- **S1 entregado:** bundle compose de dos servicios, shell vacío, health, migraciones,
-  envelope de errores, logging, límites de módulos y CI.
-- **Siguiente entrega:** S2 — adaptador de Mailpit y probe de capacidades.
+- **S2 entregado:** `packages/mailpit-client` con OpenAPI vendorizado, cliente HTTP/SMTP,
+  errores normalizados, timeouts/reintentos, `CapabilityReport`, `/readyz` con capacidades,
+  modo `read_only` y contract tests contra `v1.34.1`.
+- **Siguiente entrega:** S3 — proyectos, tags e inbox index.
 - **Spike:** [`spikes/README.md`](spikes/README.md) y
   [`spikes/results/2026-12-10/ts.json`](spikes/results/2026-12-10/ts.json).
 

@@ -11,6 +11,7 @@ RUN npm install -g pnpm@12.15.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/workbench/package.json apps/workbench/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
+COPY packages/mailpit-client/package.json packages/mailpit-client/package.json
 
 RUN pnpm install --frozen-lockfile
 

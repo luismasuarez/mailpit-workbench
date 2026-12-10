@@ -5,11 +5,12 @@ este archivo, gana la instrucción explícita del usuario, pero la divergencia d
 
 ## Estado del proyecto
 
-- Este repositorio está en **S1 cerrado**; S2 es el siguiente slice.
+- Este repositorio está en **S2 cerrado**; S3 es el siguiente slice.
 - El stack está en `docs/decisions/ADR-0001-stack.md` (TypeScript end-to-end) y la persistencia
   en `ADR-0002-persistence.md` (SQLite). `spikes/` es un walking skeleton descartable.
 - S1 creó el workspace pnpm (`apps/workbench`, `packages/contracts`), el bundle compose y el
-  shell. No se importa nada desde `spikes/`.
+  shell. S2 añadió `packages/mailpit-client` con OpenAPI vendorizado, cliente HTTP/SMTP,
+  `CapabilityReport` y contract tests. No se importa nada desde `spikes/`.
 - La documentación es el producto de esta fase. Un cambio de decisión se refleja en el ADR o en
   `ROADMAP.md`, no solo en el código.
 
@@ -22,8 +23,10 @@ este archivo, gana la instrucción explícita del usuario, pero la divergencia d
 - Se permite SMTP crudo para fixtures `.eml`, la API HTTP v1 y, si se configura, el CLI local
   de Mailpit para import/export.
 - Cualquier capacidad que falte se implementa en el workbench o se propone upstream.
-- El target es **Mailpit v1.34.1**; una versión `v1.x` desconocida entra en modo lectura y las
-  acciones destructivas se bloquean.
+- El target es **Mailpit v1.34.1** con el hash de OpenAPI `2bfd973f...`. Una `v1.x`
+  desconocida, un drift del hash o un OpenAPI no verificable dejan el adaptador en `read_only`;
+  un major distinto deja `/readyz` en 503. En `read_only` se bloquean **todas** las operaciones
+  no-GET y el envío SMTP con `MAILPIT_VERSION_UNSUPPORTED`.
 
 ## Arquitectura
 
@@ -68,7 +71,10 @@ este archivo, gana la instrucción explícita del usuario, pero la divergencia d
 ## Testing
 
 - Unitarios para máquinas de estado, parsers, evaluadores y render determinista.
-- Contract tests contra un Mailpit real, no contra mocks.
+- Contract tests contra un Mailpit v1.34.1 real, no contra mocks. La instancia dedicada se
+  levanta con `docker compose -p mpw-contract --profile contract up -d --wait mailpit-contract`
+  y se ejecuta con `pnpm test:contract`; el comando falla si falta la instancia o no coincide
+  la versión/hash.
 - Integración con SMTP crudo, tags, búsqueda, checks, webhook, chaos y release.
 - E2E del flujo proyecto → mensaje → plantilla → escenario → assertion.
 - Golden fixtures `.eml` y snapshots de checks.
@@ -82,6 +88,9 @@ este archivo, gana la instrucción explícita del usuario, pero la divergencia d
   para el diseño técnico.
 - Una decisión nueva se registra como ADR en `docs/decisions/`; una decisión reemplazada se
   marca como `superseded` y se enlaza.
+- El OpenAPI vendorizado y los tipos generados no se editan a mano: se regeneran con
+  `pnpm openapi:vendor` / `pnpm --filter @mpw/mailpit-client openapi:generate` y se validan con
+  `pnpm openapi:check`.
 - Un cambio de comportamiento actualiza la documentación en el mismo slice.
 
 ## Flujo de trabajo

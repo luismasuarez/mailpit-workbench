@@ -1,3 +1,5 @@
+import { isCapabilityReport, type CapabilityReport } from './capabilities.js';
+
 export type ReadinessStatus = 'ready' | 'not_ready';
 
 export interface DependencyReport {
@@ -9,6 +11,7 @@ export interface DependencyReport {
 export interface MailpitReadinessReport extends DependencyReport {
   url: string;
   version?: string;
+  capability?: CapabilityReport;
 }
 
 export interface ReadinessReport {
@@ -41,15 +44,23 @@ export function isReadinessReport(value: unknown): value is ReadinessReport {
   }
 
   const candidate = value as Partial<ReadinessReport>;
+  const mailpit = candidate.mailpit;
+  if (
+    typeof mailpit !== 'object' ||
+    mailpit === null ||
+    !('url' in mailpit) ||
+    typeof mailpit.url !== 'string' ||
+    !isDependencyReport(mailpit)
+  ) {
+    return false;
+  }
+
+  const mailpitReport = mailpit as Partial<MailpitReadinessReport>;
   return (
     (candidate.status === 'ready' || candidate.status === 'not_ready') &&
     typeof candidate.checkedAt === 'string' &&
     isDependencyReport(candidate.db) &&
-    typeof candidate.mailpit === 'object' &&
-    candidate.mailpit !== null &&
-    'url' in candidate.mailpit &&
-    typeof candidate.mailpit.url === 'string' &&
-    isDependencyReport(candidate.mailpit)
+    (mailpitReport.capability === undefined || isCapabilityReport(mailpitReport.capability))
   );
 }
 

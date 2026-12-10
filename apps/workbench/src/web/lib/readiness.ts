@@ -1,11 +1,82 @@
 import { useEffect, useState } from 'react';
-import { isReadinessReport } from '@mpw/contracts';
+import { isReadinessReport, type MailpitCapabilities } from '@mpw/contracts';
 
 export type ReadinessState =
   | { status: 'loading' }
-  | { status: 'ready'; version?: string }
+  | {
+      status: 'ready';
+      version?: string;
+      mode?: 'full' | 'read_only';
+      capabilities?: MailpitCapabilities;
+      action?: string;
+    }
   | { status: 'not_ready'; action?: string }
   | { status: 'error'; action: string };
+
+export interface ReadinessBadge {
+  tone: 'success' | 'warning' | 'danger' | 'neutral';
+  label: string;
+  title?: string;
+}
+
+function onOff(value: boolean): string {
+  return value ? 'on' : 'off';
+}
+
+export function readinessFooter(state: ReadinessState): string {
+  if (state.status === 'loading') {
+    return 'Mailpit… · S2 · adaptador';
+  }
+
+  if (state.status !== 'ready') {
+    return 'Mailpit sin conexión · S2';
+  }
+
+  const version = state.version ?? 'conectado';
+  if (state.mode === 'read_only') {
+    return `Mailpit ${version} · solo lectura · S2`;
+  }
+  if (state.capabilities === undefined) {
+    return `Mailpit ${version} · S2`;
+  }
+
+  return [
+    `Mailpit ${version}`,
+    `relay ${onOff(state.capabilities.relay)}`,
+    `spam ${onOff(state.capabilities.spamAssassin || state.capabilities.rspamd)}`,
+    `chaos ${onOff(state.capabilities.chaos)}`,
+    'S2',
+  ].join(' · ');
+}
+
+export function readinessBadge(state: ReadinessState): ReadinessBadge {
+  if (state.status === 'loading') {
+    return { tone: 'neutral', label: 'Mailpit…' };
+  }
+
+  if (state.status === 'ready') {
+    if (state.mode === 'read_only') {
+      return {
+        tone: 'warning',
+        label: state.version ? `Mailpit ${state.version} (solo lectura)` : 'Mailpit (solo lectura)',
+        ...(state.action === undefined ? {} : { title: state.action }),
+      };
+    }
+
+    return {
+      tone: 'success',
+      label: state.version ? `Mailpit ${state.version}` : 'Mailpit conectado',
+      ...(state.action === undefined ? {} : { title: state.action }),
+    };
+  }
+
+  const title = state.action;
+  return {
+    tone: 'danger',
+    label: 'Mailpit sin conexión',
+    ...(title === undefined ? {} : { title }),
+  };
+}
 
 export function useReadiness(intervalMs = 10_000): ReadinessState {
   const [state, setState] = useState<ReadinessState>({ status: 'loading' });
@@ -30,11 +101,15 @@ export function useReadiness(intervalMs = 10_000): ReadinessState {
         }
 
         if (body.status === 'ready') {
-          setState(
-            body.mailpit.version === undefined
-              ? { status: 'ready' }
-              : { status: 'ready', version: body.mailpit.version },
-          );
+          const capability = body.mailpit.capability;
+          setState({
+            status: 'ready',
+            ...(body.mailpit.version === undefined ? {} : { version: body.mailpit.version }),
+            ...(capability === undefined
+              ? {}
+              : { mode: capability.mode, capabilities: capability.capabilities }),
+            ...(body.mailpit.action === undefined ? {} : { action: body.mailpit.action }),
+          });
         } else {
           setState(
             body.mailpit.action === undefined

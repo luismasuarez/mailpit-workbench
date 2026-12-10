@@ -100,13 +100,16 @@ Regla: `runs` puede importar la API pública de `templates`, `fixtures`, `checks
 
 ### 4.1 Contrato externo Mailpit
 
-- `packages/mailpit-client/openapi/mailpit-v1.34.1.json` vendorizado, con hash.
-- El cliente se genera; no se edita a mano.
-- En arranque se compara el hash del OpenAPI vivo con el vendorizado y se emite un warning si
-  cambió.
-- Una versión `v1.x` desconocida funciona en modo lectura; las acciones destructivas se bloquean
-  hasta validar el contrato.
-- Un major distinto bloquea el arranque o entra en modo seguro.
+- `packages/mailpit-client/openapi/mailpit-v1.34.1.json` vendorizado, con hash
+  `2bfd973f...`; el cliente se genera y no se edita a mano.
+- La versión operativa sale de `GET /api/v1/info` → `Version`. El hash se calcula sobre los
+  bytes crudos de `/api/v1/openapi.json`.
+- Solo `v1.34.1` + hash exacto es `full`. Una `v1.x` distinta, un drift del hash o un OpenAPI
+  no verificable dejan el adaptador en `read_only`; las escrituras se bloquean con
+  `MAILPIT_VERSION_UNSUPPORTED`.
+- Un major distinto o una versión ilegible dejan el adaptador en `read_only` y `/readyz` en
+  503; el proceso sigue vivo para diagnóstico.
+- La matriz completa y las excepciones de lectura viven en `docs/mailpit-contract.md` §1.
 
 ### 4.2 Contrato interno
 
@@ -274,8 +277,9 @@ superficie protegida.
 ## 10. Observabilidad
 
 - Logs JSON con `ts`, `level`, `request_id`, `run_id`, `project_id`, `module`, `event`,
-  `duration_ms`, `error_code`; redacción de `authorization`, `cookie`, `password` y cuerpos de
-  correo.
+  `duration_ms`, `error_code`; redacción de `authorization`, `cookie`, `password`,
+  `apiPassword`, `smtpPassword` y cuerpos de correo. Los errores del adaptador se loguean con
+  `toLogObject()`, que excluye `details`, causas y MIME crudo.
 - `/healthz` (proceso), `/readyz` (DB + Mailpit `/livez` + versión), `/metrics` opcional en
   loopback.
 - Métricas: `workbench_runs_total{status}`, `workbench_run_duration_seconds`,
@@ -286,8 +290,9 @@ superficie protegida.
 ## 11. Testing
 
 - **Unit:** máquinas de estado, parser de tags, evaluadores, render determinista.
-- **Contract:** cliente generado contra Mailpit v1.34.1 real en Testcontainers; validar respuestas
-  y códigos.
+- **Contract:** cliente generado contra Mailpit v1.34.1 real en una instancia Compose dedicada
+  (`docker compose -p mpw-contract --profile contract`); validar respuestas, códigos y hash.
+  `pnpm test:contract` falla si la instancia no está disponible o no es la versión esperada.
 - **Integration:** SMTP crudo, tags, búsqueda, checks, webhook, chaos (si está habilitado), release
   (con relay mock).
 - **E2E:** crear proyecto, enviar fixture, ver mensaje, correr escenario, ver pass/fail, preview

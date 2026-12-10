@@ -1,10 +1,11 @@
+import { MailpitClient } from '@mpw/mailpit-client';
 import type { Logger } from 'pino';
 import { buildApp } from './app.js';
 import { formatBannerBase, formatBannerStatus, type BannerStatusInput } from './banner.js';
 import { loadConfig } from './config.js';
 import { openDatabase, type WorkbenchDatabase } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
-import { probeChaos, ReadinessProbe } from './health/readiness.js';
+import { ReadinessProbe } from './health/readiness.js';
 import { createLogger } from './logging.js';
 
 function delay(ms: number): Promise<void> {
@@ -14,7 +15,6 @@ function delay(ms: number): Promise<void> {
 async function announceStatus(
   logger: Logger,
   readinessProbe: ReadinessProbe,
-  mailpitApi: string,
   timeoutMs = 30_000,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -25,14 +25,20 @@ async function announceStatus(
     report = await readinessProbe.check();
   }
 
-  const chaosEnabled = await probeChaos(mailpitApi);
+  const capability = report.mailpit.capability;
   const status: BannerStatusInput = { mailpitOk: report.mailpit.ok };
 
   if (report.mailpit.version !== undefined) {
     status.version = report.mailpit.version;
   }
-  if (chaosEnabled !== undefined) {
-    status.chaosEnabled = chaosEnabled;
+  if (capability !== undefined) {
+    status.mode = capability.mode;
+    status.capabilities = {
+      relay: capability.capabilities.relay,
+      spamAssassin: capability.capabilities.spamAssassin,
+      rspamd: capability.capabilities.rspamd,
+      chaos: capability.capabilities.chaos,
+    };
   }
   if (report.mailpit.action !== undefined) {
     status.action = report.mailpit.action;
@@ -40,7 +46,7 @@ async function announceStatus(
 
   logger.info(formatBannerStatus(status));
 
-  if (!report.mailpit.ok && report.mailpit.action) {
+  if ((!report.mailpit.ok || capability?.mode === 'read_only') && report.mailpit.action) {
     logger.warn(report.mailpit.action);
   }
 }
@@ -63,9 +69,16 @@ async function main(): Promise<void> {
     return;
   }
 
+  const mailpit = new MailpitClient({
+    baseUrl: config.mailpitApi,
+    ...(config.mailpitApiAuth === undefined ? {} : { auth: config.mailpitApiAuth }),
+    timeoutMs: config.mailpitHttpTimeoutMs,
+    maxRetries: config.mailpitHttpMaxRetries,
+  });
   const readinessProbe = new ReadinessProbe({
     db,
-    mailpitApi: config.mailpitApi,
+    mailpit,
+    mailpitUrl: config.mailpitApi,
   });
 
   const app = await buildApp({
@@ -85,7 +98,7 @@ async function main(): Promise<void> {
     }),
   );
 
-  void announceStatus(logger, readinessProbe, config.mailpitApi);
+  void announceStatus(logger, readinessProbe);
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {

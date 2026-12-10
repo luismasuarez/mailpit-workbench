@@ -1,6 +1,6 @@
 # Mailpit Workbench — Roadmap
 
-> **Status:** S1 done · **Last updated:** 2026-12-10 · **Mailpit target:** v1.34.1
+> **Status:** S2 done · **Last updated:** 2026-12-10 · **Mailpit target:** v1.34.1
 >
 > Este documento es normativo. Un slice no se implementa hasta que esté en `ready` y el
 > usuario lo apruebe. El stack se eligió en S0 (ADR-0001).
@@ -170,9 +170,11 @@ Detalle completo en [`docs/domain-model.md`](docs/domain-model.md).
 - El cliente se genera; no se edita a mano.
 - En arranque se compara el hash del OpenAPI vivo con el vendorizado y se emite un warning si
   cambió.
-- Una versión `v1.x` desconocida funciona en modo lectura; las acciones destructivas
-  (purge, release, chaos) se bloquean hasta validar el contrato.
-- Un major distinto bloquea el arranque o entra en modo seguro, nunca asume compatibilidad.
+- Solo `v1.34.1` + hash exacto es `full`. Una `v1.x` desconocida, un drift del hash o un
+  OpenAPI no verificable dejan el adaptador en `read_only`; se bloquea todo método no-GET y el
+  envío SMTP con `MAILPIT_VERSION_UNSUPPORTED`.
+- Un major distinto deja `/readyz` en 503 y el adaptador en `read_only`; nunca asume
+  compatibilidad.
 
 ### 6.2 Tag convention
 
@@ -288,29 +290,34 @@ de pruebas.
 
 ### S2 — Mailpit adapter and capability probe
 
-- **Status:** planned
+- **Status:** done
 - **Goal:** una sola puerta al API/SMTP de Mailpit, con errores y capacidades normalizadas.
 - **Why now:** todo depende de una integración estable y comprobable.
 - **Depends on:** S1.
+- **Plan:** [docs/plans/S2-mailpit-adapter.md](docs/plans/S2-mailpit-adapter.md).
 - **Deliverables:**
   - `MailpitClient` con info, webui, list, search, message, headers, raw, view, attachments,
     read, delete, tags, checks, release y chaos.
   - `MailpitSmtpClient.sendRaw` para MIME crudo.
   - Mapeo de errores, timeouts y reintentos solo en GET idempotentes.
-  - `CapabilityReport` con versión, relay, spam y chaos.
-  - OpenAPI vendorizado y hash.
+  - `CapabilityReport` con versión, modo `full`/`read_only`, hash del OpenAPI, relay, spam y
+    chaos.
+  - OpenAPI vendorizado y hash; `pnpm openapi:check` sin drift.
+  - Política D-011: bloqueo de todo no-GET y SMTP en `read_only`.
+  - `pnpm test:contract` contra una instancia dedicada con preflight de versión/hash/chaos.
 - **Out of scope:** proyectos, plantillas, UI de bandeja.
 - **Acceptance criteria:**
-  - [ ] Tests de contrato contra Mailpit v1.34.1 real.
-  - [ ] El probe reporta relay/spam/chaos correctamente.
-  - [ ] No se accede a SQLite.
-  - [ ] No se loguean cuerpos de correo ni credenciales.
-  - [ ] Una versión major desconocida bloquea acciones destructivas.
+  - [x] Tests de contrato contra Mailpit v1.34.1 real.
+  - [x] El probe reporta relay/spam/chaos correctamente.
+  - [x] No se accede a SQLite.
+  - [x] No se loguean cuerpos de correo ni credenciales.
+  - [x] Una versión major desconocida bloquea acciones destructivas.
 - **Verification:** `pnpm test:contract`; `curl /readyz`; matriz de capacidades contra
   `/api/v1/webui`.
 - **Risks:** cambios dentro de `v1`; se mitiga con OpenAPI + hash + contract tests.
-- **Open decisions:** D-011.
-- **Demo:** probe que muestra `v1.34.1`, relay off, spam off, chaos off.
+- **Open decisions:** — (D-011 aceptada).
+- **Demo:** probe que muestra `v1.34.1`, relay off, spam off y el modo `full`; el bundle muestra
+  chaos on.
 
 ### S3 — Projects, tags and inbox index
 
@@ -555,12 +562,16 @@ Reglas:
 | D-008 | Single vs multi-user | `accepted` | S1 | Single-operator |
 | D-009 | Retención de cuerpos/artefactos | `accepted` | S1 | Metadatos + checks; artefactos opcionales |
 | D-010 | Release real vs segundo Mailpit | `open` | S8 | Deshabilitado por defecto; allowlist |
-| D-011 | Política de versión Mailpit | `open` | S2 | Pin v1.34.1; bloquear major desconocido |
+| D-011 | Política de versión Mailpit | `accepted` | S2 | Pin v1.34.1 + hash; `read_only` si no coincide; major desconocido 503 |
 | D-012 | Estrategia de idempotencia de envíos | `open` | S5 | `Message-ID` determinista + dedupe |
 | D-013 | Formato del DSL de assertions | `open` | S6 | Declarativo y tipado |
 | D-014 | Alcance de chaos | `open` | S7 | Solo SMTP de Mailpit |
 | D-015 | Comparación entre corridas | `open` | S8 | Snapshot de checks + versión |
 | D-016 | Empaquetado y distribución | `accepted` | S9 | Compose local con Mailpit + workbench (ADR-0006); S9 solo endurece |
+
+> D-011 aceptada el 2026-12-10 con evidencia: Mailpit `v1.34.1` vivo, hash de OpenAPI
+> `2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309`, contract tests
+> 12/12 en verde y matriz unitaria de versión/hash/modo.
 
 ### 9.3 Superseded
 
@@ -654,3 +665,11 @@ Una feature es “shippable” solo si funciona con:
 - **2026-12-10:** S1 cerrado. Workspace pnpm, contratos, servidor Fastify con health/migraciones,
   shell React, bundle compose, límites de módulos y CI. D-005, D-006, D-008 y D-009 aceptadas;
   ADR-0003 y ADR-0004 aceptadas. S2 desbloqueado.
+- **2026-12-10:** S2 cerrado. `packages/mailpit-client` con OpenAPI vendorizado, tipos
+  generados, cliente HTTP/SMTP, errores normalizados, timeouts/reintentos solo GET,
+  `CapabilityReport`, `/readyz` con capacidades y modo `read_only`. D-011 aceptada: Mailpit
+  `v1.34.1` con SHA-256 de OpenAPI
+  `2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309` es `full`; `v1.x`
+  desconocida, drift o OpenAPI no verificable es `read_only`; major desconocido es `read_only`
+  con `/readyz` 503. Evidencia: contract tests 12/12 contra instancia dedicada, smoke del
+  bundle con `/readyz` y banner, y matriz unitaria de versión/hash/modo. S3 desbloqueado.

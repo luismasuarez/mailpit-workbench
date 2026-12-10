@@ -51,6 +51,18 @@ pass "docker compose up"
 wait_ready || fail "readyz no llegó a ready en 180 s"
 pass "/readyz 200 y status=ready"
 
+READY_JSON="$(curl -fsS "http://127.0.0.1:${HTTP_PORT}/readyz")"
+jq -e '.mailpit.capability.version == "v1.34.1"
+  and .mailpit.capability.mode == "full"
+  and .mailpit.capability.openapi.status == "match"' <<<"$READY_JSON" >/dev/null \
+  || fail "/readyz no reporta v1.34.1 full con hash match"
+jq -e '.mailpit.capability.capabilities.relay == false
+  and .mailpit.capability.capabilities.spamAssassin == false
+  and .mailpit.capability.capabilities.rspamd == false
+  and .mailpit.capability.capabilities.chaos == true' <<<"$READY_JSON" >/dev/null \
+  || fail "la matriz de capacidades del bundle no coincide con /api/v1/webui"
+pass "capacidades y hash del OpenAPI en /readyz"
+
 CONFIG_JSON="$(MPW_HTTP_HOST_PORT="$HTTP_PORT" MPW_SMTP_HOST_PORT="$SMTP_PORT" \
   "${COMPOSE[@]}" config --format json)"
 
@@ -70,7 +82,8 @@ pass "solo puertos loopback; 8025 no publicado"
 LOGS="$("${COMPOSE[@]}" logs workbench)"
 grep -F "http://127.0.0.1:${HTTP_PORT}" <<<"$LOGS" >/dev/null || fail "banner sin URL HTTP"
 grep -F "SMTP: 127.0.0.1:${SMTP_PORT}" <<<"$LOGS" >/dev/null || fail "banner sin SMTP"
-pass "banner con URL y SMTP"
+grep -F "Capacidades: relay off" <<<"$LOGS" >/dev/null || fail "banner sin capacidades"
+pass "banner con URL, SMTP y capacidades"
 
 "${COMPOSE[@]}" exec -T workbench node -e "
   fetch('http://mailpit:8025/api/v1/webui')

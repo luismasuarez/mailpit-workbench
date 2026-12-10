@@ -29,6 +29,44 @@ describe('health guards', () => {
     ).toBe(true);
   });
 
+  it('accepts a report with capability details', () => {
+    expect(
+      isReadinessReport({
+        ...report,
+        mailpit: {
+          ...report.mailpit,
+          capability: {
+            version: 'v1.34.1',
+            mode: 'full',
+            compatible: true,
+            openapi: {
+              expectedHash: '2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309',
+              actualHash: '2bfd973f5aa0021a566b178513eda7fe9cf5003308626b8e168000eb74d10309',
+              status: 'match',
+            },
+            capabilities: {
+              relay: false,
+              spamAssassin: false,
+              rspamd: false,
+              chaos: true,
+              duplicatesIgnored: false,
+            },
+            checkedAt: '2026-12-10T00:00:00.000Z',
+          },
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects a malformed capability', () => {
+    expect(
+      isReadinessReport({
+        ...report,
+        mailpit: { ...report.mailpit, capability: { mode: 'full' } },
+      }),
+    ).toBe(false);
+  });
+
   it('rejects a malformed report', () => {
     expect(isReadinessReport({ status: 'ready' })).toBe(false);
     expect(isReadinessReport({ ...report, db: { ok: 'yes' } })).toBe(false);
