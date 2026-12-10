@@ -9,8 +9,12 @@ const mailpitUrl = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025'
 const mailpitProxy: ProxyOptions = {
   target: mailpitUrl,
   changeOrigin: true,
+  ws: true,
   configure(proxy) {
     proxy.on('proxyReq', (proxyReq) => {
+      proxyReq.setHeader('origin', mailpitUrl)
+    })
+    proxy.on('proxyReqWs', (proxyReq) => {
       proxyReq.setHeader('origin', mailpitUrl)
     })
   },

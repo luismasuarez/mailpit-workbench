@@ -9,9 +9,10 @@ export interface ShellStatus {
   connected: boolean
   version: string | null
   live: boolean
-  webhook: boolean
-  chaos: boolean
-  relay: boolean
+  /** null means Mailpit does not expose the capability or the config is unknown. */
+  webhook: boolean | null
+  chaos: boolean | null
+  relay: boolean | null
   smtpAddress: string
 }
 
@@ -55,6 +56,8 @@ export function AppShell({
 }: AppShellProps) {
   const workspace = navItems.filter((item) => item.group === 'workspace' && item.ready)
   const operations = navItems.filter((item) => item.group === 'operations' && item.ready)
+  const onOff = (value: boolean) => (value ? 'on' : 'off')
+  const capability = (value: boolean | null) => (value === null ? 'n/d' : onOff(value))
 
   const item = (nav: (typeof navItems)[number]) => (
     <button
@@ -164,9 +167,17 @@ export function AppShell({
 
         <footer className="wb-main__footer">
           <span>
-            Mailpit {status.version ?? '—'} · live {status.live ? 'on' : 'off'} · webhook{' '}
-            {status.webhook ? 'on' : 'off'} · chaos {status.chaos ? 'on' : 'off'} · relay{' '}
-            {status.relay ? 'on' : 'off'}
+            Mailpit {status.version ?? '—'} · live {onOff(status.live)} ·{' '}
+            <span
+              title={
+                status.webhook === null
+                  ? 'Mailpit no expone la configuración de webhook en su API'
+                  : undefined
+              }
+            >
+              webhook {capability(status.webhook)}
+            </span>{' '}
+            · chaos {capability(status.chaos)} · relay {capability(status.relay)}
           </span>
           <span className="wb-mono">{status.smtpAddress}</span>
         </footer>
