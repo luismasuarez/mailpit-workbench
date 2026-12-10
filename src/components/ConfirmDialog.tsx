@@ -54,8 +54,10 @@ export function ConfirmDialog({
 
         {confirmPhrase ? (
           <label className="grid gap-1.5 text-xs text-muted-foreground">
-            Escribe <span className="font-mono text-foreground">{confirmPhrase}</span> para
-            confirmar
+            <span>
+              Escribe <span className="font-mono text-foreground">{confirmPhrase}</span> para
+              confirmar
+            </span>
             <Input
               value={phrase}
               onChange={(event) => setPhrase(event.target.value)}
@@ -70,12 +72,8 @@ export function ConfirmDialog({
             Cancelar
           </AlertDialogCancel>
           <AlertDialogAction
+            variant={tone === 'destructive' ? 'destructive' : 'default'}
             disabled={busy || !canConfirm}
-            className={
-              tone === 'destructive'
-                ? 'bg-destructive text-white hover:bg-destructive/90'
-                : undefined
-            }
             onClick={(event) => {
               if (busy || !canConfirm) {
                 event.preventDefault()

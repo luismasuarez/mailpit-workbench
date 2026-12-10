@@ -216,7 +216,7 @@ La dirección visual se llama **Instrument Glass**. El chrome de la aplicación 
 
 El resultado es una herramienta moderna y profesional para desarrolladores: alta densidad, contraste real, estados explícitos y un único acento violeta que funciona como señal. Nada de neón, nada de vidrio sobre vidrio, nada de gradientes de marketing. Tampoco es un clon de la UI de Mailpit ni de la marca de pcloud: la geometría de islas es una referencia, la identidad es propia.
 
-> **Corte actual (2026-12-10): Inbox-first.** Implementado: shell con Sidebar, tag rail, bandeja, mensaje, headers, fuente resaltada, adjuntos, leído/no leído y borrado con alcance. Fuera: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos, release, auth y configuración de Mailpit. Las secciones de este documento que mencionan esas capacidades son contratos de fases futuras, no UI actual.
+> **Corte actual (2026-12-10): Inbox-first.** Implementado: shell con Sidebar, tag rail, bandeja, mensaje, headers, fuente resaltada, adjuntos, marcado de leído y borrado con alcance. Marcar como no leído no está disponible con Mailpit v1.34.1: su API acepta `Read:false` con IDs pero no lo persiste. Fuera: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos, release, auth y configuración de Mailpit. Las secciones de este documento que mencionan esas capacidades son contratos de fases futuras, no UI actual.
 
 ## Colors
 
@@ -293,7 +293,7 @@ La escala es densa: el título de página no pasa de 20–24 px, las filas de ta
 
 ## Layout
 
-La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo la superficie principal scrollea. La shell usa el `Sidebar` de shadcn: 240 px expandida y 56 px colapsada. El topbar de 56 px vive dentro del main. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
+La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto. El page header y la toolbar son fijos; el `wb-main__content` no scrollea como bloque. Solo scrollean las áreas de datos: la lista, el preview, headers, fuente y adjuntos. La shell usa el `Sidebar` de shadcn: 240 px expandida y 56 px colapsada. El topbar de 56 px vive dentro del main. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
 
 Dentro del main:
 
@@ -364,10 +364,10 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 - **StatusDot:** 6 px; halo de 3 px solo en running o healthy; sin animación salvo running.
 - **Paneles:** surface sólida, header de 40 px, título de sección y acción; sin card dentro de card.
 - **InboxList:** panel sólido con `ScrollArea`; header con label `Mensajes` y conteo; filas de 68 px (76 px con snippet de dos líneas en ≥900 px); separadores de 1 px; footer con rango, páginas y selector 50/100/200. Estado vacío con `Empty`.
-- **MessageDetail:** panel de mensaje con cabecera propia: asunto, remitente/fecha/tamaño, tags y acciones (leído/no leído, más acciones, eliminar). El preview ocupa el resto del panel.
+- **MessageDetail:** panel de mensaje con cabecera propia: asunto, remitente/fecha/tamaño, tags y acciones (marcar leído, más acciones, eliminar). El preview ocupa el resto del panel. Marcar no leído aparece deshabilitado con la razón mientras Mailpit v1.34.1 no persista ese estado.
 - **InspectorDrawer:** `Sheet` lateral de shadcn, panel sólido, scrim tenue. Se abre desde `Más acciones → Inspector`, cierra con Escape o clic en el scrim. No reserva columna permanente.
 - **CodeBlock:** fondo code-bg, borde, copiar y descargar; HTML fuente con resaltado `highlight.js` (violeta, menta, ámbar); texto plano en mono; sin ejecutar.
-- **MailPreview:** pozo oscuro con un lienzo blanco de correo centrado; toolbar con tabs `Vista previa`, `Headers` y `Adjuntos`, selector de fuente `Renderizado/HTML fuente/Texto`, toggles desktop/tablet/mobile y refresh. Iframe con título descriptivo y sandbox; recursos remotos bloqueados por CSP. Abrir el mensaje marca leído y ofrece un toast con Deshacer. Los adjuntos se descargan; nunca se ejecutan.
+- **MailPreview:** pozo oscuro con un lienzo blanco de correo centrado; toolbar con tabs `Vista previa`, `Headers` y `Adjuntos`, selector de fuente `Renderizado/HTML fuente/Texto`, toggles desktop/tablet/mobile y refresh. Iframe con título descriptivo y sandbox; recursos remotos bloqueados por CSP. Abrir el mensaje marca leído y muestra un toast; Deshacer no está disponible porque Mailpit v1.34.1 no persiste el estado no leído. Los adjuntos se descargan; nunca se ejecutan.
 - **RunTimeline:** línea vertical de 1 px, nodos de estado, timestamps mono, detalle expandible; el paso running pulsa; aria-live polite.
 - **AssertionMatrix:** tabla con esperado, actual, estado y evidencia; fila expandible; filtros por estado; sin gráficos decorativos.
 - **DiffViewer:** lado a lado o unificado; fondo code-bg; adiciones verde tenue, eliminaciones rojo tenue; mono; resumen +N −N.

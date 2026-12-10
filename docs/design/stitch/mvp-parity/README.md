@@ -329,6 +329,10 @@ Mailpit marca leído al abrir y “Mark unread” vuelve a la lista. Nosotros:
 
 Esto preserva la función y evita perder el contexto de lectura.
 
+> **Limitación actual (Mailpit v1.34.1):** la API acepta `Read:false` con IDs pero no
+> persiste el estado. El workbench deshabilita “Marcar como no leído” con la razón visible y no
+> ofrece Deshacer en el toast de leído. Revisar cuando Mailpit lo corrija.
+
 ### 3.10 Acciones destructivas
 
 Mailpit borra un mensaje de inmediato y permite saltar las confirmaciones de “Delete all” y “Mark

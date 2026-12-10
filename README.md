@@ -61,6 +61,7 @@ texto plano, copiar y descargar el `.eml`; los headers se muestran en tabla con 
 
 - Las acciones destructivas siempre confirman; el borrado masivo se limita al tag o búsqueda activa.
 - “Marcar todo leído” y “Eliminar todo” respetan el alcance actual, nunca el buzón completo cuando hay un tag.
+- Marcar como no leído está deshabilitado con Mailpit v1.34.1: la API acepta `Read:false` con IDs pero no lo persiste. El toast de leído no ofrece Deshacer por la misma razón.
 - Un check no disponible es SKIP con razón, nunca PASS.
 - El máximo estado de release es `accepted`; no se usa "delivered".
 - El preview de correo es un iframe en sandbox con recursos remotos bloqueados por CSP.

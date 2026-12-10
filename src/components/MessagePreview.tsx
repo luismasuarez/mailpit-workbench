@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { File, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -29,9 +28,9 @@ import type {
 } from '@/lib/mailpit'
 import { formatSize } from '@/lib/format'
 
-type DetailTab = 'preview' | 'headers' | 'attachments'
-type SourceMode = 'rendered' | 'html' | 'text'
-type Device = 'desktop' | 'tablet' | 'mobile'
+export type DetailTab = 'preview' | 'headers' | 'attachments'
+export type SourceMode = 'rendered' | 'html' | 'text'
+export type Device = 'desktop' | 'tablet' | 'mobile'
 
 export interface MessagePreviewProps {
   summary: MailpitMessageSummary | null
@@ -41,6 +40,12 @@ export interface MessagePreviewProps {
   error: string | null
   previewKey: number
   read: boolean
+  tab: DetailTab
+  source: SourceMode
+  device: Device
+  onTabChange: (tab: DetailTab) => void
+  onSourceChange: (source: SourceMode) => void
+  onDeviceChange: (device: Device) => void
   onToggleRead: () => void
   onRequestDelete: () => void
   onOpenInspector: () => void
@@ -83,6 +88,12 @@ export function MessagePreview({
   error,
   previewKey,
   read,
+  tab,
+  source,
+  device,
+  onTabChange,
+  onSourceChange,
+  onDeviceChange,
   onToggleRead,
   onRequestDelete,
   onOpenInspector,
@@ -91,10 +102,6 @@ export function MessagePreview({
   onRefresh,
   onRetry,
 }: MessagePreviewProps) {
-  const [tab, setTab] = useState<DetailTab>('preview')
-  const [source, setSource] = useState<SourceMode>('rendered')
-  const [device, setDevice] = useState<Device>('desktop')
-
   const messageId = detail?.ID ?? summary?.ID ?? null
   const subject = detail?.Subject ?? summary?.Subject ?? '(sin asunto)'
   const attachments = detail?.Attachments ?? []
@@ -160,7 +167,7 @@ export function MessagePreview({
 
       <Tabs
         value={tab}
-        onValueChange={(value) => setTab(value as DetailTab)}
+        onValueChange={(value) => onTabChange(value as DetailTab)}
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5">
@@ -177,7 +184,7 @@ export function MessagePreview({
 
           <div className="flex items-center gap-1.5">
             {tab === 'preview' ? (
-              <Select value={source} onValueChange={(value) => setSource(value as SourceMode)}>
+              <Select value={source} onValueChange={(value) => onSourceChange(value as SourceMode)}>
                 <SelectTrigger size="sm" className="h-7 w-[150px] text-xs" aria-label="Fuente del mensaje">
                   <SelectValue />
                 </SelectTrigger>
@@ -195,7 +202,7 @@ export function MessagePreview({
                 size="sm"
                 value={device}
                 onValueChange={(value) => {
-                  if (value) setDevice(value as Device)
+                  if (value) onDeviceChange(value as Device)
                 }}
                 aria-label="Ancho de la vista previa"
               >

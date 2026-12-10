@@ -1,5 +1,11 @@
 @import './tokens.css';
 
+/*
+ * Keep the reset inside Tailwind's base layer. Unlayered rules are emitted
+ * after the utilities layer and would override component utilities such as
+ * button padding, borders, backgrounds and focus rings.
+ */
+@layer base {
 /* ---------- Reset ---------- */
 
 *,
@@ -55,12 +61,13 @@ button {
   padding: 0;
 }
 
-a {
+/* Buttons rendered as links keep the button foreground and chrome. */
+a:not([data-slot='button']) {
   color: var(--wb-tertiary);
   text-decoration: none;
 }
 
-a:hover {
+a:not([data-slot='button']):hover {
   text-decoration: underline;
 }
 
@@ -120,6 +127,7 @@ svg {
 
 *::-webkit-scrollbar-track {
   background: transparent;
+}
 }
 
 /* ---------- App field (grid + two soft lights) ---------- */
