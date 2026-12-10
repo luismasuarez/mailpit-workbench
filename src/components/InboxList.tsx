@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { MailpitMessageSummary } from '../lib/mailpit'
 import {
   addressName,
@@ -23,13 +22,13 @@ export interface InboxListProps {
   rangeEnd: number
   canPrev: boolean
   canNext: boolean
-  hasFilters: boolean
+  hasQuery: boolean
   onSelect: (id: string) => void
   onPrev: () => void
   onNext: () => void
   onPageSize: (size: number) => void
   onRetry: () => void
-  onClearFilters: () => void
+  onClearSearch: () => void
 }
 
 function SkeletonRows() {
@@ -59,39 +58,24 @@ export function InboxList({
   rangeEnd,
   canPrev,
   canNext,
-  hasFilters,
+  hasQuery,
   onSelect,
   onPrev,
   onNext,
   onPageSize,
   onRetry,
-  onClearFilters,
+  onClearSearch,
 }: InboxListProps) {
-  const [compact, setCompact] = useState(false)
   const showEmpty = !loading && messages.length === 0 && !error
   const showError = !loading && messages.length === 0 && error
 
   return (
-    <section
-      className="wb-panel wb-message-list"
-      aria-label="Lista de mensajes"
-      data-compact={compact ? 'true' : 'false'}
-    >
+    <section className="wb-panel wb-message-list" aria-label="Lista de mensajes">
       <header className="wb-panel__header">
         <div className="wb-message-list__title">
           <span className="wb-table-label">Mensajes</span>
           <span className="wb-mono wb-num">{total}</span>
         </div>
-        <button
-          type="button"
-          className="wb-icon-btn"
-          aria-label={compact ? 'Usar vista expandida' : 'Usar vista compacta'}
-          aria-pressed={compact}
-          title={compact ? 'Vista expandida' : 'Vista compacta'}
-          onClick={() => setCompact((value) => !value)}
-        >
-          <Icon name="list" size={16} />
-        </button>
       </header>
 
       {error && messages.length > 0 ? (
@@ -115,14 +99,12 @@ export function InboxList({
         {showEmpty ? (
           <div className="wb-empty">
             <span className="wb-empty__icon">
-              <Icon name={hasFilters ? 'search' : 'inbox'} size={20} />
+              <Icon name={hasQuery ? 'search' : 'inbox'} size={20} />
             </span>
-            <p className="wb-empty__title">
-              {hasFilters ? 'Sin resultados' : 'Bandeja vacía'}
-            </p>
+            <p className="wb-empty__title">{hasQuery ? 'Sin resultados' : 'Bandeja vacía'}</p>
             <p className="wb-empty__text">
-              {hasFilters ? (
-                'Ajusta la búsqueda o limpia los filtros para ver el resto de la bandeja.'
+              {hasQuery ? (
+                'Ajusta la búsqueda o límpiala para ver el resto de la bandeja.'
               ) : (
                 <>
                   Envía un correo a <span className="wb-mono">{smtpAddress}</span> con el tag{' '}
@@ -130,9 +112,9 @@ export function InboxList({
                 </>
               )}
             </p>
-            {hasFilters ? (
-              <button type="button" className="wb-btn wb-btn--secondary" onClick={onClearFilters}>
-                Limpiar filtros
+            {hasQuery ? (
+              <button type="button" className="wb-btn wb-btn--secondary" onClick={onClearSearch}>
+                Limpiar búsqueda
               </button>
             ) : null}
           </div>

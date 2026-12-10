@@ -4,11 +4,11 @@ UI de escritorio para probar correo transaccional en local sobre [Mailpit](https
 Mailpit sigue siendo el motor (API y SMTP); este workbench añade proyectos, índice local,
 asignación por tag y estados explícitos para cada capacidad.
 
-Estado actual: **MVP-2 en construcción**. Funcionan el shell, la bandeja de tres paneles (lista,
-preview e inspector), búsqueda, filtros, orden y paginación local sobre la ventana de Mailpit,
-headers/fuente/raw, adjuntos, acciones de lectura y borrado con confirmación, y los empty states.
-Checks, chaos, release y plantillas se muestran como capacidades planificadas con su fase, nunca
-como acciones muertas.
+Estado actual: **MVP-2 en construcción**. Funcionan el shell, la bandeja a todo el ancho con
+búsqueda, la vista de mensaje dedicada (preview, headers, checks y adjuntos), el inspector en
+drawer animado, paginación local sobre la ventana de Mailpit, acciones de lectura y borrado con
+confirmación, y los empty states. Checks, chaos, release y plantillas se muestran como capacidades
+planificadas con su fase, nunca como acciones muertas.
 
 ## Requisitos
 
