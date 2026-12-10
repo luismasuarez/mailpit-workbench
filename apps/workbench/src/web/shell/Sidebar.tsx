@@ -1,5 +1,3 @@
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { Button } from '../components/ui/button';
 import { cn } from '../lib/cn';
 import { sections, type SectionId } from '../routes';
 
@@ -8,18 +6,10 @@ export interface SidebarProps {
   collapsed: boolean;
   open: boolean;
   onNavigate: (id: SectionId) => void;
-  onToggleCollapsed: () => void;
   onClose: () => void;
 }
 
-export function Sidebar({
-  active,
-  collapsed,
-  open,
-  onNavigate,
-  onToggleCollapsed,
-  onClose,
-}: SidebarProps) {
+export function Sidebar({ active, collapsed, open, onNavigate, onClose }: SidebarProps) {
   return (
     <aside
       className="glass-surface sidebar"
@@ -61,21 +51,8 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="sidebar__footer">
-        <Button
-          variant="ghost"
-          className="sidebar__collapse"
-          aria-label={collapsed ? 'Expandir navegación' : 'Colapsar navegación'}
-          onClick={onToggleCollapsed}
-        >
-          {collapsed ? (
-            <PanelLeftOpen size={16} aria-hidden="true" />
-          ) : (
-            <PanelLeftClose size={16} aria-hidden="true" />
-          )}
-          <span className="sidebar__label">Colapsar</span>
-        </Button>
-      </div>
+      {/* Product footer links (Settings) land with the S3.0 routes. */}
+      <div className="sidebar__footer" />
     </aside>
   );
 }

@@ -14,14 +14,12 @@ export function AppShell({ topbar, sidebar, backdrop, footer, children }: AppShe
     <div className="shell">
       <PageField />
       <div className="shell__inner">
-        {topbar}
-        <div className="shell__body">
-          {sidebar}
-          <main className="glass-surface shell__main" id="main-content" tabIndex={-1}>
-            <div className="shell__content">{children}</div>
-            <footer className="footer">{footer}</footer>
-          </main>
-        </div>
+        {sidebar}
+        <main className="glass-surface shell__main" id="main-content" tabIndex={-1}>
+          {topbar}
+          <div className="shell__content">{children}</div>
+          <footer className="footer">{footer}</footer>
+        </main>
       </div>
       {backdrop}
     </div>
