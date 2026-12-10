@@ -1,4 +1,5 @@
-import { CircleHelp, ExternalLink, Inbox, MailOpen, Tag } from 'lucide-react'
+import { useState } from 'react'
+import { Check, CircleHelp, Copy, ExternalLink, Inbox, MailOpen, Server, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Sidebar,
@@ -26,6 +27,13 @@ export interface AppSidebarProps {
 
 export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarProps) {
   const projectTags = projectTagsFromCounts(tags)
+  const [copiedSmtp, setCopiedSmtp] = useState(false)
+
+  const copySmtpAddress = async () => {
+    await navigator.clipboard.writeText(status.smtpAddress)
+    setCopiedSmtp(true)
+    window.setTimeout(() => setCopiedSmtp(false), 1500)
+  }
 
   return (
     <Sidebar collapsible="icon" className="wb-glass">
@@ -105,7 +113,25 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
             Mailpit {status.version ?? '—'} ·{' '}
             {status.connected ? (status.live ? 'live' : 'polling') : 'offline'}
           </span>
-          <span className="font-mono">{status.smtpAddress}</span>
+          <div className="flex items-center gap-1.5">
+            <Server className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="font-mono text-[10px] tracking-[0.12em] uppercase">SMTP</span>
+            <span
+              className="min-w-0 flex-1 truncate font-mono"
+              title={`Envía los correos de prueba a ${status.smtpAddress}`}
+            >
+              {status.smtpAddress}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Copiar dirección SMTP"
+              title="Copiar dirección SMTP"
+              onClick={() => void copySmtpAddress()}
+            >
+              {copiedSmtp ? <Check /> : <Copy />}
+            </Button>
+          </div>
           <Button asChild variant="ghost" size="sm" className="justify-start">
             <a href={MAILPIT_UI_URL} target="_blank" rel="noreferrer">
               <ExternalLink className="size-3.5" />
