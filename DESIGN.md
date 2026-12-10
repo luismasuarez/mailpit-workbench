@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Mailpit Workbench — Instrument Glass
-description: "Un control room oscuro y luminoso para probar correo en local: chrome de vidrio ahumado, planos de datos sólidos, luz violeta de señal y contraste alto para desarrolladores."
+description: "Un control room oscuro y luminoso para probar correo en local: chrome de vidrio ahumado, planos de datos sólidos, bandeja maestro-detalle con inspector bajo demanda y luz violeta de señal."
 colors:
   primary: "#7561d4"
   primary-hover: "#6851c3"
@@ -169,11 +169,20 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
     height: 40px
+  inbox-row:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    height: 68px
   card-solid:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
     rounded: "{rounded.xl}"
     padding: 16px
+  inspector-drawer:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.lg}"
+    padding: 8px
   glass-chrome:
     backgroundColor: "{colors.glass-smoke}"
     textColor: "{colors.on-surface}"
@@ -200,6 +209,8 @@ components:
 ## Overview
 
 Mailpit Workbench es una herramienta local para desarrolladores que convierte un Mailpit compartido en un banco de pruebas de correo por proyecto: bandeja, plantillas versionadas, fixtures, escenarios, assertions, caos y release. La UI debe sentirse como un **control room nocturno**: precisa, densa, calmada y luminosa, no como una landing ni como un dashboard genérico de SaaS.
+
+En Inbox la navegación es **maestro-detalle**: la lista ocupa todo el ancho y, al abrir un mensaje, se sustituye por una vista dedicada. El inspector no compite por el espacio: se abre bajo demanda como drawer lateral.
 
 La dirección visual se llama **Instrument Glass**. El chrome de la aplicación —topbar, sidebar y superficie principal— es vidrio ahumado sobre un fondo verde-azulado profundo con una rejilla enmascarada y dos luces violeta/índigo muy suaves. Los datos —tablas, formularios, código, inspector y preview de correo— viven en **planos sólidos** para que se lean sin esfuerzo. La luz es direccional: un borde superior de 1 px, un brillo interior y halos cortos en el acento violeta. El vidrio no es decoración: marca la jerarquía del chrome y desaparece donde importa el dato.
 
@@ -280,16 +291,23 @@ La escala es densa: el título de página no pasa de 20–24 px, las filas de ta
 
 ## Layout
 
-La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo la superficie principal scrollea. Hay tres islas flotantes con 8 px de separación: topbar de 56 px, sidebar de 240 px (colapsada a 56 px) y main glass. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
+La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo la superficie principal scrollea. Hay dos islas flotantes con 8 px de separación: sidebar de 240 px (colapsada a 56 px) y main glass. El topbar de 56 px vive dentro del main. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
 
 Dentro del main:
 
-- Page header: título de 20 px, descripción de 13.5 px y acciones a la derecha. Sin hero, sin eyebrow gigante.
-- Toolbar: búsqueda, filtros y acciones de vista; 40 px de alto.
-- Contenido: paneles sólidos con 12 px de separación.
+- Page header de lista: título de 20 px, descripción de 13.5 px y acciones a la derecha. Sin hero, sin eyebrow gigante.
+- Page header de detalle: botón volver, asunto de 20 px, meta `remitente · fecha · tamaño` y acciones a la derecha.
+- Toolbar: solo búsqueda; 34 px de alto. Los filtros, el orden y el refresco duplicado quedan fuera de este corte.
+- Contenido: un panel sólido a todo el ancho, con 12 px de separación del header.
 - Footer de capacidades: 32 px, mono 10 px, borde superior de 1 px; siempre visible.
 
-La bandeja usa tres paneles: lista de 360 px, preview flexible y inspector de 320 px. En <1200 px el inspector se colapsa; en <900 px la lista y el detalle son dos vistas; en <640 px todo es una columna y las acciones van a una barra inferior.
+La bandeja es **lista → detalle**, no tres columnas permanentes:
+
+- La lista ocupa todo el ancho del contenido y muestra remitente, asunto, snippet, tag de proyecto, adjunto, tamaño y hora. En ≥900 px el snippet admite dos líneas; por debajo, una.
+- Al hacer clic en un mensaje, la lista se desmonta y se entra a una vista dedicada del mensaje. La cabecera cambia a volver + asunto + remitente/fecha/tamaño; el preview ocupa todo el panel.
+- El inspector no tiene columna fija: se abre bajo demanda desde el botón `Inspector` de la cabecera, como drawer lateral de 320 px sobre un scrim.
+- La vista de mensaje conserva tabs de `Vista previa`, `Headers`, `Checks` y `Adjuntos`, selector de fuente, toggles de dispositivo y refresh del preview.
+- La paginación vive en el footer de la lista: 50/100/200 por página sobre la ventana cargada de Mailpit, sin cursor falso.
 
 Las pantallas de datos no se convierten en una cuadrícula de cards. Se usan tablas, listas, timelines y paneles sólidos. Los formularios se agrupan en secciones con labels, no en cards flotantes.
 
@@ -300,7 +318,7 @@ Hay cuatro capas y no se mezclan:
 1. **Page field (fondo):** rejilla de 64 px enmascarada y dos blobs violeta/índigo con blur de 90 px y opacidad 0.10–0.16.
 2. **Chrome glass:** topbar, sidebar y main. Vidrio ahumado, blur de 10 px, saturación 115 %.
 3. **Planos de datos:** tablas, formularios, inspector, código, preview. Superficie sólida, borde de 1 px, sin blur.
-4. **Overlays:** command palette, diálogos y popovers. Una capa por encima del chrome, con opacidad alta y sombra profunda.
+4. **Overlays:** command palette, diálogos, popovers e inspector drawer. Una capa por encima del chrome, con opacidad alta y sombra profunda.
 
 Receta del glass:
 
@@ -339,12 +357,15 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 - **Botones:** primario violeta con texto blanco, highlight interior y sombra corta violeta; secundario sólido con borde; ghost transparente; destructivo rojo; icon button de 28–34 px. Alturas 28/32/34 px. Foco de 2 px con offset 2 y halo.
 - **Inputs:** fondo inset, borde border-strong, label arriba, ayuda y error asociados; focus con anillo violeta; los campos técnicos usan mono. Sin glass.
 - **Tablas:** superficie sólida; cabecera mono uppercase de 10 px; filas de 40 px; hover y selección; checkbox a la izquierda; acciones a la derecha; paginación en el footer. Nunca glass.
-- **Tabs:** underline o pill con indicador animado; 32–36 px de alto; sin glass.
+- **Tabs:** underline o pill con indicador animado; 28–36 px de alto; sin glass.
 - **StatusBadge:** 26 px, pill, icono de 12 px + label mono de 10 px + color semántico. PASS, FAIL, SKIP, ERROR, RUNNING, QUEUED, CHAOS. Nunca solo color.
 - **StatusDot:** 6 px; halo de 3 px solo en running o healthy; sin animación salvo running.
 - **Paneles:** surface sólida, header de 40 px, título de sección y acción; sin card dentro de card.
+- **InboxList:** panel sólido a todo el ancho; header de 40 px con label `Mensajes` y conteo; filas de 68 px (76 px con snippet de dos líneas en ≥900 px); separadores de 1 px; footer de paginación. Sin botón de vista compacta.
+- **MessageDetail:** vista dedicada que sustituye la lista. El page header funciona como cabecera del mensaje: volver, asunto, remitente/fecha/tamaño, `Inspector`, `Abrir en Mailpit` y `Acciones`. El preview ocupa el resto del main.
+- **InspectorDrawer:** drawer lateral de 320 px, panel sólido, scrim tenue, entrada y salida por slide + fade de 180 ms. Se abre desde `Inspector`, cierra con Escape o clic en el scrim y devuelve el foco al botón. No reserva columna permanente.
 - **CodeBlock / editor:** fondo code-bg, borde, line numbers, copiar; sintaxis contenida (violeta, menta, ámbar); sin ejecutar.
-- **MailPreview:** pozo oscuro con un lienzo blanco de correo; toolbar con HTML/Texto/Headers/Checks, ancho desktop/móvil, zoom y abrir en Mailpit; iframe con título descriptivo y sandbox; sin glass. Abrir el detalle marca leído y ofrece un toast con Deshacer. Los adjuntos se descargan; nunca se ejecutan.
+- **MailPreview:** pozo oscuro con un lienzo blanco de correo centrado (600 px máx.); toolbar con tabs `Vista previa`, `Headers`, `Checks` y `Adjuntos`, selector de fuente `Renderizado/HTML/Texto`, toggles desktop/tablet/mobile y refresh; `Abrir en Mailpit` vive en la cabecera del detalle. Iframe con título descriptivo y sandbox; sin glass. Abrir el detalle marca leído y ofrece un toast con Deshacer. Los adjuntos se descargan; nunca se ejecutan.
 - **RunTimeline:** línea vertical de 1 px, nodos de estado, timestamps mono, detalle expandible; el paso running pulsa; aria-live polite.
 - **AssertionMatrix:** tabla con esperado, actual, estado y evidencia; fila expandible; filtros por estado; sin gráficos decorativos.
 - **DiffViewer:** lado a lado o unificado; fondo code-bg; adiciones verde tenue, eliminaciones rojo tenue; mono; resumen +N −N.
@@ -377,7 +398,8 @@ comment markers. Read each file before use.
 - Usar el violeta como señal: CTA, foco, nav activo, selección y running.
 - Reservar el glow para foco, CTA, nav activo y puntos de estado.
 - Usar icono + texto + color para cada estado.
-- Mantener la densidad: filas de 40 px, títulos de 20 px, labels mono de 10 px.
+- Mantener la densidad: tablas de 40 px, filas de bandeja de 68–76 px, títulos de 20 px, labels mono de 10 px.
+- Mantener un único foco de datos: la lista o el detalle, nunca ambos compitiendo por el ancho.
 - Mostrar capacidades reales y acciones concretas cuando algo no está disponible.
 - Usar español neutro y términos del dominio.
 - Diseñar primero la pantalla ancla de Inbox y reutilizar su gramática.
@@ -394,6 +416,8 @@ comment markers. Read each file before use.
 - No ocultar un check deshabilitado como si hubiera pasado.
 - No usar más de un acento ni más de una dirección de luz.
 - No usar animaciones ornamentales ni pulsos fuera de running.
+- No reservar una columna permanente para el inspector: se abre bajo demanda.
+- No llenar la toolbar de la lista con filtros, orden o refrescos duplicados en este corte.
 - No inventar métricas, gráficos o estados que el producto no tiene.
 - No copiar la UI, el logo o la mascota de Mailpit ni de pcloud; el acento es violeta, no cyan.
 
@@ -406,9 +430,11 @@ Iconos lineales de 16 px, stroke 1.5, estilo Lucide. 12 px dentro de badges y ch
 - Hover de fila: 100 ms.
 - Glass hover: 200 ms.
 - Entrada de página: 200–280 ms, opacidad y 8 px de desplazamiento; sin animación de salida.
+- Detalle de mensaje: la lista se sustituye sin animación de slide; el cambio de vista es inmediato.
+- Inspector drawer: entrada y salida de 180 ms con slide horizontal + fade; el scrim acompaña con fade.
 - Running: pulso de 1.6 s solo en el punto de estado.
 - Overlays: 150–200 ms.
-- prefers-reduced-motion: duración 0, sin pulsos ni desplazamientos.
+- prefers-reduced-motion: duración 0, sin pulsos, desplazamientos ni slide.
 
 Sin animaciones ornamentales. El movimiento comunica progreso, cambio de vista o foco.
 
@@ -434,7 +460,9 @@ Una corrida en curso muestra un indicador en la topbar y la timeline, pero no bl
 
 ## Data Display
 
-Las tablas y matrices son el corazón del producto. Números tabulares, timings mono, IDs truncados con copia, tags como chips mono pequeños. Las filas seleccionadas usan barra izquierda violeta, no fondo saturado. Las cabeceras son sticky. La paginación es offset/límite, sin cursor falso.
+Las tablas y matrices son el corazón del producto. Números tabulares, timings mono, IDs truncados con copia, tags como chips mono pequeños. Las filas seleccionadas usan barra izquierda violeta, no fondo saturado. Las cabeceras son sticky.
+
+La bandeja pagina sobre la ventana cargada de Mailpit (500 mensajes por defecto) con páginas de 50/100/200. No hay cursor falso ni paginación infinita: el footer muestra `inicio–fin de total` y deshabilita los extremos.
 
 Los timelines muestran pasos con estado, hora y detalle; el paso activo es el único que pulsa. Los diffs muestran solo diferencias reales. Los checks muestran icono + label + evidencia. No se inventan gráficos, sparklines ni métricas decorativas.
 
@@ -442,11 +470,12 @@ Los timelines muestran pasos con estado, hora y detalle; el paso activo es el ú
 
 - Texto normal ≥4.5:1; texto grande y foco ≥3:1.
 - Foco visible de 2 px con offset 2 y halo; nunca outline none sin reemplazo.
-- Navegación completa por teclado; j/k, Enter, u, r, ?, ⌘K.
+- Navegación completa por teclado; j/k, Enter, u, r, /, Escape, ⌘K.
 - Status con icono + texto, no solo color.
 - Tablas con headers reales y aria-sort.
 - Iframe de correo con title descriptivo.
 - Formularios con label, error y descripción asociados.
+- El botón del inspector expone `aria-expanded` y `aria-controls`; el drawer se anuncia con `aria-hidden` cuando está cerrado, mueve el foco al abrir, cierra con Escape y lo devuelve al botón al cerrar.
 - 320 px sin scroll horizontal; zoom 200 %.
 - aria-live polite para runs; role status para skeletons.
 - prefers-reduced-motion respetado.
@@ -455,12 +484,12 @@ Los timelines muestran pasos con estado, hora y detalle; el paso activo es el ú
 
 | Ancho | Comportamiento |
 |---|---|
-| ≥1200 px | Sidebar + lista + preview + inspector |
-| 900–1199 px | Sidebar + lista + preview; inspector colapsable |
-| <900 px | Sidebar drawer; lista y detalle en dos vistas |
-| <640 px | Una columna; acciones en barra inferior; preview a pantalla completa |
+| ≥1200 px | Sidebar fija + lista a todo el ancho o detalle a todo el ancho; inspector como drawer de 320 px |
+| 900–1199 px | Sidebar fija + lista/detalle a todo el ancho; inspector drawer; snippet de lista a 2 líneas |
+| <900 px | Sidebar drawer; lista o detalle a todo el ancho; inspector drawer; snippet de lista a 1 línea |
+| <640 px | Una columna; acciones de cabecera apiladas; inspector drawer a todo el ancho |
 
-En móvil, la topbar conserva 56 px, la lista usa filas de 64 px para touch y el detalle tiene una barra inferior sticky con las acciones principales. Nunca hay scroll horizontal.
+En móvil, la topbar conserva 56 px y la navegación pasa a drawer. El detalle ocupa el ancho completo; el inspector se abre sobre el preview con animación y sin reservar columna. Nunca hay scroll horizontal.
 
 ## Content & Tone
 
