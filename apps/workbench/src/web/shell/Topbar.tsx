@@ -1,4 +1,4 @@
-import { Menu, Moon, Sun } from 'lucide-react';
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { StatusBadge } from '../components/ui/status-badge';
 import { readinessBadge, type ReadinessState } from '../lib/readiness';
@@ -7,7 +7,9 @@ import type { Section } from '../routes';
 
 export interface TopbarProps {
   section: Section;
+  collapsed: boolean;
   sidebarOpen: boolean;
+  onToggleCollapsed: () => void;
   onToggleSidebar: () => void;
   theme: Theme;
   onToggleTheme: () => void;
@@ -16,7 +18,9 @@ export interface TopbarProps {
 
 export function Topbar({
   section,
+  collapsed,
   sidebarOpen,
+  onToggleCollapsed,
   onToggleSidebar,
   theme,
   onToggleTheme,
@@ -25,7 +29,7 @@ export function Topbar({
   const status = readinessBadge(readiness);
 
   return (
-    <header className="glass-surface topbar">
+    <header className="topbar">
       <Button
         variant="icon"
         className="menu-button"
@@ -34,6 +38,20 @@ export function Topbar({
         onClick={onToggleSidebar}
       >
         <Menu size={16} aria-hidden="true" />
+      </Button>
+
+      <Button
+        variant="icon"
+        className="collapse-button"
+        aria-label={collapsed ? 'Expandir navegación' : 'Colapsar navegación'}
+        aria-pressed={collapsed}
+        onClick={onToggleCollapsed}
+      >
+        {collapsed ? (
+          <PanelLeftOpen size={16} aria-hidden="true" />
+        ) : (
+          <PanelLeftClose size={16} aria-hidden="true" />
+        )}
       </Button>
 
       <div className="topbar__breadcrumb" aria-label="Ubicación">

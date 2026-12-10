@@ -39,7 +39,9 @@ export function App() {
         topbar={
           <Topbar
             section={section}
+            collapsed={collapsed}
             sidebarOpen={sidebarOpen}
+            onToggleCollapsed={() => setCollapsed((value) => !value)}
             onToggleSidebar={() => setSidebarOpen((open) => !open)}
             theme={theme}
             onToggleTheme={toggleTheme}
@@ -52,7 +54,6 @@ export function App() {
             collapsed={collapsed}
             open={sidebarOpen}
             onNavigate={navigate}
-            onToggleCollapsed={() => setCollapsed((value) => !value)}
             onClose={() => setSidebarOpen(false)}
           />
         }

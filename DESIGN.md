@@ -35,45 +35,54 @@ Una herramienta de correo, no una landing:
 
 ### 3.1 Anatomía
 
-- Contenedor `h-svh`, overflow oculto; solo el `main` scrollea.
-- Tres islas flotantes con margen de 8 px: topbar, sidebar y main.
-- Topbar de 56 px con breadcrumb `Sección › Página`, estado de Mailpit, botón de tema y
-  command palette.
-- Sidebar `variant="floating"`, colapsable a iconos (240 px → 56 px).
-- Main `glass-surface` con contenido centrado a `max-w-[1180px]`, padding `16–24 px`.
+- Contenedor `h-svh`, overflow oculto; solo el contenido del `main` scrollea.
+- Dos islas de altura completa con margen exterior de 8 px: sidebar y main, separadas por un
+  gap de 16 px. No hay topbar a todo el ancho por encima de ellas.
+- Main `glass-surface` con un header de 56 px integrado, contenido centrado a `max-w-[1180px]`
+  con padding `16–24 px` y footer de capacidades fijo. El header lleva el colapso del sidebar,
+  el breadcrumb `Sección › Página`, el estado de Mailpit, el botón de tema y la command palette.
+- Sidebar `glass-surface` de altura completa, colapsable a iconos (240 px → 56 px); su marca
+  ocupa la misma franja de 56 px que el header del main.
 - PageField detrás del shell: rejilla de 64 px enmascarada + dos blobs difuminados.
-- En móvil: sidebar en drawer; lista y detalle en dos vistas.
+- En móvil: sidebar en drawer de altura completa (`top:8px; bottom:8px; left:8px`), hamburguesa
+  en el header en lugar del colapso; lista y detalle en dos vistas.
 
 ### 3.2 Reglas de glass
 
-- Glass solo en el chrome: topbar, sidebar y main.
-- Nunca glass dentro de glass.
+- Glass solo en las islas del shell: sidebar y main.
+- El header no es una isla: vive dentro del main y se separa con un borde inferior de 1 px.
+- Nunca glass dentro de glass; el header no repite el fondo glass.
 - Nunca glass en tablas, formularios densos, previews de correo ni chips.
 - Sin `backdrop-filter`, usar fondo opaco de fallback.
 - El preview de correo es un iframe blanco, sin glass.
+- El footer de capacidades es una franja dentro del main, no una segunda barra glass.
 
 ### 3.3 Layout de producto
 
 Dentro del `main`:
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│ Topbar: breadcrumb · Mailpit v1.34.1 · ⌘K · tema           │
-├──────────────┬──────────────────────────┬───────────────────┤
-│ Sidebar      │ Lista de mensajes        │ Inspector          │
-│ Proyectos    │ 360 px, filas 40 px      │ 320 px, colapsable │
-│ Inbox        │ asunto · de · snippet    │ headers · HTML     │
-│ Templates    │ tags · estado            │ checks · acciones  │
-│ Fixtures     │                          │                   │
-│ Scenarios    │                          │                   │
-│ Runs         │                          │                   │
-│ Chaos        │                          │                   │
-│ Release      │                          │                   │
-├──────────────┴──────────────────────────┴───────────────────┤
-│ Mailpit v1.34.1 · webhook off · chaos off · relay off       │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────┬─────────────────────────────────────────────────┐
+│ Sidebar 240 px   │ ┌ Header 56 px ────────────────────────────────┐ │
+│ Mailpit Workbench│ │ ◧  Workbench › Inbox    Mailpit v1.34.1 · tema │ │
+│                  │ ├───────────────────────────────────────────────┤ │
+│ WORKSPACE        │ │ Contenido del main (scroll, max 1180 px)      │ │
+│ Inbox            │ │ Lista de mensajes       │ Inspector            │ │
+│ Templates        │ │ 360 px, filas 40 px     │ 320 px, colapsable   │ │
+│ Fixtures         │ │ asunto · de · snippet   │ headers · HTML       │ │
+│ Scenarios        │ │ tags · estado           │ checks · acciones    │ │
+│ Runs             │ │                                               │ │
+│ Chaos            │ │                                               │ │
+│ Release          │ │                                               │ │
+│                  │ ├───────────────────────────────────────────────┤ │
+│ Settings         │ │ Mailpit v1.34.1 · webhook off · chaos off     │ │
+└──────────────────┴─────────────────────────────────────────────────┘
 ```
 
+- Sidebar 240 px (56 px colapsada) y main comparten la misma altura; el gap entre ambos es de
+  16 px dentro de un margen exterior de 8 px.
+- El header de 56 px y el footer de capacidades quedan fijos dentro del main; solo el contenido
+  central scrollea.
 - En `≥1440 px`, lista, preview e inspector conviven.
 - En `1024–1439 px`, el inspector es un overlay colapsable; lista y preview siguen visibles.
 - En `900–1023 px`, lista y detalle son dos vistas; el sidebar sigue visible.
@@ -219,6 +228,9 @@ UI o la del contenido, no mono.
 | `900–1023 px` | Sidebar + lista/detalle en dos vistas |
 | `<900 px` | Sidebar en drawer; lista/detalle en dos vistas |
 | `<640 px` | Una columna; acciones en barra inferior; preview a pantalla completa |
+
+El header de 56 px vive dentro del main en todos los anchos. En `<900 px` el sidebar pasa a
+drawer de altura completa y el control de colapso se reemplaza por la hamburguesa del header.
 
 ## 11. Estados de carga y error
 
