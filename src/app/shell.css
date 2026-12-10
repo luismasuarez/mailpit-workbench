@@ -374,10 +374,34 @@
   flex: none;
 }
 
+.wb-page__lead {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--wb-space-md);
+  min-width: 0;
+}
+
+.wb-page__heading {
+  min-width: 0;
+}
+
 .wb-page__title {
   font: var(--wb-text-page-title);
   letter-spacing: var(--wb-tracking-tight);
   color: var(--wb-on-surface);
+}
+
+.wb-page__title--detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-page__lead .wb-page__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wb-page__meta {
@@ -517,5 +541,10 @@
 
   .wb-page__title {
     font-size: 18px;
+  }
+
+  .wb-page__lead,
+  .wb-page__actions {
+    flex-basis: 100%;
   }
 }

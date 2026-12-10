@@ -6,14 +6,21 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Toast, type ToastState } from '../components/Toast'
 import { Icon } from '../components/ds/Icon'
 import { InboxToolbar } from '../features/inbox/InboxToolbar'
-import { useInbox, type InboxFilter } from '../features/inbox/useInbox'
+import { useInbox } from '../features/inbox/useInbox'
 import {
   deleteAllMessages,
   deleteMessages,
+  mailpitMessageUrl,
   markAllRead,
   MAILPIT_UI_URL,
 } from '../lib/mailpit'
-import { formatRelative, pluralize } from '../lib/format'
+import {
+  addressLine,
+  formatFullDate,
+  formatRelative,
+  formatSize,
+  pluralize,
+} from '../lib/format'
 import '../features/inbox/inbox.css'
 
 export interface InboxPageProps {
@@ -33,12 +40,6 @@ type ConfirmState =
       scope: string
     }
 
-function filterLabel(filter: InboxFilter): string {
-  if (filter === 'unread') return 'No leídos'
-  if (filter === 'attachments') return 'Con adjuntos'
-  return 'Todos'
-}
-
 export function InboxPage({
   projectName,
   projectSlug,
@@ -57,11 +58,7 @@ export function InboxPage({
     error,
     query,
     setQuery,
-    filter,
-    setFilter,
-    sort,
-    setSort,
-    hasFilters,
+    hasQuery,
     searchQuery,
     page,
     setPage,
@@ -80,7 +77,7 @@ export function InboxPage({
     detailLoading,
     detailError,
     markRead,
-    clearFilters,
+    clearSearch,
     refresh,
   } = inbox
 
@@ -93,6 +90,7 @@ export function InboxPage({
 
   const searchRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const inspectorButtonRef = useRef<HTMLButtonElement>(null)
   const toastTimer = useRef<number | null>(null)
   const openedRef = useRef<string | null>(null)
 
@@ -170,6 +168,22 @@ export function InboxPage({
     })
   }, [selectedId, messages, markRead, showToast])
 
+  const closeInspector = useCallback(() => {
+    setInspectorOpen(false)
+    window.requestAnimationFrame(() => inspectorButtonRef.current?.focus())
+  }, [])
+
+  const toggleInspector = useCallback(() => {
+    if (inspectorOpen) {
+      closeInspector()
+      return
+    }
+    setInspectorOpen(true)
+    window.requestAnimationFrame(() => {
+      document.getElementById('message-inspector-close')?.focus()
+    })
+  }, [inspectorOpen, closeInspector])
+
   const handleToggleRead = useCallback(() => {
     if (!selectedSummary) return
     const nextRead = !selectedSummary.Read
@@ -187,40 +201,29 @@ export function InboxPage({
 
   const handleSelect = useCallback(
     (id: string) => {
+      setInspectorOpen(false)
       select(id)
     },
     [select],
   )
 
-  const handleFilterChange = useCallback(
-    (next: InboxFilter) => {
-      clearSelection()
-      setFilter(next)
-    },
-    [clearSelection, setFilter],
-  )
-
-  const handleQueryChange = useCallback(
-    (value: string) => {
-      clearSelection()
-      setQuery(value)
-    },
-    [clearSelection, setQuery],
-  )
-
-  const handleClearFilters = useCallback(() => {
+  const handleBack = useCallback(() => {
+    setInspectorOpen(false)
     clearSelection()
-    clearFilters()
-  }, [clearSelection, clearFilters])
+  }, [clearSelection])
+
+  const handleClearSearch = useCallback(() => {
+    clearSearch()
+  }, [clearSearch])
 
   const handleRefreshDetail = useCallback(() => {
     setPreviewKey((value) => value + 1)
     refresh()
   }, [refresh])
 
-  const unreadInScope = hasFilters ? unread : globalUnread
-  const scopeLabel = hasFilters
-    ? `Filtros: ${filterLabel(filter)}${query.trim() ? ` · Búsqueda: ${query.trim()}` : ''}`
+  const unreadInScope = hasQuery ? unread : globalUnread
+  const scopeLabel = hasQuery
+    ? `Búsqueda: “${query.trim()}”`
     : 'Todos los mensajes'
 
   const handleMarkAllRead = useCallback(async () => {
@@ -229,7 +232,8 @@ export function InboxPage({
 
     setBusy(true)
     try {
-      await markAllRead(true, hasFilters ? searchQuery : undefined)
+      await markAllRead(true, hasQuery ? searchQuery : undefined)
+      setInspectorOpen(false)
       clearSelection()
       refresh()
       showToast(
@@ -245,24 +249,24 @@ export function InboxPage({
     } finally {
       setBusy(false)
     }
-  }, [busy, unreadInScope, hasFilters, searchQuery, clearSelection, refresh, showToast])
+  }, [busy, unreadInScope, hasQuery, searchQuery, clearSelection, refresh, showToast])
 
   const openBulkDelete = useCallback(() => {
     setMenuOpen(false)
     if (busy || matchingCount === 0) return
 
-    const ids = hasFilters ? messages.map((message) => message.ID) : []
-    const count = hasFilters ? messages.length : matchingCount
+    const ids = hasQuery ? messages.map((message) => message.ID) : []
+    const count = hasQuery ? messages.length : matchingCount
     if (count === 0) return
 
     setConfirm({
       kind: 'bulk',
       ids,
       count,
-      unread: hasFilters ? unread : globalUnread,
+      unread: hasQuery ? unread : globalUnread,
       scope: scopeLabel,
     })
-  }, [busy, matchingCount, hasFilters, messages, unread, globalUnread, scopeLabel])
+  }, [busy, matchingCount, hasQuery, messages, unread, globalUnread, scopeLabel])
 
   const handleDeleteSelected = useCallback(() => {
     setMenuOpen(false)
@@ -302,6 +306,7 @@ export function InboxPage({
         )
       }
 
+      setInspectorOpen(false)
       clearSelection()
       setConfirm(null)
       refresh()
@@ -315,7 +320,7 @@ export function InboxPage({
     }
   }, [confirm, busy, showToast, clearSelection, refresh])
 
-  // Keyboard shortcuts from DESIGN.md: j/k, u, r, /.
+  // Keyboard shortcuts from DESIGN.md: j/k, u, r, /, Escape.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
@@ -326,6 +331,19 @@ export function InboxPage({
         target.closest('input, textarea, select, [contenteditable="true"]') ||
         target.getAttribute('role') === 'menu'
       ) {
+        return
+      }
+
+      if (event.key === 'Escape') {
+        if (inspectorOpen) {
+          event.preventDefault()
+          closeInspector()
+          return
+        }
+        if (selectedId) {
+          event.preventDefault()
+          handleBack()
+        }
         return
       }
 
@@ -365,42 +383,113 @@ export function InboxPage({
 
       if (event.key === '/') {
         event.preventDefault()
-        searchRef.current?.focus()
+        if (selectedId) {
+          handleBack()
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => searchRef.current?.focus())
+          })
+        } else {
+          searchRef.current?.focus()
+        }
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [confirm, menuOpen, visible, selectedId, select, selectedSummary, handleToggleRead, refresh])
+  }, [
+    confirm,
+    menuOpen,
+    inspectorOpen,
+    selectedId,
+    selectedSummary,
+    visible,
+    select,
+    closeInspector,
+    handleBack,
+    handleToggleRead,
+    refresh,
+  ])
 
   // The hook keeps the previous detail while the next one loads; never render
   // a message that does not belong to the current selection.
+  const isDetail = Boolean(selectedId)
   const activeDetail = detail && detail.ID === selectedId ? detail : null
   const activeHeaders = activeDetail ? headers : null
+  const detailSubject =
+    activeDetail?.Subject ?? selectedSummary?.Subject ?? (detailError ? 'Mensaje no disponible' : '(sin asunto)')
+  const detailFrom = activeDetail?.From ?? selectedSummary?.From
+  const detailDate = activeDetail?.Date ?? selectedSummary?.Created
+  const detailSize = activeDetail?.Size ?? selectedSummary?.Size ?? 0
+  const detailMeta = detailError
+    ? 'No se pudo cargar el mensaje'
+    : [
+        detailFrom ? addressLine([detailFrom]) : '',
+        detailDate ? formatFullDate(detailDate) : '',
+        detailSize ? formatSize(detailSize) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Cargando mensaje…'
 
-  const meta = `${matchingCount} ${pluralize(matchingCount, 'mensaje', 'mensajes')} · ${unread} sin leer${
+  const listMeta = `${matchingCount} ${pluralize(matchingCount, 'mensaje', 'mensajes')} · ${unread} sin leer${
     lastReceived ? ` · último ${formatRelative(lastReceived)}` : ''
   }`
 
   return (
     <div className="wb-page wb-page-enter">
       <header className="wb-page__head">
-        <div>
-          <h1 className="wb-page__title">Inbox</h1>
-          <p className="wb-page__meta" aria-live="polite">
-            {meta}
-          </p>
-        </div>
+        {isDetail ? (
+          <div className="wb-page__lead">
+            <button
+              type="button"
+              className="wb-icon-btn"
+              data-variant="outline"
+              aria-label="Volver a la bandeja"
+              title="Volver a la bandeja"
+              onClick={handleBack}
+            >
+              <Icon name="arrow-left" size={16} />
+            </button>
+            <div className="wb-page__heading">
+              <h1 className="wb-page__title wb-page__title--detail" title={detailSubject}>
+                {detailSubject}
+              </h1>
+              <p className="wb-page__meta">{detailMeta}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="wb-page__heading">
+            <h1 className="wb-page__title">Inbox</h1>
+            <p className="wb-page__meta" aria-live="polite">
+              {listMeta}
+            </p>
+          </div>
+        )}
 
         <div className="wb-page__actions">
+          {isDetail ? (
+            <button
+              ref={inspectorButtonRef}
+              type="button"
+              className="wb-btn wb-btn--secondary"
+              data-active={inspectorOpen ? 'true' : undefined}
+              aria-expanded={inspectorOpen}
+              aria-controls="message-inspector"
+              disabled={!selectedSummary}
+              onClick={toggleInspector}
+            >
+              <Icon name="eye" size={15} />
+              Inspector
+            </button>
+          ) : null}
+
           <a
             className="wb-btn wb-btn--secondary"
-            href={MAILPIT_UI_URL}
+            href={isDetail && selectedId ? mailpitMessageUrl(selectedId) : MAILPIT_UI_URL}
             target="_blank"
             rel="noreferrer"
           >
             <Icon name="external" size={15} />
-            Abrir Mailpit
+            {isDetail ? 'Abrir en Mailpit' : 'Abrir Mailpit'}
           </a>
 
           <div className="wb-menu" ref={menuRef}>
@@ -409,7 +498,10 @@ export function InboxPage({
               className="wb-btn wb-btn--secondary"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => {
+                setInspectorOpen(false)
+                setMenuOpen((open) => !open)
+              }}
             >
               Acciones
               <Icon name="chevron-down" size={15} />
@@ -422,11 +514,7 @@ export function InboxPage({
                   role="menuitem"
                   className="wb-menu__item"
                   disabled={busy || unreadInScope === 0}
-                  title={
-                    unreadInScope === 0
-                      ? 'No hay mensajes sin leer'
-                      : undefined
-                  }
+                  title={unreadInScope === 0 ? 'No hay mensajes sin leer' : undefined}
                   onClick={() => void handleMarkAllRead()}
                 >
                   <Icon name="check" size={15} />
@@ -462,86 +550,94 @@ export function InboxPage({
             ) : null}
           </div>
 
-          <button
-            type="button"
-            className="wb-icon-btn"
-            data-variant="outline"
-            aria-label="Actualizar bandeja"
-            title="Actualizar bandeja"
-            disabled={loading}
-            onClick={refresh}
-          >
-            <Icon name="refresh" size={16} />
-          </button>
+          {isDetail ? null : (
+            <button
+              type="button"
+              className="wb-icon-btn"
+              data-variant="outline"
+              aria-label="Actualizar bandeja"
+              title="Actualizar bandeja"
+              disabled={loading}
+              onClick={refresh}
+            >
+              <Icon name="refresh" size={16} />
+            </button>
+          )}
         </div>
       </header>
 
-      <InboxToolbar
-        projectName={projectName}
-        query={query}
-        onQueryChange={handleQueryChange}
-        filter={filter}
-        onFilterChange={handleFilterChange}
-        sort={sort}
-        onSortChange={setSort}
-        hasFilters={hasFilters}
-        onClear={handleClearFilters}
-        onRefresh={refresh}
-        loading={loading}
-        searchRef={searchRef}
-      />
-
-      <div
-        className={`wb-inbox${selectedId ? ' wb-inbox--detail' : ''}`}
-        data-inspector={selectedSummary ? 'true' : 'false'}
-      >
-        <InboxList
-          messages={visible}
-          total={matchingCount}
-          selectedId={selectedId}
-          loading={loading}
-          error={error}
-          projectSlug={projectSlug}
-          smtpAddress={smtpAddress}
-          pageSize={pageSize}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          canPrev={canPrev}
-          canNext={canNext}
-          hasFilters={hasFilters}
-          onSelect={handleSelect}
-          onPrev={() => setPage(Math.max(0, page - 1))}
-          onNext={() => setPage(page + 1)}
-          onPageSize={setPageSize}
-          onRetry={refresh}
-          onClearFilters={handleClearFilters}
+      {isDetail ? null : (
+        <InboxToolbar
+          projectName={projectName}
+          query={query}
+          onQueryChange={setQuery}
+          searchRef={searchRef}
         />
+      )}
 
-        <MessagePreview
-          key={selectedId ?? 'empty'}
-          summary={selectedSummary}
-          detail={activeDetail}
-          headers={activeHeaders}
-          loading={detailLoading}
-          error={detailError}
-          previewKey={previewKey}
-          inspectorOpen={inspectorOpen}
-          onToggleInspector={() => setInspectorOpen((open) => !open)}
-          onBack={clearSelection}
-          onRefresh={handleRefreshDetail}
-          onRetry={handleRefreshDetail}
-        />
+      <div className="wb-inbox" data-view={isDetail ? 'detail' : 'list'}>
+        {isDetail ? (
+          <>
+            <MessagePreview
+              key={selectedId ?? 'message'}
+              summary={selectedSummary}
+              detail={activeDetail}
+              headers={activeHeaders}
+              loading={detailLoading}
+              error={detailError}
+              previewKey={previewKey}
+              onRefresh={handleRefreshDetail}
+              onRetry={handleRefreshDetail}
+            />
 
-        {selectedSummary ? (
-          <MessageInspector
-            summary={selectedSummary}
-            detail={activeDetail}
-            read={selectedSummary.Read}
-            open={inspectorOpen}
-            onClose={() => setInspectorOpen(false)}
-            onToggleRead={handleToggleRead}
+            <button
+              type="button"
+              className="wb-inspector-scrim"
+              data-open={inspectorOpen ? 'true' : undefined}
+              aria-label="Cerrar inspector"
+              tabIndex={-1}
+              onClick={closeInspector}
+            />
+
+            <div
+              className="wb-inspector-drawer"
+              data-open={inspectorOpen ? 'true' : undefined}
+              aria-hidden={!inspectorOpen}
+            >
+              {selectedSummary ? (
+                <MessageInspector
+                  summary={selectedSummary}
+                  detail={activeDetail}
+                  read={selectedSummary.Read}
+                  onClose={closeInspector}
+                  onToggleRead={handleToggleRead}
+                />
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <InboxList
+            messages={visible}
+            total={matchingCount}
+            selectedId={selectedId}
+            loading={loading}
+            error={error}
+            projectSlug={projectSlug}
+            smtpAddress={smtpAddress}
+            pageSize={pageSize}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            canPrev={canPrev}
+            canNext={canNext}
+            hasQuery={hasQuery}
+            onSelect={handleSelect}
+            onPrev={() => setPage(Math.max(0, page - 1))}
+            onNext={() => setPage(page + 1)}
+            onPageSize={setPageSize}
+            onRetry={refresh}
+            onClearSearch={handleClearSearch}
           />
-        ) : null}
+        )}
       </div>
 
       {toast ? <Toast toast={toast} onDismiss={() => setToast(null)} /> : null}
@@ -589,7 +685,7 @@ export function InboxPage({
       ) : null}
 
       <span className="visually-hidden" aria-live="polite">
-        {selectedSummary ? `Mensaje seleccionado: ${selectedSummary.Subject || '(sin asunto)'}` : ''}
+        {isDetail ? `Mensaje abierto: ${detailSubject}` : ''}
       </span>
     </div>
   )

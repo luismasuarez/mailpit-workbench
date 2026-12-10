@@ -10,15 +10,12 @@ import {
   type MailpitMessageSummary,
 } from '../../lib/mailpit'
 
-export type InboxFilter = 'all' | 'unread' | 'attachments'
-export type InboxSort = 'recent' | 'oldest'
-
 export const PAGE_SIZES = [50, 100, 200] as const
 export const PAGE_SIZE_DEFAULT = 50
 
 /**
  * Mailpit stores 500 messages by default, so one request covers the whole
- * mailbox and local pagination keeps the ordering (recent/oldest) correct.
+ * mailbox and local pagination keeps the ordering correct.
  */
 const LOAD_LIMIT = 500
 const SEARCH_DEBOUNCE_MS = 250
@@ -45,8 +42,6 @@ export function useInbox() {
 
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [filter, setFilterState] = useState<InboxFilter>('all')
-  const [sort, setSort] = useState<InboxSort>('recent')
   const [page, setPage] = useState(0)
   const [pageSize, setPageSizeState] = useState<number>(PAGE_SIZE_DEFAULT)
   const [refreshToken, setRefreshToken] = useState(0)
@@ -62,16 +57,14 @@ export function useInbox() {
     messagesRef.current = messages
   }, [messages])
 
-  // Debounced free-text search; filter terms are appended to the same query.
+  // Debounced free-text search.
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), SEARCH_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
   }, [query])
 
-  const filterTerm =
-    filter === 'unread' ? 'is:unread' : filter === 'attachments' ? 'has:attachment' : ''
-  const searchQuery = [debouncedQuery, filterTerm].filter(Boolean).join(' ')
-  const hasFilters = query.trim().length > 0 || filter !== 'all'
+  const searchQuery = debouncedQuery
+  const hasQuery = searchQuery.length > 0
 
   useEffect(() => {
     let cancelled = false
@@ -82,8 +75,7 @@ export function useInbox() {
     request
       .then((response) => {
         if (cancelled) return
-        const next = sort === 'oldest' ? [...response.messages].reverse() : response.messages
-        setMessages(next)
+        setMessages(response.messages)
         setMatchingCount(response.messages_count ?? response.total)
         setUnread(response.messages_unread ?? response.unread)
         setError(null)
@@ -99,7 +91,7 @@ export function useInbox() {
     return () => {
       cancelled = true
     }
-  }, [searchQuery, sort, refreshToken])
+  }, [searchQuery, refreshToken])
 
   // Baseline for the sidebar badge and the "último …" meta line.
   useEffect(() => {
@@ -118,14 +110,14 @@ export function useInbox() {
     }
   }, [refreshToken])
 
-  // A new query, filter, sort or page size always starts on the first page.
+  // A new query or page size always starts on the first page.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- reset pagination
     setPage(0)
-  }, [searchQuery, sort, pageSize])
+  }, [searchQuery, pageSize])
 
-  // A new query or filter invalidates the open message, but the initial
-  // deep-linked selection must survive the first render.
+  // A new query invalidates the open message, but the initial deep-linked
+  // selection must survive the first render.
   const lastSearchRef = useRef(searchQuery)
   useEffect(() => {
     if (lastSearchRef.current === searchQuery) return
@@ -189,13 +181,10 @@ export function useInbox() {
 
   const clearSelection = useCallback(() => setSelectedId(null), [])
 
-  const setFilter = useCallback((next: InboxFilter) => setFilterState(next), [])
-
   const setPageSize = useCallback((next: number) => setPageSizeState(next), [])
 
-  const clearFilters = useCallback(() => {
+  const clearSearch = useCallback(() => {
     setQuery('')
-    setFilterState('all')
   }, [])
 
   const refresh = useCallback(() => setRefreshToken((value) => value + 1), [])
@@ -226,11 +215,6 @@ export function useInbox() {
     })
   }, [])
 
-  const isUnread = useCallback((id: string) => {
-    const target = messagesRef.current.find((message) => message.ID === id)
-    return target ? !target.Read : false
-  }, [])
-
   const selectedSummary = useMemo(
     () => messages.find((message) => message.ID === selectedId) ?? null,
     [messages, selectedId],
@@ -253,11 +237,7 @@ export function useInbox() {
     error,
     query,
     setQuery,
-    filter,
-    setFilter,
-    sort,
-    setSort,
-    hasFilters,
+    hasQuery,
     searchQuery,
     page,
     setPage,
@@ -276,8 +256,7 @@ export function useInbox() {
     detailLoading,
     detailError,
     markRead,
-    isUnread,
-    clearFilters,
+    clearSearch,
     refresh,
   }
 }

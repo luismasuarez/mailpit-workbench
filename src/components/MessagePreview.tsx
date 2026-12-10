@@ -5,7 +5,7 @@ import type {
   MailpitMessageDetail,
   MailpitMessageSummary,
 } from '../lib/mailpit'
-import { attachmentUrl, mailpitMessageUrl, previewUrl } from '../lib/mailpit'
+import { attachmentUrl, previewUrl } from '../lib/mailpit'
 import { formatSize } from '../lib/format'
 import { Icon } from './ds/Icon'
 
@@ -20,9 +20,6 @@ export interface MessagePreviewProps {
   loading: boolean
   error: string | null
   previewKey: number
-  inspectorOpen: boolean
-  onToggleInspector: () => void
-  onBack: () => void
   onRefresh: () => void
   onRetry: () => void
 }
@@ -64,9 +61,6 @@ export function MessagePreview({
   loading,
   error,
   previewKey,
-  inspectorOpen,
-  onToggleInspector,
-  onBack,
   onRefresh,
   onRetry,
 }: MessagePreviewProps) {
@@ -224,26 +218,6 @@ export function MessagePreview({
         </div>
 
         <div className="wb-preview__controls">
-          <button
-            type="button"
-            className="wb-icon-btn wb-preview__back"
-            aria-label="Volver a la bandeja"
-            onClick={onBack}
-          >
-            <Icon name="arrow-left" size={16} />
-          </button>
-
-          <button
-            type="button"
-            className="wb-btn wb-btn--ghost wb-btn--small wb-inspector-toggle"
-            aria-expanded={inspectorOpen}
-            aria-controls="message-inspector"
-            onClick={onToggleInspector}
-          >
-            <Icon name="eye" size={14} />
-            Detalles
-          </button>
-
           <label className="wb-source-select">
             <span className="visually-hidden">Fuente del mensaje</span>
             <select
@@ -296,16 +270,6 @@ export function MessagePreview({
           >
             <Icon name="refresh" size={14} />
           </button>
-          <a
-            className="wb-icon-btn"
-            href={mailpitMessageUrl(messageId)}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Abrir en Mailpit"
-            title="Abrir en Mailpit"
-          >
-            <Icon name="external" size={14} />
-          </a>
         </div>
       </header>
 

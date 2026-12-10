@@ -18,7 +18,6 @@ export interface MessageInspectorProps {
   summary: MailpitMessageSummary | null
   detail: MailpitMessageDetail | null
   read: boolean
-  open: boolean
   onClose: () => void
   onToggleRead: () => void
 }
@@ -59,7 +58,6 @@ export function MessageInspector({
   summary,
   detail,
   read,
-  open,
   onClose,
   onToggleRead,
 }: MessageInspectorProps) {
@@ -79,12 +77,7 @@ export function MessageInspector({
   const senderName = addressName(from)
 
   return (
-    <aside
-      id="message-inspector"
-      className="wb-panel wb-inspector"
-      data-open={open ? 'true' : 'false'}
-      aria-label="Inspector de mensaje"
-    >
+    <aside id="message-inspector" className="wb-panel wb-inspector" aria-label="Inspector de mensaje">
       <header className="wb-panel__header">
         <span className="wb-table-label">Inspector</span>
         <span className="wb-inspector__id wb-mono" title={messageId}>
@@ -92,6 +85,7 @@ export function MessageInspector({
         </span>
         <button
           type="button"
+          id="message-inspector-close"
           className="wb-icon-btn wb-inspector__close"
           aria-label="Cerrar inspector"
           onClick={onClose}
