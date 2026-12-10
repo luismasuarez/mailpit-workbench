@@ -76,15 +76,15 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <table className="w-full table-fixed text-sm">
-          <TableHeader className="sticky top-0 z-10 bg-surface">
+          <TableHeader>
             <TableRow>
-              <TableHead className="w-44 font-mono text-[10px] tracking-[0.12em] uppercase">
+              <TableHead className="sticky top-0 z-10 w-44 bg-card font-mono text-[10px] tracking-[0.12em] uppercase shadow-[inset_0_-1px_0_var(--wb-border)]">
                 Header
               </TableHead>
-              <TableHead className="font-mono text-[10px] tracking-[0.12em] uppercase">
+              <TableHead className="sticky top-0 z-10 bg-card font-mono text-[10px] tracking-[0.12em] uppercase shadow-[inset_0_-1px_0_var(--wb-border)]">
                 Valor
               </TableHead>
-              <TableHead className="w-10" />
+              <TableHead className="sticky top-0 z-10 w-10 bg-card shadow-[inset_0_-1px_0_var(--wb-border)]" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -94,9 +94,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
                   {name}
                 </TableCell>
                 <TableCell className="align-top p-0">
-                  <div className="max-h-10 overflow-x-hidden overflow-y-auto p-2 font-mono text-[11px] break-all whitespace-normal">
-                    {value}
-                  </div>
+                  <div className="p-2 font-mono text-[11px] break-all whitespace-normal">{value}</div>
                 </TableCell>
                 <TableCell className="align-top">
                   <Button
