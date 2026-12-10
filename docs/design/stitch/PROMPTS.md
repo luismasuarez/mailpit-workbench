@@ -28,8 +28,8 @@ DESIGN.md, del modelo de dominio y del contrato con Mailpit.
 
 ### 1.1 Qué se diseña primero
 
-La pantalla ancla es **Inbox poblado**. Define la gramática de las tres islas, la densidad, el
-glass, la luz y los estados. Las demás pantallas reutilizan esa gramática. Si una pantalla nueva
+La pantalla ancla es **Inbox poblado**. Define la gramática de las dos islas de altura completa
+(sidebar y main) con el header dentro del main, la densidad, el glass, la luz y los estados. Las demás pantallas reutilizan esa gramática. Si una pantalla nueva
 entra en conflicto con el ancla, gana el ancla.
 
 ### 1.2 Superficies cubiertas
@@ -120,7 +120,7 @@ identidad. El equilibrio es el producto.
 | Superficie | Material | Dónde | Regla |
 |---|---|---|---|
 | Page field | Fondo profundo + rejilla 64 px + blobs | Detrás de todo | Nunca compite con el texto |
-| Chrome glass | Vidrio ahumado, blur 10 px, borde 1 px, highlight superior | Topbar, sidebar, main | Solo una capa; nunca anidado |
+| Chrome glass | Vidrio ahumado, blur 10 px, borde 1 px, highlight superior | Sidebar y main; header integrado | Solo una capa; nunca anidado |
 | Data plane | Sólido #1c2a2d / #223236, borde 1 px | Tablas, formularios, inspector, listas | Sin blur; contraste primero |
 | Inset well | Sólido #0c1114, borde, sombra interior | Editor, código, preview, evidencia | El dato manda |
 | Overlay | Glass denso 88 %, sombra profunda | Command palette, diálogos, popovers | Una capa por encima del chrome |
@@ -175,7 +175,7 @@ nunca PASS. Un error de infraestructura es ERROR, no FAIL.
 
 ### 3.6 Componentes que deben verse consistentes
 
-- Shell de tres islas; topbar 56; sidebar 240/56; main max 1180; footer de capacidades.
+- Shell de dos islas de altura completa; header 56 dentro del main; sidebar 240/56; gap 16; main max 1180; footer de capacidades.
 - Page header con título 20/600 y acciones a la derecha.
 - Toolbar con búsqueda, filtros y vista; 40 px.
 - Tablas sólidas de 40 px con cabecera mono; selección con barra violeta.
@@ -199,12 +199,12 @@ Diseña una aplicación web de escritorio para desarrolladores llamada Mailpit W
 control local para probar correo transaccional con Mailpit. Es una herramienta densa, precisa y
 calmada; no es una landing, no es un cliente de correo genérico y no es un dashboard de marketing.
 
-Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (topbar, sidebar y
-superficie principal) es vidrio ahumado; los datos (tablas, formularios, código, inspector y preview
-de correo) son superficies sólidas. No copies la UI ni la marca de Mailpit o pcloud; el acento es
-violeta, no cyan. La luz es direccional, no decorativa: borde superior de 1 px,
-brillo interior y halos cortos en el acento violeta. Nada de glass dentro de glass; nada de glass en
-tablas, formularios, código o preview de correo.
+Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
+superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
+formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
+marca de Mailpit o pcloud; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
+glass; nada de glass en tablas, formularios, código o preview de correo.
 
 Paleta: fondo #101f22; sidebar #0b1618; superficies #1c2a2d y #223236; inset #0c1114; acento
 #7561d4; hover #6851c3; texto acentuado #b4abff; lavado #231f38; texto #ffffff; muted #9db4b9;
@@ -216,11 +216,12 @@ Tipografía: Outfit para UI y títulos; JetBrains Mono solo para IDs, tags, head
 labels. Escala densa: título 20/600, sección 14/600, cuerpo 13.5/400, label mono 10/500 uppercase
 con tracking .14em, código 12. Sin serif.
 
-Shell: tres islas flotantes con 8 px de separación. Topbar 56 px; sidebar 240 px (colapsable a 56);
-main glass con contenido máximo 1180 px. Fondo con rejilla de 64 px enmascarada y dos blobs
-violeta/índigo al 10–16 % de opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y
-OPERATIONS. Footer de capacidades siempre visible: Mailpit v1.34.1, webhook off, chaos off, relay
-off.
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de
+240 px (colapsable a 56) y main glass, que integra un header de 56 px, el contenido y el footer de
+capacidades. Fondo con rejilla de 64 px enmascarada y dos blobs violeta/índigo al 10–16 % de
+opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y OPERATIONS. El header del main
+lleva el colapso del sidebar, el breadcrumb, el estado de Mailpit, ⌘K y el tema. Footer de
+capacidades siempre visible dentro del main: Mailpit v1.34.1, webhook off, chaos off, relay off.
 
 Estados: PASS verde, FAIL rojo claro, SKIP gris, ERROR ámbar, RUNNING violeta, QUEUED neutro, CHAOS
 ámbar rayado. Siempre icono + texto + color; nunca solo color. No usar delivered; el máximo es
@@ -267,13 +268,14 @@ Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la bandeja 
 llamado Franka. Es la pantalla ancla del producto. Debe verse como una herramienta de desarrollo
 premium, densa y calmada, con glass ahumado en el chrome y datos sólidos.
 
-Shell: tres islas flotantes con 8 px de separación sobre un fondo #101f22 con rejilla de 64 px
-enmascarada y dos blobs violeta/índigo muy suaves. Topbar de 56 px con breadcrumb “Franka › Inbox”,
-chip de estado “Mailpit v1.34.1” con punto verde, botón “⌘K Buscar o ejecutar” y toggle de tema.
-Sidebar de 240 px con switcher de proyecto “Franka” (punto ámbar, slug mono “franka”, chevron),
-grupos WORKSPACE y OPERATIONS, item activo Inbox con barra izquierda violeta y lavado, badges de
-conteo, y footer con Settings y colapso. Main glass con contenido máximo 1180 px, padding 24 px.
-Footer de capacidades: “Mailpit v1.34.1 · webhook off · chaos off · relay off”.
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas sobre un fondo
+#101f22 con rejilla de 64 px enmascarada y dos blobs violeta/índigo muy suaves. Sidebar de 240 px
+con switcher de proyecto “Franka” (punto ámbar, slug mono “franka”, chevron), grupos WORKSPACE y
+OPERATIONS, item activo Inbox con barra izquierda violeta y lavado, badges de conteo, y footer con
+Settings. Main glass a la derecha, con header de 56 px que lleva el colapso del sidebar, breadcrumb
+“Franka › Inbox”, chip de estado “Mailpit v1.34.1” con punto verde, botón “⌘K Buscar o ejecutar” y
+toggle de tema; contenido máximo 1180 px, padding 24 px. Footer de capacidades dentro del main:
+“Mailpit v1.34.1 · webhook off · chaos off · relay off”.
 
 Contenido: page header “Inbox” con subtítulo “12 mensajes · 3 sin leer · último hace 2 min” y
 acciones “Abrir Mailpit” (secundario) y “Enviar prueba” (primario violeta). Toolbar con búsqueda
@@ -297,7 +299,7 @@ Tres paneles sólidos con 12 px de separación:
    adjuntos; acciones “Marcar no leído”, “Descargar .eml” y “Release” deshabilitado con razón
    “Relay deshabilitado”.
 
-Detalles visuales: borde superior de luz en las islas glass; selección violeta con barra de 2 px;
+Detalles visuales: borde superior de luz en las dos islas glass; selección violeta con barra de 2 px;
 tipografía Outfit + JetBrains Mono; labels mono uppercase; iconos lineales de 16 px; foco visible.
 El punto focal es el contraste entre el lienzo blanco del correo y el chrome oscuro. La composición
 debe verse ordenada, con aire justo y sin ruido. No uses cards dentro de cards, no uses glass en la
@@ -361,7 +363,7 @@ capacidades visible. Sin glass en el panel; sin ilustraciones decorativas; sin h
 Misma shell y tokens. Genera una pantalla desktop 1440x1024 del Inbox con Mailpit caído. El resto de
 la UI sigue navegable; no es una pantalla de error completa.
 
-Topbar con chip rojo “Mailpit sin conexión” y punto rojo. Debajo del page header, banner sólido
+Header del main con chip rojo “Mailpit sin conexión” y punto rojo. Debajo del page header, banner sólido
 teñido de rojo con icono de alerta, título “No se puede conectar con Mailpit”, texto “Comprueba que
 el contenedor esté arriba y que MAILPIT_API apunte a http://127.0.0.1:8025”, código de error
 “MAILPIT_UNREACHABLE” y request ID mono. Acciones “Reintentar” (primario) y “Ver configuración”
@@ -691,27 +693,27 @@ confeti ni hero.
 ## 11. Lote 6 — Móvil (opcional)
 
 Crea un proyecto **App** separado, frame 390x844. No mezcles frames móviles en el proyecto Web. La
-shell se traduce: topbar de 56 px, sidebar en drawer, lista y detalle en dos vistas, acciones
-sticky abajo.
+shell se traduce: header de 56 px dentro del main, sidebar en drawer de altura completa, lista y
+detalle en dos vistas, acciones sticky abajo.
 
 ### L6-1 · Inbox móvil
 
 ```text
-Genera una pantalla móvil 390x844 de Mailpit Workbench, Inbox de Franka. Topbar 56 px con hamburger,
-“Franka”, chip de Mailpit compacto y icono de búsqueda. Page header “Inbox” con subtítulo “12
-mensajes · 3 sin leer” y acción “Enviar prueba” en icono. Búsqueda de ancho completo y chips
-horizontales “Todos”, “No leídos”, “Con adjuntos”.
+Genera una pantalla móvil 390x844 de Mailpit Workbench, Inbox de Franka. Header del main de 56 px
+con hamburger, “Franka”, chip de Mailpit compacto y icono de búsqueda. Page header “Inbox” con
+subtítulo “12 mensajes · 3 sin leer” y acción “Enviar prueba” en icono. Búsqueda de ancho completo y
+chips horizontales “Todos”, “No leídos”, “Con adjuntos”.
 
 Lista de mensajes a ancho completo, filas de 64 px: asunto 14/600, remitente y snippet 12 muted,
 hora mono 10, punto violeta de no leído, tag mono. Fila “Tu voucher está listo” seleccionada con
-barra violeta. Footer compacto “Mailpit v1.34.1 · relay off” o solo estado en topbar. Sin inspector;
-al tocar una fila se abre el detalle. Sin glass en la lista; sin FAB.
+barra violeta. Footer compacto “Mailpit v1.34.1 · relay off” o solo estado en el header. Sin
+inspector; al tocar una fila se abre el detalle. Sin glass en la lista; sin FAB.
 ```
 
 ### L6-2 · Mensaje móvil
 
 ```text
-Genera una pantalla móvil 390x844 del mensaje “Tu voucher está listo”. Topbar con back, asunto
+Genera una pantalla móvil 390x844 del mensaje “Tu voucher está listo”. Header con back, asunto
 truncado y overflow. Cabecera con remitente, fecha y tags mono. Tabs horizontales “Vista previa”,
 “Headers”, “Checks”. Lienzo blanco del correo a ancho completo con padding 16 px; toolbar compacta
 con Desktop/Móvil y zoom. Debajo, acordeón “Checks” con HTML PASS, Links PASS, Spam SKIP. Barra
@@ -722,7 +724,7 @@ horizontal; targets de 44 px.
 ### L6-3 · Run detail móvil
 
 ```text
-Genera una pantalla móvil 390x844 de “Run · run_01J8Z9”. Topbar con back, run ID truncado y badge
+Genera una pantalla móvil 390x844 de “Run · run_01J8Z9”. Header con back, run ID truncado y badge
 FAIL. Franja de metadatos en dos líneas: escenario, proyecto, duración, rama. Timeline vertical de
 pasos a ancho completo: SEND PASS, WAIT PASS, ASSERT subject PASS, ASSERT link FAIL; cada paso con
 timestamp mono y detalle expandible. Debajo, resumen “8 PASS · 1 FAIL · 1 SKIP” y lista de
@@ -737,10 +739,11 @@ assertions. Barra inferior sticky “Reintentar” y “Exportar”. Sin glass e
 ### 12.1 Corregir exceso de glass
 
 ```text
-Reduce el glass: deja vidrio ahumado solo en topbar, sidebar y main. Convierte la lista de mensajes,
-el inspector, las tablas, los formularios, el editor y el preview de correo en superficies sólidas
-#1c2a2d con borde 1 px #2e4145. Elimina cualquier glass dentro de glass. Mantén el borde superior de
-luz y la sombra corta solo en el chrome.
+Reduce el glass: deja vidrio ahumado solo en sidebar y main; el header del main es parte de su
+superficie y se separa con un borde inferior de 1 px. Convierte la lista de mensajes, el inspector,
+las tablas, los formularios, el editor y el preview de correo en superficies sólidas #1c2a2d con
+borde 1 px #2e4145. Elimina cualquier glass dentro de glass. Mantén el borde superior de luz y la
+sombra corta solo en el chrome.
 ```
 
 ### 12.2 Corregir contraste
@@ -764,10 +767,11 @@ verse como una herramienta, no como una landing.
 ### 12.4 Corregir navegación
 
 ```text
-Mantén el shell exacto: topbar de 56 px; sidebar de 240 px colapsable a 56 px; tres islas con 8 px de
-separación; main con contenido máximo de 1180 px; footer de capacidades visible. El sidebar tiene
-switcher de proyecto, grupos WORKSPACE y OPERATIONS, e item activo con barra izquierda violeta de 2
-px, lavado #231f38 y borde tenue. No cambies la navegación entre pantallas.
+Mantén el shell exacto: dos islas de altura completa con 8 px de margen exterior y 16 px entre
+ellas; sidebar de 240 px colapsable a 56 px y main glass con header de 56 px integrado, contenido
+máximo de 1180 px y footer de capacidades visible. El colapso del sidebar vive en el header del
+main. El sidebar tiene switcher de proyecto, grupos WORKSPACE y OPERATIONS, e item activo con barra
+izquierda violeta de 2 px, lavado #231f38 y borde tenue. No cambies la navegación entre pantallas.
 ```
 
 ### 12.5 Corregir estados
@@ -791,10 +795,10 @@ marketing. Usa copy directo de desarrollador: “12 mensajes · 3 sin leer”, �
 ### 12.7 Convertir a móvil
 
 ```text
-Convierte esta pantalla a móvil 390x844. Mantén los tokens y el lenguaje visual. Topbar de 56 px con
-hamburger y título; sidebar en drawer; contenido en una columna; filas de lista de 64 px; acciones
-principales en una barra inferior sticky; preview de correo a ancho completo; tabs horizontales con
-scroll. Sin scroll horizontal, sin FAB, sin glass en la lista.
+Convierte esta pantalla a móvil 390x844. Mantén los tokens y el lenguaje visual. Header del main de
+56 px con hamburger y título; sidebar en drawer de altura completa; contenido en una columna; filas
+de lista de 64 px; acciones principales en una barra inferior sticky; preview de correo a ancho
+completo; tabs horizontales con scroll. Sin scroll horizontal, sin FAB, sin glass en la lista.
 ```
 
 ## 13. QA visual antes de exportar
@@ -803,16 +807,16 @@ Marca cada punto en todas las pantallas. Si algo falla, usa el prompt de refinam
 
 ### 13.1 Shell y layout
 
-- [ ] Tres islas flotantes con 8 px de separación.
-- [ ] Topbar de 56 px con breadcrumb, estado de Mailpit, ⌘K y tema.
-- [ ] Sidebar de 240 px (56 px colapsado) con proyecto, WORKSPACE, OPERATIONS y footer.
+- [ ] Dos islas de altura completa: sidebar y main con 8 px de margen exterior y 16 px entre ellas.
+- [ ] Header de 56 px dentro del main con colapso del sidebar, breadcrumb, estado de Mailpit, ⌘K y tema.
+- [ ] Sidebar de 240 px (56 px colapsado) con proyecto, WORKSPACE, OPERATIONS y footer con Settings.
 - [ ] Main con contenido máximo 1180 px y footer de capacidades visible.
 - [ ] Bandeja con lista 360, preview flexible e inspector 320.
-- [ ] En móvil: drawer, dos vistas, barra inferior; sin scroll horizontal.
+- [ ] En móvil: drawer de altura completa, dos vistas, barra inferior; sin scroll horizontal.
 
 ### 13.2 Glass y luz
 
-- [ ] Glass solo en topbar, sidebar, main y overlays.
+- [ ] Glass solo en sidebar, main y overlays; el header es parte de la superficie del main.
 - [ ] Sin glass en tablas, formularios, código, preview, chips o badges.
 - [ ] Sin glass dentro de glass.
 - [ ] Borde superior de luz de 1 px en el chrome.

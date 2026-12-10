@@ -31,7 +31,7 @@
 ## Ancla
 
 - Candidata: L1-1 · Inbox poblado.
-- Por qué: define shell de tres islas, densidad, glass, luz y estados.
+- Por qué: define el shell de dos islas de altura completa (sidebar y main) con el header dentro del main, densidad, glass, luz y estados.
 - Estado: generada y revisada; **no aprobada todavía**.
 - Pendientes: responsive 1200–1439, inspector overlay hasta 1440 y estado del inspector al redimensionar.
 

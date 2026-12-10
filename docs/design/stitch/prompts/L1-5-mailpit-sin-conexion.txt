@@ -4,12 +4,12 @@ Diseña una aplicación web de escritorio para desarrolladores llamada Mailpit W
 control local para probar correo transaccional con Mailpit. Es una herramienta densa, precisa y
 calmada; no es una landing, no es un cliente de correo genérico y no es un dashboard de marketing.
 
-Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (topbar, sidebar y
-superficie principal) es vidrio ahumado; los datos (tablas, formularios, código, inspector y preview
-de correo) son superficies sólidas. No copies la UI ni la marca de Mailpit o pcloud; el acento es
-violeta, no cyan. La luz es direccional, no decorativa: borde superior de 1 px,
-brillo interior y halos cortos en el acento violeta. Nada de glass dentro de glass; nada de glass en
-tablas, formularios, código o preview de correo.
+Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
+superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
+formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
+marca de Mailpit o pcloud; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
+glass; nada de glass en tablas, formularios, código o preview de correo.
 
 Paleta: fondo #101f22; sidebar #0b1618; superficies #1c2a2d y #223236; inset #0c1114; acento
 #7561d4; hover #6851c3; texto acentuado #b4abff; lavado #231f38; texto #ffffff; muted #9db4b9;
@@ -21,11 +21,12 @@ Tipografía: Outfit para UI y títulos; JetBrains Mono solo para IDs, tags, head
 labels. Escala densa: título 20/600, sección 14/600, cuerpo 13.5/400, label mono 10/500 uppercase
 con tracking .14em, código 12. Sin serif.
 
-Shell: tres islas flotantes con 8 px de separación. Topbar 56 px; sidebar 240 px (colapsable a 56);
-main glass con contenido máximo 1180 px. Fondo con rejilla de 64 px enmascarada y dos blobs
-violeta/índigo al 10–16 % de opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y
-OPERATIONS. Footer de capacidades siempre visible: Mailpit v1.34.1, webhook off, chaos off, relay
-off.
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de
+240 px (colapsable a 56) y main glass, que integra un header de 56 px, el contenido y el footer de
+capacidades. Fondo con rejilla de 64 px enmascarada y dos blobs violeta/índigo al 10–16 % de
+opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y OPERATIONS. El header del main
+lleva el colapso del sidebar, el breadcrumb, el estado de Mailpit, ⌘K y el tema. Footer de
+capacidades siempre visible dentro del main: Mailpit v1.34.1, webhook off, chaos off, relay off.
 
 Estados: PASS verde, FAIL rojo claro, SKIP gris, ERROR ámbar, RUNNING violeta, QUEUED neutro, CHAOS
 ámbar rayado. Siempre icono + texto + color; nunca solo color. No usar delivered; el máximo es
@@ -46,7 +47,7 @@ gráficos decorativos, FAB.
 Misma shell y tokens. Genera una pantalla desktop 1440x1024 del Inbox con Mailpit caído. El resto de
 la UI sigue navegable; no es una pantalla de error completa.
 
-Topbar con chip rojo “Mailpit sin conexión” y punto rojo. Debajo del page header, banner sólido
+Header del main con chip rojo “Mailpit sin conexión” y punto rojo. Debajo del page header, banner sólido
 teñido de rojo con icono de alerta, título “No se puede conectar con Mailpit”, texto “Comprueba que
 el contenedor esté arriba y que MAILPIT_API apunte a http://127.0.0.1:8025”, código de error
 “MAILPIT_UNREACHABLE” y request ID mono. Acciones “Reintentar” (primario) y “Ver configuración”
