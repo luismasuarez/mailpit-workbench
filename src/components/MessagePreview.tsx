@@ -229,12 +229,15 @@ export function MessagePreview({
               title="Actualizar vista previa"
               onClick={onRefresh}
             >
-              <RefreshCw />
+              <RefreshCw className={loading ? 'animate-spin' : undefined} />
             </Button>
           </div>
         </div>
 
-        <TabsContent value="preview" className="mt-0 flex min-h-0 flex-1 flex-col">
+        <TabsContent
+          value="preview"
+          className="mt-0 flex min-h-0 flex-1 flex-col data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
+        >
           {source === 'rendered' ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <p className="shrink-0 px-3 py-1.5 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
@@ -243,7 +246,7 @@ export function MessagePreview({
               <div className="wb-mail-shell min-h-0 flex-1" data-device={device}>
                 <iframe
                   key={`${messageId}-${previewKey}`}
-                  className="wb-mail-frame"
+                  className="wb-mail-frame animate-in fade-in-0 duration-[var(--wb-motion-overlay)]"
                   title={`Vista previa del correo ${subject}`}
                   src={previewUrl(messageId)}
                   sandbox="allow-popups"
@@ -263,11 +266,17 @@ export function MessagePreview({
           )}
         </TabsContent>
 
-        <TabsContent value="headers" className="mt-0 min-h-0 flex-1 overflow-hidden">
+        <TabsContent
+          value="headers"
+          className="mt-0 min-h-0 flex-1 overflow-hidden data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
+        >
           <HeadersPanel headers={headers} />
         </TabsContent>
 
-        <TabsContent value="attachments" className="mt-0 min-h-0 flex-1 overflow-hidden">
+        <TabsContent
+          value="attachments"
+          className="mt-0 min-h-0 flex-1 overflow-hidden data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
+        >
           {attachments.length === 0 ? (
             <div className="flex flex-1 items-center justify-center p-4">
               <Empty>

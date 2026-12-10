@@ -118,9 +118,11 @@
   --wb-focus-ring: 0 0 0 2px var(--wb-bg), 0 0 0 4px var(--wb-primary);
 
   /* Motion */
+  --wb-motion-fast: 120ms;
   --wb-motion-row: 100ms;
   --wb-motion-glass: 200ms;
   --wb-motion-overlay: 180ms;
+  --wb-motion-screen: 220ms;
   --wb-motion-page: 240ms;
   --wb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -184,9 +186,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --wb-motion-fast: 0ms;
     --wb-motion-row: 0ms;
     --wb-motion-glass: 0ms;
     --wb-motion-overlay: 0ms;
+    --wb-motion-screen: 0ms;
     --wb-motion-page: 0ms;
   }
 }
