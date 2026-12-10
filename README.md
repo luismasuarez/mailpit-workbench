@@ -29,6 +29,23 @@ autora, ejecuta y verifica:
 - Un backup permanente de todo el correo de pruebas.
 - Un runner de tests genérico.
 
+## Distribución
+
+La unidad de distribución es un único `compose.yml` con Mailpit y el workbench (ADR-0006):
+
+```bash
+docker compose up
+```
+
+- Un comando, una URL (`http://127.0.0.1:8080`) y SMTP en `127.0.0.1:1025`.
+- Solo loopback; sin cuentas, sin TLS y sin telemetría.
+- Mailpit no se publica: preview y adjuntos pasan por el workbench. La UI de Mailpit queda
+  detrás del perfil `inspector`.
+- También se puede adjuntar a un Mailpit externo, como el de `dotfiles`.
+
+Disponible a partir de S1. El spike de S0 ya mide el bundle en
+[`spikes/README.md`](spikes/README.md).
+
 ## Cómo leer este repositorio
 
 | Documento | Para qué |
@@ -55,7 +72,8 @@ autora, ejecuta y verifica:
 
 - **Fase actual:** S0 cerrado; S1 listo para empezar.
 - **Stack:** TypeScript end-to-end con Node 24, Fastify, `better-sqlite3` y SQLite WAL.
-- **Siguiente entrega:** S1 — foundation, shell vacío, health, migraciones y compose de test.
+- **Siguiente entrega:** S1 — foundation, bundle compose de dos servicios, shell vacío, health,
+  migraciones y banner de arranque.
 - **Spike:** [`spikes/README.md`](spikes/README.md) y
   [`spikes/results/2026-12-10/ts.json`](spikes/results/2026-12-10/ts.json).
 
