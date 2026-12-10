@@ -1,0 +1,8 @@
+{
+  // Long tables and prose lines are intentional in normative docs.
+  "ignores": ["**/node_modules/**"],
+  "config": {
+    "MD013": false,
+    "MD060": false
+  }
+}

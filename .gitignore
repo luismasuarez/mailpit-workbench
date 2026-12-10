@@ -1,0 +1,8 @@
+node_modules/
+.venv/
+target/
+*.db
+*.db-wal
+*.db-shm
+spikes/results/tmp/
+.DS_Store

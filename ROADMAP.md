@@ -1,0 +1,635 @@
+# Mailpit Workbench — Roadmap
+
+> **Status:** S0 done · **Last updated:** 2026-12-10 · **Mailpit target:** v1.34.1
+>
+> Este documento es normativo. Un slice no se implementa hasta que esté en `ready` y el
+> usuario lo apruebe. El stack se eligió en S0 (ADR-0001).
+
+## 0. Thesis and value proposition
+
+**Mailpit Workbench es el plano de control local que convierte un único Mailpit etiquetado en
+un banco de pruebas reproducible por proyecto: plantillas versionadas, fixtures, escenarios,
+assertions, caos y evidencia de cada corrida, sin forkear Mailpit ni cambiar el camino de envío
+de las aplicaciones.**
+
+Propuesta de valor:
+
+- **Organizar sin duplicar el servidor.** Un Mailpit compartido sigue siendo el destino SMTP de
+  todos los proyectos; el workbench los separa con tags y reglas de ingesta.
+- **Reproducir en vez de mirar a mano.** Un fixture se envía, se espera, se verifica y se reporta
+  con el mismo resultado en cada corrida.
+- **Verificar con evidencia.** HTML check, link check, spam check y assertions quedan persistidos
+  con el mensaje y la versión de plantilla que los produjo.
+- **Romper a propósito.** Los perfiles de caos se aplican dentro de una corrida con lease,
+  snapshot y restauración.
+- **Liberar con guardrails.** El release se habilita solo si el relay está configurado, el
+  destinatario está permitido y las verificaciones previas pasan.
+- **No forkear.** Si una capacidad falta, se implementa en el workbench o se propone upstream.
+
+## 1. Scope and non-goals
+
+### Dentro
+
+- Un Mailpit existente, local y compartido, con proyectos separados por tags.
+- Bandeja por proyecto, búsqueda, detalle, preview y checks.
+- Template Lab con versiones, variables, preview, envío de prueba y diff.
+- Fixtures `.eml` y fixtures basados en plantilla.
+- Escenarios con pasos, esperas, correlación y reporte.
+- Assertions declarativas y evidencia persistida.
+- Chaos SMTP con snapshot/restore y auditoría.
+- Release controlado y comparación de corridas.
+- Un solo operador, loopback por defecto.
+
+### Fuera
+
+- Fork, parche o reemplazo de Mailpit.
+- Multi-buzón real o multi-tenant.
+- Campañas, marketing, contactos y automatizaciones.
+- Cliente de correo genérico o gestión de bandejas personales.
+- Screenshots de email: Mailpit v1.34.1 no expone API para eso.
+- Backup permanente de todo el correo.
+- Multi-usuario y RBAC en v1.
+- Deliverability, inbox placement o reputación de dominio.
+
+## 2. Product principles
+
+1. **Mailpit es el motor; el workbench es el plano de control.** Mailpit captura, renderiza y
+   ejecuta checks; el workbench organiza, orquesta y persiste evidencia.
+2. **API-only.** Nada de leer o escribir SQLite de Mailpit en el camino crítico. La base interna
+   de Mailpit no es un contrato.
+3. **Sin fork.** Se usan HTTP API, SMTP, webhook opcional y, si se configura, CLI local.
+4. **Archivos para definiciones, base para corridas.** Plantillas, fixtures, escenarios y
+   proyectos viven en un workspace versionable; la base guarda índice, runs, assertions y
+   auditoría.
+5. **Módulos con barrera.** Un módulo no importa internals de otro; solo su API pública. La
+   orquestación vive en `runs` o en la raíz de composición.
+6. **Contratos primero.** Cliente de Mailpit generado desde su OpenAPI pinneado; contratos
+   propios en un paquete único; validación en bordes.
+7. **Jobs durables e idempotencia.** Las corridas sobreviven a reinicios; un reintento no debe
+   duplicar envíos.
+8. **Local-first y un solo operador.** Loopback, auth local, sin telemetría. Multi-usuario no se
+   simula con tags.
+9. **Evidencia, no afirmaciones.** El estado máximo de un release es `accepted`, nunca
+   `delivered` si no se verificó.
+10. **Tecnología aburrida y YAGNI.** Primero un monolito modular; separar worker solo cuando
+    haya una razón medida.
+
+## 3. Capability map: Mailpit vs workbench
+
+La tabla completa, con endpoints y límites, vive en
+[`docs/mailpit-contract.md`](docs/mailpit-contract.md). Resumen:
+
+| Capacidad | Mailpit v1.34.1 | Workbench |
+|---|---|---|
+| Captura SMTP | Puerto 1025; auth opcional; un buzón | Adjuntarse; no gestionar el servidor |
+| Listar y buscar | `GET /api/v1/messages`, `/api/v1/search` | Bandeja por proyecto, filtros guardados |
+| Detalle y render | `/api/v1/message/{id}`, `/view/{id}.html?embed=1` | Inspector, preview sandbox, headers, adjuntos |
+| Enviar | `POST /api/v1/send` con HTML/texto/headers/tags/adjuntos | Template Lab y fixtures de plantilla |
+| Tags | `GET/PUT /api/v1/tags`, `X-Tags`, plus addressing | `wb.project.*`, `wb.run.*`, reconciliación |
+| Checks | HTML, link, SpamAssassin, Rspamd | Snapshots y assertions |
+| Chaos | `GET/PUT /api/v1/chaos`, `MP_ENABLE_CHAOS` | Perfiles con lease, snapshot y restore |
+| Release | `POST /api/v1/message/{id}/release`, relay config | Release con allowlist y auditoría |
+| Webhook | `MP_WEBHOOK_URL`, sin reintentos | Ingesta opcional; polling por defecto |
+| Proyectos | No existe | Entidad propia mapeada a tags |
+| Plantillas | No existe | Template Lab versionado |
+| Fixtures/escenarios | No existe | Workspace file-first + runner |
+| Assertions | No existe | DSL + evidencia |
+| Multi-buzón | No; un buzón por instancia | No se finge; tags no son seguridad |
+
+Capacidad observada de la instancia local el 2026-12-09:
+
+```json
+{
+  "MessageRelay": { "Enabled": false },
+  "SpamAssassin": false,
+  "Rspamd": false,
+  "ChaosEnabled": false,
+  "DuplicatesIgnored": false
+}
+```
+
+El workbench debe mostrar esos estados como **no disponibles**, con la acción concreta para
+habilitarlos, sin fallar el arranque.
+
+## 4. Architecture at a glance
+
+```text
+┌──────────────┐        ┌──────────────────────────────────────────┐
+│  Navegador   │───────▶│  Workbench Web/API (BFF + orquestador)   │
+└──────────────┘        │  auth · proyectos · bandeja · plantillas │
+                        │  fixtures · escenarios · runs · checks   │
+                        │  chaos · release · auditoría             │
+                        └───────┬───────────────────────┬──────────┘
+                                │                       │
+                     ┌──────────▼─────────┐   ┌─────────▼──────────┐
+                     │ Workbench DB        │   │ Job runner durable  │
+                     │ índice + runs       │   │ runs, sync, checks  │
+                     └──────────┬─────────┘   └─────────┬──────────┘
+                                │                       │
+                     ┌──────────▼───────────────────────▼──────────┐
+                     │ Mailpit adapter                              │
+                     │ HTTP API · SMTP · CLI opcional · capabilities│
+                     └──────────────────┬───────────────────────────┘
+                                        │
+                     ┌──────────────────▼───────────────────────────┐
+                     │ Mailpit v1.34.1                              │
+                     │ SMTP 1025 · API/UI 8025 · SQLite /data       │
+                     └──────────────────────────────────────────────┘
+```
+
+Detalle de módulos, contratos y flujos en [`docs/architecture.md`](docs/architecture.md).
+
+## 5. Domain model and invariants
+
+Entidades principales: `MailpitInstance`, `Project`, `ProjectIngestRule`, `MailpitMessage`,
+`Template`, `TemplateVersion`, `Fixture`, `Scenario`, `Run`, `RunStep`, `RunEvent`, `Assertion`,
+`MessageCheck`, `ChaosProfile`, `ChaosSnapshot`, `Release`, `WebhookEvent`, `Job`, `AuditLog`,
+`User/Session`, `Settings`.
+
+Invariantes mínimos:
+
+- Un proyecto tiene `slug` inmutable y tag `wb.project.<slug>`.
+- Una corrida tiene tag `wb.run.<ulid>` y un lease exclusivo.
+- Un mensaje se indexa una sola vez por `mailpit_id`; si se poda, se marca `pruned_at`.
+- Un fixture pertenece a un proyecto; un escenario referencia fixtures y plantillas del mismo
+  proyecto.
+- Una versión de plantilla es inmutable; editar crea una versión nueva.
+- Una assertion puede ser `pass`, `fail`, `skip` o `error`; `skip` no cuenta como `pass`.
+- Un release puede ser `requested`, `accepted` o `failed`; nunca `delivered`.
+- El workspace es la fuente de verdad de las definiciones; la base es la fuente de verdad de
+  runs, assertions y auditoría.
+
+Detalle completo en [`docs/domain-model.md`](docs/domain-model.md).
+
+## 6. Contracts
+
+### 6.1 Mailpit API and version policy
+
+- Target: **Mailpit v1.34.1**, OpenAPI 3.1.0, `info.version = v1`.
+- El OpenAPI se vendoriza en `packages/mailpit-client/openapi/mailpit-v1.34.1.json` con hash.
+- El cliente se genera; no se edita a mano.
+- En arranque se compara el hash del OpenAPI vivo con el vendorizado y se emite un warning si
+  cambió.
+- Una versión `v1.x` desconocida funciona en modo lectura; las acciones destructivas
+  (purge, release, chaos) se bloquean hasta validar el contrato.
+- Un major distinto bloquea el arranque o entra en modo seguro, nunca asume compatibilidad.
+
+### 6.2 Tag convention
+
+| Tag | Formato | Ejemplo |
+|---|---|---|
+| Proyecto | `wb.project.<slug>` | `wb.project.franka` |
+| Corrida | `wb.run.<ulid>` | `wb.run.01J8Z9...` |
+| Entorno | `wb.env.<slug>` | `wb.env.dev` |
+
+Reglas:
+
+- `slug`: `[a-z0-9][a-z0-9-]{0,39}`; inmutable.
+- El prefijo `wb.` evita colisiones con tags del usuario.
+- Un mensaje desconocido va a `Unassigned`; no se auto-crean proyectos.
+- Renombrar/borrar un tag desde la UI de Mailpit se detecta en la reconciliación.
+- La ingesta prefiere `X-Tags`; luego plus addressing; luego reglas del workbench.
+
+### 6.3 Workspace file schemas
+
+```text
+workspace/
+  projects/
+    <slug>/
+      project.yaml
+      templates/<slug>/{template.yaml,body.html,body.txt,data.sample.json}
+      fixtures/<slug>/{fixture.yaml,message.eml}
+      scenarios/<slug>/scenario.yaml
+      assets/
+  .workbench/
+    workbench.db
+    artifacts/<run_id>/
+```
+
+`project.yaml`, `template.yaml`, `fixture.yaml` y `scenario.yaml` son la fuente de verdad de las
+definiciones. Son diffables, revisables en PR y versionables en el repo de la app o en un repo
+de pruebas.
+
+### 6.4 Workbench HTTP API and error envelope
+
+- API propia versionada en `/api/v1`.
+- Envelope de error estable:
+  `{ "error": { "code", "message", "requestId", "details?" } }`.
+- Códigos concretos: `MAILPIT_UNREACHABLE`, `MAILPIT_VERSION_UNSUPPORTED`,
+  `MAILPIT_CHAOS_DISABLED`, `MAILPIT_RELAY_DISABLED`, `MAILPIT_SPAM_DISABLED`,
+  `RUN_LEASE_BUSY`, `FIXTURE_INVALID`, `TEMPLATE_RENDER_FAILED`, `MESSAGE_NOT_FOUND`,
+  `MESSAGE_PRUNED`, `ASSERTION_FAILED`, `LIMIT_EXCEEDED`,
+  `DESTRUCTIVE_CONFIRMATION_REQUIRED`.
+- IDs con prefijos `prj_`, `tpl_`, `fx_`, `scn_`, `run_`, `ast_`, `rel_` + ULID/UUIDv7.
+- Los IDs de Mailpit se guardan como strings opacos; nunca se asume que sean ordenables.
+
+## 7. Slices
+
+### S0 — Stack selection (ADR)
+
+- **Status:** done
+- **Goal:** elegir lenguaje, runtime, framework web, persistencia, jobs, motor de plantillas,
+  testing y empaquetado con evidencia, no por preferencia.
+- **Why now:** todo slice posterior depende del runtime, la persistencia y el tooling.
+- **Depends on:** —
+- **Deliverables:**
+  - `docs/decisions/ADR-0001-stack.md` aceptado.
+  - `docs/decisions/ADR-0002-persistence.md` aceptado.
+  - `spikes/README.md` con comandos y resultados reproducibles.
+  - Walking skeleton descartable.
+- **Out of scope:** código de producto, UI definitiva, endpoints de negocio.
+- **Acceptance criteria:**
+  - [x] Al menos 3 candidatos comparados con criterios ponderados.
+  - [x] El spike prueba: listar mensajes, enviar SMTP crudo, recibir polling (webhook
+        diferido a S3), aplicar chaos, renderizar una plantilla, persistir en la base y
+        servir una página.
+  - [x] La decisión, consecuencias y opciones rechazadas quedan en el ADR.
+  - [x] El comando de arranque local y el de tests quedan documentados.
+- **Verification:** `bash spikes/run.sh` reproducible; `pnpm typecheck` y `pnpm test` verdes;
+  `npx markdownlint-cli2 "**/*.md"`; ADR revisado. CI skeleton se cablea en S1 porque S0
+  todavía no tiene remoto.
+- **Risks:** parálisis por análisis. Timebox: un día; mitigado con la regla de gates.
+- **Open decisions:** — (D-001 y D-002 resueltas).
+- **Demo:** recorrido de cinco minutos del spike.
+
+### S1 — Foundation
+
+- **Status:** ready
+- **Goal:** repo, docs normativas, CI, límites, app vacía que arranca y shell base.
+- **Why now:** fija las reglas antes de que existan features que las rompan.
+- **Depends on:** S0.
+- **Deliverables:**
+  - `DESIGN.md` con tokens y shell.
+  - `AGENTS.md` con reglas del proyecto.
+  - `docs/architecture.md`, `docs/domain-model.md`, `docs/mailpit-contract.md`.
+  - Lint de límites de módulos.
+  - `compose.dev.yml` con un Mailpit de test.
+  - Health, migraciones, envelope de errores, logging.
+  - App vacía con el shell de navegación.
+- **Out of scope:** proyectos, inbox, plantillas y cualquier endpoint de negocio.
+- **Acceptance criteria:**
+  - [ ] `dev` levanta app + Mailpit de test.
+  - [ ] `/healthz` responde 200 y `/readyz` reporta Mailpit.
+  - [ ] Una violación de límites falla CI.
+  - [ ] No hay endpoints de negocio.
+  - [ ] El shell respeta `DESIGN.md` y `prefers-reduced-motion`.
+- **Verification:** `pnpm dev` (o el comando del stack elegido), `pnpm typecheck`, `pnpm test`,
+  `docker compose -f compose.dev.yml config --quiet`.
+- **Risks:** documentos que no se aplican; se mitiga con lint y revisión de PR.
+- **Open decisions:** D-003, D-004, D-005, D-006, D-008, D-009.
+- **Demo:** shell vacío con health y Mailpit conectado.
+
+### S2 — Mailpit adapter and capability probe
+
+- **Status:** planned
+- **Goal:** una sola puerta al API/SMTP de Mailpit, con errores y capacidades normalizadas.
+- **Why now:** todo depende de una integración estable y comprobable.
+- **Depends on:** S1.
+- **Deliverables:**
+  - `MailpitClient` con info, webui, list, search, message, headers, raw, view, attachments,
+    read, delete, tags, checks, release y chaos.
+  - `MailpitSmtpClient.sendRaw` para MIME crudo.
+  - Mapeo de errores, timeouts y reintentos solo en GET idempotentes.
+  - `CapabilityReport` con versión, relay, spam y chaos.
+  - OpenAPI vendorizado y hash.
+- **Out of scope:** proyectos, plantillas, UI de bandeja.
+- **Acceptance criteria:**
+  - [ ] Tests de contrato contra Mailpit v1.34.1 real.
+  - [ ] El probe reporta relay/spam/chaos correctamente.
+  - [ ] No se accede a SQLite.
+  - [ ] No se loguean cuerpos de correo ni credenciales.
+  - [ ] Una versión major desconocida bloquea acciones destructivas.
+- **Verification:** `pnpm test:contract`; `curl /readyz`; matriz de capacidades contra
+  `/api/v1/webui`.
+- **Risks:** cambios dentro de `v1`; se mitiga con OpenAPI + hash + contract tests.
+- **Open decisions:** D-011.
+- **Demo:** probe que muestra `v1.34.1`, relay off, spam off, chaos off.
+
+### S3 — Projects, tags and inbox index
+
+- **Status:** planned
+- **Goal:** multi-proyecto real sobre un solo Mailpit, sin aislamiento falso.
+- **Why now:** es el esqueleto organizativo; sin proyecto, una plantilla no tiene dueño.
+- **Depends on:** S2.
+- **Deliverables:**
+  - CRUD de proyecto y `project.yaml`.
+  - Contrato `wb.project.*` y reglas de ingesta.
+  - Polling, reconciliación y webhook opcional.
+  - Índice de mensajes, búsqueda, bandeja, read/unread y deep links.
+  - `Unassigned`, archivado y purga separada.
+  - Detalle de mensaje, headers, adjuntos y preview en iframe sandbox.
+- **Out of scope:** plantillas, fixtures, escenarios y assertions.
+- **Acceptance criteria:**
+  - [ ] Un mensaje con `X-Tags` aparece en <2 s con webhook o <15 s con polling.
+  - [ ] No hay duplicados; el índice es idempotente por `mailpit_id`.
+  - [ ] Un tag ausente va a `Unassigned`.
+  - [ ] Un mensaje podado se marca `pruned_at` y no rompe la vista.
+  - [ ] Borrar un proyecto no borra mensajes.
+  - [ ] Purgar exige confirmación tipada.
+  - [ ] Renombrar un tag se detecta y se ofrece reparar.
+- **Verification:** test de integración con SMTP real + API; comprobar `total` y tags; prueba de
+  reconciliación tras reiniciar el workbench.
+- **Risks:** webhook no configurado, colisión de tags, poda global.
+- **Open decisions:** D-003, D-004, D-006.
+- **Demo:** crear proyecto, enviar con `X-Tags`, ver el mensaje y abrir el preview.
+
+### S4 — Template Lab v1
+
+- **Status:** planned
+- **Goal:** escribir, versionar, previsualizar y probar plantillas.
+- **Why now:** ya existen proyecto, envío, preview y checks; es la primera feature de autoría.
+- **Depends on:** S3.
+- **Deliverables:**
+  - Plantilla y versiones inmutables.
+  - Variables tipadas y datos de ejemplo.
+  - Render determinista.
+  - Preview por Mailpit y envío de prueba.
+  - HTML check, link check y spam check cuando estén disponibles.
+  - Diff entre versiones y assets del workspace.
+- **Out of scope:** campañas, listas de contactos, editor visual avanzado.
+- **Acceptance criteria:**
+  - [ ] Render determinista: mismo input, mismo hash.
+  - [ ] Editar no cambia una versión publicada.
+  - [ ] El preview es el render real de Mailpit.
+  - [ ] `<script>` no se ejecuta; imágenes remotas bloqueadas por defecto.
+  - [ ] Variable faltante falla con mensaje claro.
+  - [ ] Un mensaje de 5 MiB se maneja sin romper la UI.
+- **Verification:** golden snapshots de HTML/texto; test de iframe sandbox; comparación de checks
+  contra la API de Mailpit.
+- **Risks:** motor de plantillas y CSS inline; se decide con ADR-0005 en S4.
+- **Open decisions:** D-007.
+- **Demo:** crear plantilla, enviar preview, ver checks y diff.
+
+### S5 — Fixtures and scenario runner
+
+- **Status:** planned
+- **Goal:** envíos reproducibles y corridas con estado durable.
+- **Why now:** reutiliza el render/envío del Template Lab e introduce la máquina de estados.
+- **Depends on:** S4.
+- **Deliverables:**
+  - Fixtures `.eml` y fixtures basados en plantilla.
+  - `fixture.yaml`, `scenario.yaml` y validación de workspace.
+  - Runner con lease, tag de corrida, espera y correlación.
+  - Reporte con estados y evidencia.
+  - Cancelar, reintentar y reanudar tras crash.
+- **Out of scope:** assertions complejas, chaos y release.
+- **Acceptance criteria:**
+  - [ ] 3 fixtures producen exactamente 3 mensajes.
+  - [ ] El mapeo fixture→mensaje es correcto.
+  - [ ] Reintentar no duplica si el `Message-ID` determinista ya existe.
+  - [ ] Un crash a mitad de corrida se reanuda sin reenviar todo.
+  - [ ] Path traversal y symlinks externos se rechazan.
+  - [ ] Timeout produce `MESSAGE_NOT_FOUND`, no un falso pass.
+- **Verification:** test de integración con SMTP real; matar el worker y reanudar; comprobar
+  `run_steps` y `run_events`.
+- **Risks:** race SMTP→índice; se mitiga con polling, tag de corrida y `Message-ID` determinista.
+- **Open decisions:** D-012.
+- **Demo:** ejecutar un escenario de tres pasos y ver el reporte.
+
+### S6 — Assertions and checks
+
+- **Status:** planned
+- **Goal:** convertir corridas en pass/fail con evidencia.
+- **Why now:** sin runs no hay nada que afirmar; sin assertions no hay valor de prueba.
+- **Depends on:** S5.
+- **Deliverables:**
+  - DSL de assertions y evaluadores.
+  - Severidad y `stopOnFailure`.
+  - Snapshots de HTML/link/spam por mensaje y corrida.
+  - Matriz de resultados y reporte JSON/HTML.
+  - Export de evidencia.
+- **Out of scope:** chaos, release y comparación entre corridas.
+- **Acceptance criteria:**
+  - [ ] `pass`, `fail`, `skip` y `error` son distintos.
+  - [ ] No hay `pass` si el mensaje no existe.
+  - [ ] `skip` no cuenta como `pass`.
+  - [ ] Un `error` de infraestructura no se disfraza de `fail`.
+  - [ ] 413/429/timeout se manejan con estado y razón.
+  - [ ] El reporte permite reproducir el fallo.
+- **Verification:** golden fixtures; tests de cada operador; export y re-import del reporte.
+- **Risks:** assertions frágiles; se mitiga con operadores claros y evidencia.
+- **Open decisions:** D-013.
+- **Demo:** corrida con una assertion que pasa y otra que falla, con evidencia.
+
+### S7 — Chaos
+
+- **Status:** planned
+- **Goal:** probar resiliencia SMTP con restauración garantizada.
+- **Why now:** solo tiene sentido cuando hay assertions que detecten el comportamiento.
+- **Depends on:** S6.
+- **Deliverables:**
+  - Perfiles de chaos por trigger, código y probabilidad.
+  - Gate de `ChaosEnabled`.
+  - Lease exclusivo, banner y snapshot/restore.
+  - Paso de escenario y assertion de error SMTP.
+  - Auditoría before/after y recuperación tras crash.
+- **Out of scope:** chaos de red, latencia o almacenamiento; Mailpit solo cubre SMTP.
+- **Acceptance criteria:**
+  - [ ] Deshabilitado: la acción se bloquea sin efectos.
+  - [ ] `451` al 100 % se observa en la app bajo prueba.
+  - [ ] El estado before/after es igual.
+  - [ ] Una corrida concurrente se bloquea con `RUN_LEASE_BUSY`.
+  - [ ] Tras un crash, el arranque restaura el snapshot.
+- **Verification:** test de integración contra Mailpit con `MP_ENABLE_CHAOS=1`; comparar
+  `GET /api/v1/chaos` antes y después.
+- **Risks:** efecto global sobre otras apps; se mitiga con single-operator, lease y banner.
+- **Open decisions:** D-014.
+- **Demo:** activar 451, ejecutar escenario, ver el fallo y la restauración.
+
+### S8 — Release and comparison
+
+- **Status:** planned
+- **Goal:** liberar con guardrails y comparar evidencia.
+- **Why now:** es la acción con efecto externo; va al final y con auditoría.
+- **Depends on:** S7.
+- **Deliverables:**
+  - Gate de `MessageRelay.Enabled`.
+  - Allowlist de destinatarios y confirmación.
+  - Release y auditoría `requested → accepted|failed`.
+  - Comparación de runs, checks y versiones de plantilla.
+  - Readiness con assertions y checks.
+- **Out of scope:** entrega garantizada, tracking de apertura o deliverability.
+- **Acceptance criteria:**
+  - [ ] Relay deshabilitado: no se llama a release.
+  - [ ] Destinatario bloqueado: se rechaza.
+  - [ ] Release aceptado: queda auditoría y estado `accepted`.
+  - [ ] Nunca se muestra `delivered`.
+  - [ ] La comparación solo muestra diferencias reales.
+- **Verification:** relay mock o Mailpit de pruebas; test de allowlist; auditoría y comparación.
+- **Risks:** correo real; se mitiga con deshabilitado por defecto, confirmación y allowlist.
+- **Open decisions:** D-010, D-015.
+- **Demo:** release a un buzón permitido y comparación con la corrida baseline.
+
+### S9 — Hardening, scale and CI
+
+- **Status:** planned
+- **Goal:** mantenibilidad y operación después de validar el producto.
+- **Why now:** optimizar antes de validar es prematuro; aquí ya hay flujos reales.
+- **Depends on:** S8.
+- **Deliverables:**
+  - Retención y archivo de runs/artefactos.
+  - Backup/restore probado.
+  - Métricas y health.
+  - CLI `mpw run` y modo CI.
+  - Matriz de compatibilidad Mailpit v1.x.
+  - Load test y revisión de seguridad.
+  - Runbooks de upgrade, backup y chaos.
+- **Out of scope:** nuevas features de producto.
+- **Acceptance criteria:**
+  - [ ] 100 mensajes por corrida y 10k mensajes indexados sin degradación inaceptable.
+  - [ ] Backup/restore probado en máquina limpia.
+  - [ ] Upgrade minor pasa contract tests.
+  - [ ] Sin hallazgos P0/P1 abiertos.
+  - [ ] Runbooks ejecutables por otra persona.
+- **Verification:** `pnpm test:load`, restore drill, `pnpm test:contract` contra la versión nueva.
+- **Risks:** scope creep; se mitiga con backlog explícito.
+- **Open decisions:** D-016.
+- **Demo:** restore drill y corrida en CI.
+
+## 8. Slice template and status legend
+
+Cada slice se escribe así:
+
+```markdown
+### SX — Name
+
+- **Status:** planned | ready | in_progress | blocked | done | cut
+- **Goal:** ...
+- **Why now:** ...
+- **Depends on:** ...
+- **Deliverables:**
+  - ...
+- **Out of scope:**
+  - ...
+- **Acceptance criteria:**
+  - [ ] ...
+- **Verification:**
+  - `command ...`
+- **Risks:**
+  - ...
+- **Open decisions:** D-...
+- **Demo:** ...
+```
+
+Reglas:
+
+- Solo un slice `in_progress` a la vez.
+- Un slice pasa a `done` solo si cumple el definition of done de §10.
+- `cut` requiere una nota de por qué y qué lo reemplaza.
+
+## 9. Decisions
+
+### 9.1 Accepted
+
+| ADR | Decisión | Fecha |
+|---|---|---|
+| [ADR-0001](docs/decisions/ADR-0001-stack.md) | TypeScript end-to-end: Node 24 + Fastify + better-sqlite3 + smtp-connection | 2026-12-10 |
+| [ADR-0002](docs/decisions/ADR-0002-persistence.md) | SQLite embebido con WAL, single writer y backup por `VACUUM INTO` | 2026-12-10 |
+
+### 9.2 Open decisions
+
+| ID | Decisión | Estado | Gate | Recomendación |
+|---|---|---|---|---|
+| D-001 | Stack/runtime/framework | `accepted` | S0 | TypeScript end-to-end (ADR-0001) |
+| D-002 | SQLite vs PostgreSQL | `accepted` | S0 | SQLite embebido (ADR-0002) |
+| D-003 | Adjuntarse vs gestionar Mailpit | `open` | S1 | Adjuntarse |
+| D-004 | Polling vs webhook por defecto | `open` | S1 | Polling |
+| D-005 | Workspace file-first vs DB-only | `open` | S1 | File-first |
+| D-006 | Namespace/versionado de tags | `open` | S1 | `wb.*` |
+| D-007 | Motor de plantillas y CSS inline | `open` | S4 | Evaluar en S4 |
+| D-008 | Single vs multi-user | `open` | S1 | Single-operator |
+| D-009 | Retención de cuerpos/artefactos | `open` | S1 | Metadatos + checks; artefactos opcionales |
+| D-010 | Release real vs segundo Mailpit | `open` | S8 | Deshabilitado por defecto; allowlist |
+| D-011 | Política de versión Mailpit | `open` | S2 | Pin v1.34.1; bloquear major desconocido |
+| D-012 | Estrategia de idempotencia de envíos | `open` | S5 | `Message-ID` determinista + dedupe |
+| D-013 | Formato del DSL de assertions | `open` | S6 | Declarativo y tipado |
+| D-014 | Alcance de chaos | `open` | S7 | Solo SMTP de Mailpit |
+| D-015 | Comparación entre corridas | `open` | S8 | Snapshot de checks + versión |
+| D-016 | Empaquetado y distribución | `open` | S9 | Local-first; decidir con uso real |
+
+### 9.3 Superseded
+
+Ninguna.
+
+## 10. Quality gates and definition of done
+
+Un slice pasa a `done` solo si:
+
+- [ ] Todos los criterios de aceptación están marcados.
+- [ ] Tests unitarios, de contrato, integración y e2e aplicables pasan.
+- [ ] Documentación actualizada (`README`, `ROADMAP`, `DESIGN`, ADR y docs del módulo).
+- [ ] Migración y backup probados si hay cambio de esquema.
+- [ ] Demo reproducible de cinco minutos.
+- [ ] Sin hallazgos P0/P1 abiertos.
+- [ ] `ROADMAP.md` actualizado y siguiente slice desbloqueado.
+
+Una feature es “shippable” solo si funciona con:
+
+- Webhook apagado.
+- Mailpit con auth on/off.
+- Chaos y relay deshabilitados.
+- Ancho de 320 px.
+- Teclado y `prefers-reduced-motion`.
+
+## 11. Security and privacy checklist
+
+- [ ] HTML de correo en iframe sandbox, sin `allow-scripts` ni `allow-same-origin`.
+- [ ] CSP con `frame-src` limitado a Mailpit.
+- [ ] Sin fetch server-side de URLs arbitrarias; el link check lo hace Mailpit.
+- [ ] Adjuntos solo como descarga, con límite de tamaño.
+- [ ] Fixtures resueltos dentro del workspace; rechazar `..` y symlinks externos.
+- [ ] Variables de plantilla escapadas por defecto; raw solo explícito.
+- [ ] Acciones destructivas con confirmación tipada y auditoría.
+- [ ] Release sin auto-retry, con allowlist y confirmación.
+- [ ] Secretos de Mailpit cifrados server-side; nunca en el navegador.
+- [ ] Logs sin cuerpos de correo, tokens ni contraseñas.
+- [ ] Loopback por defecto; LAN solo con TLS y auth.
+
+## 12. Operations: migrations, backup, retention
+
+- Migraciones forward-only, con backup previo y restore probado.
+- Backup del workspace y de la base del workbench; los artefactos son opcionales.
+- Retención borrador: runs y assertions 90 días; `webhook_events` 7 días; `audit_log` 180 días;
+  workspace indefinido. Todo configurable.
+- La poda de Mailpit es global; la evidencia de una corrida no depende de que el mensaje siga
+  existiendo.
+- Runbooks: upgrade de Mailpit, backup/restore, incidente de chaos, release.
+
+## 13. Testing strategy
+
+- **Unit:** máquinas de estado, parser de tags, evaluadores, render determinista.
+- **Contract:** cliente generado contra Mailpit v1.34.1 real; validar respuestas y códigos.
+- **Integration:** SMTP crudo, tags, búsqueda, checks, webhook, chaos y release.
+- **E2E:** proyecto → mensaje → plantilla → escenario → assertion → reporte.
+- **Golden:** `.eml` estables, hashes y snapshots de checks.
+- **Compatibilidad:** v1.34.1 pineada; siguiente minor validada; major bloquea acciones
+  destructivas.
+
+## 14. Backlog (not now)
+
+- Modo “managed Mailpit” para levantar instancias desde el workbench.
+- Screenshots de email con navegador headless propio.
+- Multi-usuario con una instancia Mailpit por frontera de confianza.
+- Exportación masiva vía snapshot SQLite read-only.
+- Integración con CI como servicio hospedado.
+- Comparación visual pixel-perfect.
+- Plugins de terceros.
+
+## 15. Sources and compatibility matrix
+
+| Superficie | Versión | Uso |
+|---|---|---|
+| Mailpit | `v1.34.1` (2026-11-30) | Target y contrato |
+| Mailpit OpenAPI | 3.1.0, `info.version = v1` | Cliente y contract tests |
+| Mailpit UI | Vue 3 + Bootstrap 5 + esbuild | Solo referencia; no se reutiliza |
+| pcloud console | `dea44a0`, versión `1.4.0` | Geometría del shell |
+| portal_cloud | `9b0e581`, versión `0.1.0` | Tokens semánticos y reglas de datos |
+| dotfiles Mailpit | compose local | Instancia de desarrollo |
+
+## 16. Changelog
+
+- **2026-12-09:** creación del roadmap inicial, docs de arquitectura, dominio, contrato de
+  Mailpit, diseño y ADRs propuestos. Sin stack elegido.
+- **2026-12-10:** S0 cerrado. TypeScript end-to-end aceptado (ADR-0001) y SQLite con
+  `better-sqlite3` (ADR-0002). Spike reproducible en `spikes/` con 11 probes en verde y
+  webhook diferido a S3. S1 desbloqueado.

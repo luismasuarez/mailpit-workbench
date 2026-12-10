@@ -1,0 +1,6 @@
+{
+  "html_contains": ["&lt;script&gt;", "Hola Ada", "2026-12-10T00:00:00Z"],
+  "html_not_contains": ["<script>"],
+  "text_contains": ["&lt;script&gt;alert(1)&lt;/script&gt;", "Hola Ada"],
+  "deterministic": true
+}
