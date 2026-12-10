@@ -330,7 +330,8 @@
   display: flex;
   flex-direction: column;
   padding: var(--wb-space-lg) var(--wb-space-lg) 0;
-  overflow-y: auto;
+  /* The page owns fixed chrome; only the list and preview panels scroll. */
+  overflow: hidden;
 }
 
 .wb-main__footer {
@@ -363,6 +364,7 @@
   min-height: 0;
   flex: 1;
   gap: var(--wb-space-md);
+  overflow: hidden;
 }
 
 .wb-page__head {

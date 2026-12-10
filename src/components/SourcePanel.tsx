@@ -47,7 +47,9 @@ export function SourcePanel({
         <div className="flex items-center gap-1">
           {downloadHref ? (
             <Button asChild variant="ghost" size="xs">
-              <a href={downloadHref}>{downloadLabel}</a>
+              <a href={downloadHref} download>
+                {downloadLabel}
+              </a>
             </Button>
           ) : null}
           <Button variant="ghost" size="xs" onClick={() => void copy()}>

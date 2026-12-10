@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { addressName, formatFullDate, formatSize } from '@/lib/format'
 import { mailpitMessageUrl, rawUrl, type MailpitMessageDetail, type MailpitMessageSummary } from '@/lib/mailpit'
 import { projectTag, tagColor, tagLabel } from '@/lib/tags'
@@ -102,15 +103,36 @@ export function MessageHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={read ? 'Marcar como no leído' : 'Marcar como leído'}
-          title={read ? 'Marcar como no leído' : 'Marcar como leído'}
-          onClick={onToggleRead}
-        >
-          {read ? <Mail /> : <MailOpen />}
-        </Button>
+        {read ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-disabled={true}
+                aria-label="Marcar como no leído no disponible: Mailpit v1.34.1 no guarda el estado no leído"
+                title="No disponible: Mailpit v1.34.1 no guarda el estado no leído"
+                className="cursor-not-allowed opacity-50"
+                onClick={(event) => event.preventDefault()}
+              >
+                <Mail />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              Mailpit v1.34.1 no guarda el estado no leído.
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Marcar como leído"
+            title="Marcar como leído"
+            onClick={onToggleRead}
+          >
+            <MailOpen />
+          </Button>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

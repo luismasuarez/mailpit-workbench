@@ -598,6 +598,10 @@
 
 /* ---------- Preview panel ---------- */
 
+.wb-inbox-panel {
+  overflow: hidden;
+}
+
 .wb-preview {
   min-width: 0;
 }
@@ -766,7 +770,8 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  min-height: 100%;
+  min-height: 0;
+  overflow: hidden;
   --wb-mail-width: 600px;
 }
 
@@ -783,7 +788,7 @@
   width: 100%;
   max-width: var(--wb-mail-width);
   flex: 1;
-  min-height: 520px;
+  min-height: 0;
   border: 1px solid var(--wb-border);
   border-radius: var(--wb-radius-sm);
   background: var(--wb-mail-canvas);
@@ -1265,7 +1270,6 @@
     padding: var(--wb-space-sm);
   }
 
-  .wb-mail-frame,
   .wb-source {
     min-height: 60svh;
   }

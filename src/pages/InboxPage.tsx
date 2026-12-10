@@ -3,7 +3,12 @@ import { CheckCheck, ChevronDown, ExternalLink, RefreshCw, Trash2 } from 'lucide
 import { toast } from 'sonner'
 import { InboxList } from '@/components/InboxList'
 import { MessageInspector } from '@/components/MessageInspector'
-import { MessagePreview } from '@/components/MessagePreview'
+import {
+  MessagePreview,
+  type DetailTab,
+  type Device,
+  type SourceMode,
+} from '@/components/MessagePreview'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { InboxToolbar } from '@/features/inbox/InboxToolbar'
 import { useInbox } from '@/features/inbox/useInbox'
@@ -86,6 +91,11 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
   const [busy, setBusy] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [previewKey, setPreviewKey] = useState(0)
+  // Kept above the message preview so comparing headers/source across
+  // messages does not reset the active view.
+  const [detailTab, setDetailTab] = useState<DetailTab>('preview')
+  const [sourceMode, setSourceMode] = useState<SourceMode>('rendered')
+  const [device, setDevice] = useState<Device>('desktop')
 
   const searchRef = useRef<HTMLInputElement>(null)
   const openedRef = useRef<string | null>(null)
@@ -113,26 +123,22 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
 
     markRead(selectedId, true)
     toast('Marcado como leído', {
-      action: {
-        label: 'Deshacer',
-        onClick: () => {
-          openedRef.current = null
-          markRead(selectedId, false)
-        },
-      },
+      // One toast per message. Mailpit v1.34.1 does not persist Read:false
+      // with IDs, so there is no reliable undo for this transition.
+      id: `read-${selectedId}`,
+      description: 'Mailpit v1.34.1 no permite volver a no leído.',
     })
   }, [selectedId, messages, markRead])
 
   const handleToggleRead = useCallback(() => {
-    if (!selectedSummary) return
-    const nextRead = !selectedSummary.Read
+    // Mailpit v1.34.1 accepts Read:false with IDs but does not persist it, so
+    // the UI only offers the transition it can keep: unread -> read.
+    if (!selectedSummary || selectedSummary.Read) return
     openedRef.current = selectedSummary.ID
-    markRead(selectedSummary.ID, nextRead)
-    toast(nextRead ? 'Marcado como leído' : 'Marcado como no leído', {
-      action: {
-        label: 'Deshacer',
-        onClick: () => markRead(selectedSummary.ID, !nextRead),
-      },
+    markRead(selectedSummary.ID, true)
+    toast('Marcado como leído', {
+      id: `read-toggle-${selectedSummary.ID}`,
+      description: 'Mailpit v1.34.1 no permite volver a no leído.',
     })
   }, [selectedSummary, markRead])
 
@@ -374,6 +380,12 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
       error={detailError}
       previewKey={previewKey}
       read={selectedSummary?.Read ?? true}
+      tab={detailTab}
+      source={sourceMode}
+      device={device}
+      onTabChange={setDetailTab}
+      onSourceChange={setSourceMode}
+      onDeviceChange={setDevice}
       onToggleRead={handleToggleRead}
       onRequestDelete={handleDeleteSelected}
       onOpenInspector={() => setInspectorOpen(true)}
@@ -500,8 +512,8 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
           ) : (
             <div className="space-y-3">
               <p>
-                Se eliminarán de Mailpit. Esta acción no se puede deshacer: también se eliminarán
-                los adjuntos y el .eml.
+                Se eliminarán estos mensajes de Mailpit. Esta acción no se puede deshacer: también
+                se eliminarán los adjuntos y el .eml.
               </p>
               <p className="font-mono text-xs text-muted-foreground">{confirm.scope}</p>
               <p className="font-mono text-xs">
