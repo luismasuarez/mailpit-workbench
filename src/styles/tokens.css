@@ -27,6 +27,7 @@
   --wb-primary-hover: #6851c3;
   --wb-tertiary: #b4abff;
   --wb-accent-soft: #231f38;
+  --wb-shimmer: rgba(255, 255, 255, 0.05);
 
   /* Semantic */
   --wb-success: #04ab62;
@@ -158,6 +159,7 @@
   --wb-primary-hover: #5544b4;
   --wb-tertiary: #4f3fb0;
   --wb-accent-soft: #e9e5f9;
+  --wb-shimmer: rgba(15, 25, 23, 0.04);
 
   --wb-success: #067f4a;
   --wb-warning: #8a6212;

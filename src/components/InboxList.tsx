@@ -1,4 +1,5 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Paperclip, Search } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -86,6 +87,16 @@ export function InboxList({
 }: InboxListProps) {
   const showEmpty = !loading && messages.length === 0 && !error
   const showError = !loading && messages.length === 0 && error
+
+  const seenRef = useRef<Set<string>>(new Set())
+  const newIds = new Set(
+    messages.filter((message) => !seenRef.current.has(message.ID)).map((message) => message.ID),
+  )
+  const bulk = newIds.size > 3 || newIds.size >= messages.length
+
+  useEffect(() => {
+    for (const message of messages) seenRef.current.add(message.ID)
+  }, [messages])
 
   const emptyTitle = hasQuery
     ? 'Sin resultados'
@@ -178,7 +189,7 @@ export function InboxList({
             </div>
           ) : null}
 
-          {messages.map((message) => {
+          {messages.map((message, index) => {
             const subject = message.Subject || '(sin asunto)'
             const selected = message.ID === selectedId
             const tag = projectTag(message.Tags)
@@ -193,6 +204,9 @@ export function InboxList({
                 data-message-id={message.ID}
                 data-selected={selected ? 'true' : undefined}
                 data-read={message.Read ? 'true' : 'false'}
+                data-enter={index < 10 ? 'true' : undefined}
+                data-fresh={!bulk && newIds.has(message.ID) ? 'true' : undefined}
+                style={index < 10 ? { animationDelay: `${Math.min(index, 8) * 16}ms` } : undefined}
                 onClick={() => onSelect(message.ID)}
               >
                 <span className="wb-message-row__top">

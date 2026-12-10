@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HeadersPanel } from '@/components/HeadersPanel'
 import { MessageHeader } from '@/components/MessageHeader'
@@ -126,9 +127,9 @@ export function MessagePreview({
           </div>
         ) : loading ? (
           <div className="space-y-3 p-6">
-            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
-            <div className="h-48 animate-pulse rounded bg-muted" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+            <Skeleton className="h-48 w-full" />
           </div>
         ) : (
           <div className="flex flex-1 items-center justify-center p-4">

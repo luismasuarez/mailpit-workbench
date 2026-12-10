@@ -101,9 +101,10 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
                     variant="ghost"
                     size="icon-xs"
                     aria-label={`Copiar ${name}`}
+                    data-copied={copied === name ? 'true' : undefined}
                     onClick={() => void copy(name, value)}
                   >
-                    {copied === name ? <Check className="animate-in zoom-in-75 duration-100" /> : <Copy />}
+                    {copied === name ? <Check className="wb-icon-swap" /> : <Copy />}
                   </Button>
                 </TableCell>
               </TableRow>
