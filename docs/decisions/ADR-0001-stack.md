@@ -43,8 +43,9 @@ elegir por preferencia. Se cumplió la comparación —cuatro candidatos con mat
 pero, a pedido explícito del operador el 2026-12-10, el spike completo se ejecutó solo en
 TypeScript para reducir complejidad y timebox a un día.
 
-La matriz dejó TypeScript 87 y Go 86. Un punto sobre 100 es ruido, no una victoria: la
-preferencia del operador desempató y el spike de TypeScript se usó como gate de
+La matriz inicial dejó TypeScript 87 y Go 86. El bundle local de dos servicios subió C8 de
+3 a 4 y el total de TypeScript a 89; la diferencia con Go sigue dentro del umbral de ruido
+(≤5). La preferencia del operador desempató y el spike de TypeScript se usó como gate de
 falsificación. Go, Python y Rust quedan documentados como alternativas. Si TypeScript hubiera
 fallado un gate, el protocolo de rescate habría ejecutado Go solo para ese gate; no se
 activó.
@@ -75,10 +76,14 @@ Puntaje: 1 = no cumple; 2 = cumple con trabajo significativo; 3 = adecuado; 4 = 
 
 | ID | Candidato | Stack representante | Puntaje | Resultado |
 |---|---|---|---:|---|
-| A | TypeScript end-to-end | Node + Fastify + better-sqlite3 + smtp-connection + Handlebars | 87 | **Aceptado; spike completo** |
+| A | TypeScript end-to-end | Node + Fastify + better-sqlite3 + smtp-connection + Handlebars | 89 | **Aceptado; spike y bundle** |
 | B | Go + React | Go 1.26 + chi + modernc.org/sqlite + net/smtp | 86 | Rechazado; rescate documentado |
 | C | Python + React | Python 3.14 + FastAPI + sqlite3 + Jinja2 | 75 | Rechazado |
 | D | Rust + React | Rust 1.100 + Axum + SQLx + Minijinja | 71 | Rechazado; solo papel |
+
+C8 (Empaquetado local) pasó de 3 a 4 con el bundle medido: un comando, dos servicios y
+`cold_start_ms=1509`; Docker es requisito duro y el primer build tarda ~2m30s en esta red.
+El total de TypeScript es 89 y la decisión no cambia.
 
 ## Spike y resultados
 
@@ -95,9 +100,11 @@ de S0 es polling.
 | G5 | `persist` | 10k insert 30.67 ms, página 0.39 ms, backup/restore 10k |
 | G6 | `render`, `serve` | Hash determinista, `<script>` escapado, `/view` 200, iframe sandbox |
 | G7 | `tests` | `tsc --noEmit` y 3 tests en verde |
+| Bundle | `docker compose -f spikes/compose.yml up --build` | Dos servicios, solo 8080/1025 loopback (medición local 18080/11025), preview y adjuntos por 8080, chaos 451, cold start 1509 ms; primer build ~2m30s |
 
-Métricas locales: instalación con store caliente 0.064 s (primera instalación 0.382 s),
-cold start 640 ms, RSS 114 316 KB, 1 183 líneas de TS no generado. Evidencia completa en
+Métricas locales: instalación con store caliente 0.078 s (primera instalación 0.382 s),
+cold start 630 ms, RSS 116 376 KB, 1 379 líneas de TS no generado. El bundle añade su
+propia medición de arranque en frío en `spikes/README.md`. Evidencia completa en
 [`spikes/results/2026-12-10/ts.json`](../../spikes/results/2026-12-10/ts.json).
 
 ### Hallazgos que cambian la implementación
@@ -151,12 +158,19 @@ El rescate no se activó.
 - El webhook queda para S3; polling es el camino por defecto.
 - El CI se cablea en S1: S0 no tiene remoto ni commit al momento del spike. La verificación
   de S0 es local y reproducible con `spikes/run.sh`.
+- **Distribución:** la distribución es un compose de dos servicios; Docker es requisito
+  duro; el workbench se adjunta a Mailpit y no gestiona su ciclo de vida. El bundle publica
+  solo 8080 (HTTP) y 1025 (SMTP) en loopback, proxea preview y adjuntos por 8080 y arranca
+  con un seed; el cold start medido es 1509 ms. La imagen base de producción y el puerto
+  final se deciden en S1.
 - TypeScript 5.9.3 se actualiza a 7 cuando `openapi-typescript` y el tooling lo soporten.
 
 ## Validación
 
 ```bash
 bash spikes/run.sh
+docker compose -f spikes/compose.yml up --build
+bash spikes/measure-bundle.sh
 npx markdownlint-cli2 "**/*.md"
 docker compose -f spikes/compose.mailpit.yml config --quiet
 ```

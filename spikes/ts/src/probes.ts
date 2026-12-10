@@ -356,6 +356,13 @@ async function probeRender(): Promise<Record<string, unknown>> {
       Text: text1,
       Tags: ["wb.project.spike", "wb.spike.render"],
       Headers: { "X-Spike-Marker": `render-${RUN_ID}` },
+      Attachments: [
+        {
+          Filename: "spike.txt",
+          ContentType: "text/plain",
+          Content: Buffer.from("attachment-ok").toString("base64"),
+        },
+      ],
     },
   });
   if (sent.error) {
@@ -546,26 +553,60 @@ async function probeCrash(): Promise<Record<string, unknown>> {
 }
 
 async function probeServe(): Promise<Record<string, unknown>> {
+  await loadState();
+  if (!state.renderId) {
+    throw new Error("serve requires render to run first");
+  }
   const { buildServer } = await import("./serve");
   const app = buildServer();
   const port = Number(process.env.MPW_PORT ?? "9101");
   await app.listen({ host: "127.0.0.1", port });
+  const base = `http://127.0.0.1:${port}`;
   try {
-    const page = await fetch(`http://127.0.0.1:${port}/`);
+    const page = await fetch(`${base}/`);
     const html = await page.text();
-    const health = await fetch(`http://127.0.0.1:${port}/healthz`);
+    const health = await fetch(`${base}/healthz`);
     const csp = page.headers.get("content-security-policy") ?? "";
     if (!page.ok) throw new Error(`page: ${page.status}`);
     if (!health.ok) throw new Error(`health: ${health.status}`);
-    if (!csp.includes("frame-src")) throw new Error("CSP is missing frame-src");
+    if (!csp.includes("frame-src 'self'")) {
+      throw new Error("CSP must allow same-origin frames");
+    }
     if (!html.includes("sandbox=")) throw new Error("iframe sandbox is missing");
-    if (!html.includes("127.0.0.1:8125")) throw new Error("iframe Mailpit src is missing");
+    if (!html.includes("/preview/latest.html")) {
+      throw new Error("iframe preview proxy is missing");
+    }
+    if (html.includes("127.0.0.1:8125")) {
+      throw new Error("iframe must not link Mailpit directly");
+    }
+
+    const preview = await fetch(`${base}/preview/${state.renderId}.html?embed=1`);
+    const previewBody = await preview.text();
+    if (!preview.ok) throw new Error(`preview proxy: ${preview.status}`);
+
+    const detail = await getJson<any>(
+      `${API_CHAOS}/api/v1/message/${state.renderId}`,
+    );
+    const partId = detail.Attachments?.[0]?.PartID;
+    if (!partId) throw new Error("render message has no attachment");
+    const attachment = await fetch(
+      `${base}/api/v1/message/${state.renderId}/part/${partId}`,
+    );
+    const attachmentBody = await attachment.text();
+    if (!attachment.ok || !attachmentBody.includes("attachment-ok")) {
+      throw new Error(`attachment proxy failed: ${attachment.status}`);
+    }
+
     return {
       page_status: page.status,
       health_status: health.status,
       csp,
       iframe_sandbox: true,
-      iframe_src: "http://127.0.0.1:8125/view/latest.html",
+      iframe_src: "/preview/latest.html",
+      preview_status: preview.status,
+      preview_bytes: previewBody.length,
+      attachment_status: attachment.status,
+      attachment_bytes: attachmentBody.length,
       rss_kb: Math.round(process.memoryUsage().rss / 1024),
     };
   } finally {

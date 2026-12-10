@@ -4,7 +4,7 @@
   "probes": {
     "info": {
       "status": "pass",
-      "duration_ms": 57.41,
+      "duration_ms": 51.59,
       "evidence": {
         "version": "v1.34.1",
         "latest_version": "v1.34.1",
@@ -16,7 +16,7 @@
     },
     "list": {
       "status": "pass",
-      "duration_ms": 12.83,
+      "duration_ms": 9.28,
       "evidence": {
         "total": 7,
         "messages_count": 7,
@@ -34,15 +34,15 @@
     },
     "send_raw": {
       "status": "pass",
-      "duration_ms": 120.22,
+      "duration_ms": 2024.7,
       "evidence": {
-        "message_id": "raw-mxh5hld8-xfkoue@workbench.local",
-        "mailpit_id": "4kQKLT0Lwxb8Jl1ZLXqa8f",
+        "message_id": "raw-mxh5xna3-fapmnj@workbench.local",
+        "mailpit_id": "2twzujxcH3p2GFUas2Wltx",
         "accepted": [
           "inbox@workbench.local"
         ],
         "rejected": [],
-        "response": "250 2.0.0 Ok: queued as 4kQKLT0Lwxb8Jl1ZLXqa8f",
+        "response": "250 2.0.0 Ok: queued as 2twzujxcH3p2GFUas2Wltx",
         "tags": [
           "wb.project.spike",
           "wb.spike.probe"
@@ -51,24 +51,24 @@
     },
     "poll": {
       "status": "pass",
-      "duration_ms": 69.12,
+      "duration_ms": 52.04,
       "evidence": {
-        "message_id": "raw-mxh5hld8-xfkoue@workbench.local",
-        "mailpit_id": "4kQKLT0Lwxb8Jl1ZLXqa8f",
-        "latency_ms": 6,
+        "message_id": "raw-mxh5xna3-fapmnj@workbench.local",
+        "mailpit_id": "2twzujxcH3p2GFUas2Wltx",
+        "latency_ms": 7,
         "tags": [
           "wb.project.spike",
           "wb.spike.probe"
         ],
-        "marker": "raw-mime-probe-mxh5hld8-xfkoue",
-        "raw_sha256": "18b625df576b1d734f1c327cb2b43a3285e7fb5421e7df24d9c3e5fda0de02da",
+        "marker": "raw-mime-probe-mxh5xna3-fapmnj",
+        "raw_sha256": "97962c035b37d1efa379f08502d62dc05ad7718c6b63ae509061a20bcd8cf2c3",
         "normalized_text_sha256": "f228805d724981c15287183aa9e5479c85b32d6f92fcb907db1934db9bf072c0",
         "after_count": 1
       }
     },
     "chaos": {
       "status": "pass",
-      "duration_ms": 20.88,
+      "duration_ms": 22.4,
       "evidence": {
         "before": {
           "Sender": {
@@ -119,24 +119,24 @@
     },
     "render": {
       "status": "pass",
-      "duration_ms": 19.78,
+      "duration_ms": 18.84,
       "evidence": {
         "html_sha256": "e6c7edf3143c084d672d443005c2b3f16156f23ef76b03ae638210bcd0ca2d0b",
         "text_sha256": "6e5cece89db29dc2d1814f57c0b4c5895f29315b7a9ef3f73196091c60f6d081",
         "deterministic": true,
         "escaped": true,
-        "mailpit_id": "4FIzztZdrvygGkVysk8wD7",
+        "mailpit_id": "2f0vFetgOpFiLAu3tr1FRy",
         "view_status": 200,
         "view_bytes": 426
       }
     },
     "persist": {
       "status": "pass",
-      "duration_ms": 46.08,
+      "duration_ms": 48.09,
       "evidence": {
-        "insert_ms": 30.67,
-        "page_ms": 0.39,
-        "deep_ms": 0.51,
+        "insert_ms": 33.49,
+        "page_ms": 0.41,
+        "deep_ms": 0.49,
         "db_bytes": 1118208,
         "backup_bytes": 856064,
         "restored_count": 10000,
@@ -147,11 +147,11 @@
     },
     "crash": {
       "status": "pass",
-      "duration_ms": 8300.85,
+      "duration_ms": 8205.76,
       "evidence": {
         "iterations": [
           {
-            "run_id": "mxh5hld8-xfkoue-crash-0",
+            "run_id": "mxh5xna3-fapmnj-crash-0",
             "sent": true,
             "killed": true,
             "found": true,
@@ -159,7 +159,7 @@
             "count": 1
           },
           {
-            "run_id": "mxh5hld8-xfkoue-crash-1",
+            "run_id": "mxh5xna3-fapmnj-crash-1",
             "sent": true,
             "killed": true,
             "found": true,
@@ -167,7 +167,7 @@
             "count": 1
           },
           {
-            "run_id": "mxh5hld8-xfkoue-crash-2",
+            "run_id": "mxh5xna3-fapmnj-crash-2",
             "sent": true,
             "killed": true,
             "found": true,
@@ -180,19 +180,23 @@
     },
     "serve": {
       "status": "pass",
-      "duration_ms": 232.93,
+      "duration_ms": 229.07,
       "evidence": {
         "page_status": 200,
         "health_status": 200,
-        "csp": "default-src 'self'; frame-src http://127.0.0.1:8125; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'",
+        "csp": "default-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'",
         "iframe_sandbox": true,
-        "iframe_src": "http://127.0.0.1:8125/view/latest.html",
-        "rss_kb": 114316
+        "iframe_src": "/preview/latest.html",
+        "preview_status": 200,
+        "preview_bytes": 426,
+        "attachment_status": 200,
+        "attachment_bytes": 13,
+        "rss_kb": 116376
       }
     },
     "contract": {
       "status": "pass",
-      "duration_ms": 34.56,
+      "duration_ms": 25.7,
       "evidence": {
         "hash_match": true,
         "openapi": "3.1.0",
@@ -228,10 +232,10 @@
     }
   },
   "metrics": {
-    "install_s": 0.064,
-    "cold_start_ms": 640,
-    "rss_kb": 114316,
-    "loc": 1183
+    "install_s": 0.078,
+    "cold_start_ms": 630,
+    "rss_kb": 116376,
+    "loc": 1379
   },
   "summary": {
     "pass": 11,

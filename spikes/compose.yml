@@ -1,0 +1,41 @@
+name: mpw-bundle
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_ENABLE_CHAOS: "1"
+    volumes:
+      - mailpit-data:/data
+    ports:
+      - "127.0.0.1:${MPW_SMTP_HOST_PORT:-1025}:1025"
+
+  spike:
+    build:
+      context: ./ts
+      dockerfile: Dockerfile
+    environment:
+      MAILPIT_API: http://mailpit:8025
+      MPW_SMTP_HOST: mailpit
+      MPW_SMTP_PORT: "1025"
+      PORT: "8080"
+      MPW_SEED: "1"
+    ports:
+      - "127.0.0.1:${MPW_HTTP_HOST_PORT:-8080}:8080"
+    depends_on:
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://mailpit:8025/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  mailpit-data:
