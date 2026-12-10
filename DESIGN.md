@@ -299,7 +299,7 @@ Dentro del main:
 
 - Page header de Inbox: título de 20 px, meta con el tag activo y conteos, y acciones a la derecha. Sin hero, sin eyebrow gigante.
 - Toolbar: solo búsqueda; 36 px de alto. Los filtros de estado, el orden y el refresco duplicado quedan fuera de este corte.
-- Contenido: dos paneles sólidos con separador redimensionable; 12 px de separación del header.
+- Contenido: dos paneles sólidos con separador redimensionable y 8 px de aire a cada lado del separador; 12 px de separación del header.
 - El estado de Mailpit vive en el footer de la sidebar; no hay footer de capacidades duplicado.
 
 La bandeja en desktop es **lista + mensaje**:
