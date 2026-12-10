@@ -1,2 +1,0 @@
-# The raw MIME fixture is intentionally CRLF and must survive checkouts byte-exact.
-spikes/fixtures/*.eml -text

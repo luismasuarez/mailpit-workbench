@@ -1,3 +1,0 @@
-Hola {{userName}}
-{{message}}
-Generado: {{now}}
