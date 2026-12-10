@@ -329,7 +329,7 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  padding: var(--wb-space-lg) var(--wb-space-lg) 0;
+  padding: var(--wb-space-lg);
   /* The page owns fixed chrome; only the list and preview panels scroll. */
   overflow: hidden;
 }
@@ -425,7 +425,7 @@
 
 @media (max-width: 1199px) {
   .wb-main__content {
-    padding: var(--wb-space-md) var(--wb-space-md) 0;
+    padding: var(--wb-space-md);
   }
 }
 
@@ -523,7 +523,7 @@
   }
 
   .wb-main__content {
-    padding: var(--wb-space-md) var(--wb-space-md) 0;
+    padding: var(--wb-space-md);
   }
 
   .wb-main__footer {
