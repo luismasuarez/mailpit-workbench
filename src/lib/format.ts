@@ -1,8 +1,9 @@
 import type { MailpitAddress } from './mailpit'
 
 const timeFormat = new Intl.DateTimeFormat('es', {
-  hour: '2-digit',
+  hour: 'numeric',
   minute: '2-digit',
+  hour12: true,
 })
 
 const shortDateFormat = new Intl.DateTimeFormat('es', {
@@ -10,9 +11,8 @@ const shortDateFormat = new Intl.DateTimeFormat('es', {
   month: 'short',
 })
 
-const fullDateFormat = new Intl.DateTimeFormat('es', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
+const longDateFormat = new Intl.DateTimeFormat('es', {
+  dateStyle: 'long',
 })
 
 const relativeFormat = new Intl.RelativeTimeFormat('es', {
@@ -42,7 +42,7 @@ export function formatListDate(value: string | null | undefined): string {
 
 export function formatFullDate(value: string | null | undefined): string {
   const date = parseDate(value)
-  return date ? fullDateFormat.format(date) : '—'
+  return date ? `${longDateFormat.format(date)}, ${timeFormat.format(date)}` : '—'
 }
 
 export function formatRelative(value: string | null | undefined): string {
