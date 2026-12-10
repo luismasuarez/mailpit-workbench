@@ -5,12 +5,11 @@ este archivo, gana la instrucción explícita del usuario, pero la divergencia d
 
 ## Estado del proyecto
 
-- Este repositorio está en **S0 cerrado**; S1 es el siguiente slice.
+- Este repositorio está en **S1 cerrado**; S2 es el siguiente slice.
 - El stack está en `docs/decisions/ADR-0001-stack.md` (TypeScript end-to-end) y la persistencia
   en `ADR-0002-persistence.md` (SQLite). `spikes/` es un walking skeleton descartable.
-- No crear `package.json` raíz, `apps/`, `packages/` ni scaffolds de producto hasta que S1 esté
-  aprobado. Excepción: `spikes/**` puede contener manifiestos y scaffolds de framework; no es
-  producto y no se importa desde `apps/` ni `packages/`.
+- S1 creó el workspace pnpm (`apps/workbench`, `packages/contracts`), el bundle compose y el
+  shell. No se importa nada desde `spikes/`.
 - La documentación es el producto de esta fase. Un cambio de decisión se refleja en el ADR o en
   `ROADMAP.md`, no solo en el código.
 

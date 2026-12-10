@@ -6,3 +6,11 @@ target/
 *.db-shm
 spikes/results/tmp/
 .DS_Store
+dist/
+coverage/
+playwright-report/
+test-results/
+workspace/.workbench/
+.env
+.env.*
+*.log

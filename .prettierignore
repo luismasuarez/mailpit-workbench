@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+spikes/
+docs/
+*.md
+pnpm-lock.yaml
+playwright-report/
+test-results/
+workspace/

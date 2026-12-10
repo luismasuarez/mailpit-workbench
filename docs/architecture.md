@@ -29,7 +29,7 @@
 | Pieza | Elección |
 |---|---|
 | Runtime | Node.js 24 LTS + pnpm |
-| Lenguaje | TypeScript 5.9; upgrade a 7 en S1/S9 cuando el tooling lo soporte |
+| Lenguaje | TypeScript 5.9; upgrade a 7 en S9 cuando el tooling lo soporte |
 | Web/BFF | Fastify |
 | Cliente Mailpit | `openapi-typescript` + `openapi-fetch`; spec vendorizado |
 | SMTP crudo | `smtp-connection`; no se usa `nodemailer.sendMail({ raw })` |
@@ -119,7 +119,7 @@ Regla: `runs` puede importar la API pública de `templates`, `fixtures`, `checks
   `MAILPIT_CHAOS_DISABLED`, `MAILPIT_RELAY_DISABLED`, `MAILPIT_SPAM_DISABLED`,
   `RUN_LEASE_BUSY`, `FIXTURE_INVALID`, `TEMPLATE_RENDER_FAILED`, `MESSAGE_NOT_FOUND`,
   `MESSAGE_PRUNED`, `ASSERTION_FAILED`, `LIMIT_EXCEEDED`,
-  `DESTRUCTIVE_CONFIRMATION_REQUIRED`.
+  `DESTRUCTIVE_CONFIRMATION_REQUIRED`, `NOT_FOUND`, `INTERNAL_ERROR`.
 - IDs: prefijos `prj_`, `tpl_`, `fx_`, `scn_`, `run_`, `ast_`, `rel_` + ULID/UUIDv7. Los IDs de
   Mailpit se guardan como strings opacos; nunca se asume que sean ordenables.
 - Eventos internos: `MessageIndexed`, `RunStarted`, `StepCompleted`, `AssertionEvaluated`,
@@ -205,8 +205,8 @@ workspace/
 Motor: SQLite con `better-sqlite3` y WAL; un solo writer, migraciones forward-only y backup
 por `VACUUM INTO` (ADR-0002). Los jobs usan `UPDATE ... RETURNING` para reclamar leases.
 
-Retención borrador: runs y assertions 90 días; `webhook_events` 7 días; `audit_log` 180 días;
-artefactos opcionales; workspace indefinido. Todo configurable.
+Retención aceptada en S1 (D-009): runs y assertions 90 días; `webhook_events` 7 días;
+`audit_log` 180 días; artefactos opcionales; workspace indefinido. Todo configurable.
 
 ## 7. API vs SQLite
 
@@ -255,6 +255,9 @@ Diseño:
   verdad porque no está en OpenAPI.
 
 ## 9. Auth local
+
+Modo aceptado en S1 (D-008): single-operator. La implementación entra en S3 con la primera
+superficie protegida.
 
 - **Modo v1: un solo operador.** `WORKBENCH_AUTH=local`; bootstrap con token impreso una vez o
   `WORKBENCH_ADMIN_PASSWORD_HASH`; Argon2id.

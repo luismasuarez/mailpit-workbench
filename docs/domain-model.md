@@ -234,11 +234,12 @@ La retención se configura en `settings` y se documenta en el runbook de operaci
 | `ASSERTION_FAILED` | Una assertion no se cumple |
 | `LIMIT_EXCEEDED` | Límite de tamaño, tags o páginas |
 | `DESTRUCTIVE_CONFIRMATION_REQUIRED` | Purga o reset sin confirmación |
+| `NOT_FOUND` | Ruta o recurso inexistente |
+| `INTERNAL_ERROR` | Error no controlado del servidor |
 
 ## 9. Decisiones abiertas
 
-- `D-005`: workspace file-first vs DB-only.
-- `D-006`: namespace de tags.
-- `D-009`: retención de cuerpos y artefactos.
+- `D-005`, `D-006` y `D-009` se aceptaron en S1: workspace file-first, tags `wb.*` y retención
+  configurable.
 - `D-012`: idempotencia de envíos.
 - `D-013`: formato del DSL de assertions.
