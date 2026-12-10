@@ -1,0 +1,32 @@
+{
+  "name": "mpw-spike-ts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "openapi": "openapi-typescript ../contract/mailpit-v1.34.1.json -o src/generated/mailpit.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "probe": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "fastify": "5.12.8",
+    "handlebars": "4.7.10",
+    "mailparser": "3.15.4",
+    "openapi-fetch": "0.17.0",
+    "smtp-connection": "4.0.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.19.4",
+    "openapi-typescript": "7.13.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

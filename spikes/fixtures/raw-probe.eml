@@ -1,0 +1,14 @@
+From: Spike Probe <spike@workbench.local>
+To: inbox@workbench.local
+Subject: =?UTF-8?Q?Spike_probe_=C3=A1?=
+Message-ID: <{{MESSAGE_ID}}>
+Date: Wed, 10 Dec 2026 04:45:00 +0000
+X-Spike-Marker: raw-mime-probe-{{RUN_ID}}
+X-Tags: wb.project.spike, wb.spike.probe
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+L=C3=ADnea 1: acentos y se=C3=B1ales.
+.
+L=C3=ADnea 3: despu=C3=A9s de un punto solo.
