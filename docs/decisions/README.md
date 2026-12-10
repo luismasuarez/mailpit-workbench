@@ -39,6 +39,8 @@ experiencia. Una decisión no se considera tomada hasta que el ADR está en `acc
 | [ADR-0003](ADR-0003-design-reference.md) | Referencia de diseño | `accepted` |
 | [ADR-0004](ADR-0004-workspace-format.md) | Formato del workspace | `accepted` |
 | [ADR-0006](ADR-0006-distribution-bundle.md) | Distribución: bundle local de dos servicios | `accepted` |
+| [ADR-0007](ADR-0007-inbox-index-and-ingest.md) | Índice de inbox, ingesta y búsqueda local | `accepted` |
+| [ADR-0008](ADR-0008-local-auth.md) | Auth local single-operator | `accepted` |
 
 ## Reglas
 

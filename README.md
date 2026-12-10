@@ -6,7 +6,9 @@ evidencia de cada corrida.
 
 > **Estado:** S2 cerrado. Stack: TypeScript end-to-end + SQLite (ADR-0001/0002); shell, health,
 > migraciones, bundle de dos servicios (ADR-0006) y adaptador de Mailpit con probe de
-> capacidades y contract tests (D-011). Siguiente: S3, proyectos, tags e inbox.
+> capacidades y contract tests (D-011). S3 está planificado en
+> [docs/plans/S3-projects-tags-inbox.md](docs/plans/S3-projects-tags-inbox.md) y dividido en
+> S3.0 (auth, router y shell) y S3.1 (proyectos, ingesta e inbox); implementación no iniciada.
 > `spikes/` es un walking skeleton descartable.
 
 ## Qué es
@@ -161,12 +163,14 @@ PW_BASE_URL=http://127.0.0.1:18080 pnpm test:e2e
 
 ## Estado y siguiente paso
 
-- **Fase actual:** S2 cerrado; S3 es el siguiente slice.
+- **Fase actual:** S2 cerrado; S3 planificado y aprobado en decisiones, implementación no
+  iniciada.
 - **Stack:** TypeScript end-to-end con Node 24, Fastify, `better-sqlite3` y SQLite WAL.
 - **S2 entregado:** `packages/mailpit-client` con OpenAPI vendorizado, cliente HTTP/SMTP,
   errores normalizados, timeouts/reintentos, `CapabilityReport`, `/readyz` con capacidades,
   modo `read_only` y contract tests contra `v1.34.1`.
-- **Siguiente entrega:** S3 — proyectos, tags e inbox index.
+- **Siguiente entrega:** S3.0 — auth local, router y shell; después S3.1 — proyectos, ingesta e
+  inbox. Plan: [`docs/plans/S3-projects-tags-inbox.md`](docs/plans/S3-projects-tags-inbox.md).
 - **Spike:** [`spikes/README.md`](spikes/README.md) y
   [`spikes/results/2026-12-10/ts.json`](spikes/results/2026-12-10/ts.json).
 

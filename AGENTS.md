@@ -5,7 +5,10 @@ este archivo, gana la instrucción explícita del usuario, pero la divergencia d
 
 ## Estado del proyecto
 
-- Este repositorio está en **S2 cerrado**; S3 es el siguiente slice.
+- Este repositorio está en **S2 cerrado**; S3 está planificado y dividido en S3.0 (auth, router
+  y shell) y S3.1 (proyectos, ingesta e inbox). Implementación no iniciada.
+- El plan de S3 vive en `docs/plans/S3-projects-tags-inbox.md`; las decisiones de índice/ingesta
+  y auth están en ADR-0007 y ADR-0008.
 - El stack está en `docs/decisions/ADR-0001-stack.md` (TypeScript end-to-end) y la persistencia
   en `ADR-0002-persistence.md` (SQLite). `spikes/` es un walking skeleton descartable.
 - S1 creó el workspace pnpm (`apps/workbench`, `packages/contracts`), el bundle compose y el
