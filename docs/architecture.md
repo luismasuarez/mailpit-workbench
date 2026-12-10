@@ -237,6 +237,11 @@ para escrituras. No se usa para tags, proyectos ni runs.
 3. El polling con `after:` + deduplicación es suficiente para una herramienta local y funciona
    sin tocar la configuración de Mailpit.
 
+**Excepción del bundle local (ADR-0006):** Mailpit y el workbench comparten la red del compose,
+así que la objeción de alcanzabilidad desaparece. El bundle habilita el webhook cuando S3
+entregue el endpoint de ingesta y mantiene el polling como reconciliación: el límite de 1 req/s
+de Mailpit hace que el webhook sea solo un acelerador. Fuera del bundle, polling por defecto.
+
 Diseño:
 
 - **Polling:** cada 5–15 s, `GET /api/v1/search?query=after:<last_seen_iso>&limit=100&tz=UTC`,

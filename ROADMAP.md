@@ -263,20 +263,26 @@ de pruebas.
   - `AGENTS.md` con reglas del proyecto.
   - `docs/architecture.md`, `docs/domain-model.md`, `docs/mailpit-contract.md`.
   - Lint de límites de módulos.
-  - `compose.dev.yml` con un Mailpit de test.
+  - `compose.yml` de distribución: workbench + Mailpit v1.34.1, solo loopback.
+  - `compose.override.yml` para desarrollo con recarga en caliente.
+  - Perfil `inspector` que publica la UI de Mailpit solo bajo demanda.
   - Health, migraciones, envelope de errores, logging.
-  - App vacía con el shell de navegación.
+  - App vacía con el shell de navegación y banner de arranque (URL HTTP y SMTP).
 - **Out of scope:** proyectos, inbox, plantillas y cualquier endpoint de negocio.
 - **Acceptance criteria:**
-  - [ ] `dev` levanta app + Mailpit de test.
+  - [ ] `docker compose up` levanta app + Mailpit con un solo comando.
+  - [ ] Solo se publican `127.0.0.1:8080` (HTTP) y `127.0.0.1:1025` (SMTP); `8025` no.
+  - [ ] `--profile inspector` publica `8025` solo cuando se pide.
+  - [ ] Mailpit arranca con `MP_ENABLE_CHAOS=1`; el workbench no falla si está deshabilitado.
+  - [ ] El banner imprime la URL y la dirección SMTP sin pasos manuales.
   - [ ] `/healthz` responde 200 y `/readyz` reporta Mailpit.
   - [ ] Una violación de límites falla CI.
   - [ ] No hay endpoints de negocio.
   - [ ] El shell respeta `DESIGN.md` y `prefers-reduced-motion`.
-- **Verification:** `pnpm dev` (o el comando del stack elegido), `pnpm typecheck`, `pnpm test`,
-  `docker compose -f compose.dev.yml config --quiet`.
+- **Verification:** `docker compose up`, `docker compose config --quiet`,
+  `docker compose --profile inspector config --quiet`, `pnpm typecheck`, `pnpm test`.
 - **Risks:** documentos que no se aplican; se mitiga con lint y revisión de PR.
-- **Open decisions:** D-003, D-004, D-005, D-006, D-008, D-009.
+- **Open decisions:** D-005, D-006, D-008, D-009.
 - **Demo:** shell vacío con health y Mailpit conectado.
 
 ### S2 — Mailpit adapter and capability probe
@@ -315,12 +321,16 @@ de pruebas.
   - CRUD de proyecto y `project.yaml`.
   - Contrato `wb.project.*` y reglas de ingesta.
   - Polling, reconciliación y webhook opcional.
+  - Webhook habilitado en el bundle cuando exista el endpoint de ingesta, con polling de
+    reconciliación.
   - Índice de mensajes, búsqueda, bandeja, read/unread y deep links.
   - `Unassigned`, archivado y purga separada.
   - Detalle de mensaje, headers, adjuntos y preview en iframe sandbox.
 - **Out of scope:** plantillas, fixtures, escenarios y assertions.
 - **Acceptance criteria:**
   - [ ] Un mensaje con `X-Tags` aparece en <2 s con webhook o <15 s con polling.
+  - [ ] Una ráfaga de 50 mensajes termina con 50 indexados aunque el webhook descarte avisos.
+  - [ ] Crear un proyecto desde la UI genera `project.yaml` sin editarlo a mano.
   - [ ] No hay duplicados; el índice es idempotente por `mailpit_id`.
   - [ ] Un tag ausente va a `Unassigned`.
   - [ ] Un mensaje podado se marca `pruned_at` y no rompe la vista.
@@ -354,6 +364,7 @@ de pruebas.
   - [ ] `<script>` no se ejecuta; imágenes remotas bloqueadas por defecto.
   - [ ] Variable faltante falla con mensaje claro.
   - [ ] Un mensaje de 5 MiB se maneja sin romper la UI.
+  - [ ] Crear una plantilla y ver el primer preview no requiere editar YAML.
 - **Verification:** golden snapshots de HTML/texto; test de iframe sandbox; comparación de checks
   contra la API de Mailpit.
 - **Risks:** motor de plantillas y CSS inline; se decide con ADR-0005 en S4.
@@ -525,6 +536,7 @@ Reglas:
 |---|---|---|
 | [ADR-0001](docs/decisions/ADR-0001-stack.md) | TypeScript end-to-end: Node 24 + Fastify + better-sqlite3 + smtp-connection | 2026-12-10 |
 | [ADR-0002](docs/decisions/ADR-0002-persistence.md) | SQLite embebido con WAL, single writer y backup por `VACUUM INTO` | 2026-12-10 |
+| [ADR-0006](docs/decisions/ADR-0006-distribution-bundle.md) | Bundle local de dos servicios: una URL, loopback y Docker como requisito | 2026-12-10 |
 
 ### 9.2 Open decisions
 
@@ -532,8 +544,8 @@ Reglas:
 |---|---|---|---|---|
 | D-001 | Stack/runtime/framework | `accepted` | S0 | TypeScript end-to-end (ADR-0001) |
 | D-002 | SQLite vs PostgreSQL | `accepted` | S0 | SQLite embebido (ADR-0002) |
-| D-003 | Adjuntarse vs gestionar Mailpit | `open` | S1 | Adjuntarse |
-| D-004 | Polling vs webhook por defecto | `open` | S1 | Polling |
+| D-003 | Adjuntarse vs gestionar Mailpit | `accepted` | S1 | Adjuntarse; compose es dueño del ciclo de vida (ADR-0006) |
+| D-004 | Polling vs webhook por defecto | `accepted` | S1 | Polling por defecto; webhook + polling en el bundle (ADR-0006) |
 | D-005 | Workspace file-first vs DB-only | `open` | S1 | File-first |
 | D-006 | Namespace/versionado de tags | `open` | S1 | `wb.*` |
 | D-007 | Motor de plantillas y CSS inline | `open` | S4 | Evaluar en S4 |
@@ -545,7 +557,7 @@ Reglas:
 | D-013 | Formato del DSL de assertions | `open` | S6 | Declarativo y tipado |
 | D-014 | Alcance de chaos | `open` | S7 | Solo SMTP de Mailpit |
 | D-015 | Comparación entre corridas | `open` | S8 | Snapshot de checks + versión |
-| D-016 | Empaquetado y distribución | `open` | S9 | Local-first; decidir con uso real |
+| D-016 | Empaquetado y distribución | `accepted` | S9 | Compose local con Mailpit + workbench (ADR-0006); S9 solo endurece |
 
 ### 9.3 Superseded
 
@@ -633,3 +645,6 @@ Una feature es “shippable” solo si funciona con:
 - **2026-12-10:** S0 cerrado. TypeScript end-to-end aceptado (ADR-0001) y SQLite con
   `better-sqlite3` (ADR-0002). Spike reproducible en `spikes/` con 11 probes en verde y
   webhook diferido a S3. S1 desbloqueado.
+- **2026-12-10:** decisión de distribución (ADR-0006): bundle local de dos servicios, una URL,
+  Mailpit sin publicar y perfil `inspector`, chaos activo, polling por defecto con webhook de
+  reconciliación desde S3. D-003, D-004 y D-016 aceptadas; S1 y S3 incorporan los criterios.
