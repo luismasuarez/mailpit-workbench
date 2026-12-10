@@ -342,6 +342,11 @@
   background: var(--wb-surface-raised);
 }
 
+.wb-message-row:active {
+  background: var(--wb-surface-raised);
+  box-shadow: inset 2px 0 0 var(--wb-border-strong);
+}
+
 .wb-message-row:last-child {
   border-bottom: 0;
 }
@@ -595,6 +600,70 @@
   }
   to {
     background-position: -200% 0;
+  }
+}
+
+@keyframes wb-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes wb-fresh {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes wb-icon-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+.wb-icon-swap {
+  animation: wb-icon-swap 140ms var(--wb-ease) both;
+}
+
+.wb-message-row[data-enter='true'] {
+  animation: wb-row-in 160ms var(--wb-ease) both;
+}
+
+.wb-message-row[data-fresh='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(117, 97, 212, 0.08);
+  animation: wb-fresh 700ms var(--wb-ease) both;
+}
+
+/* Shimmer via transform (cheaper than background-position). */
+.wb-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.wb-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--wb-shimmer), transparent);
+  animation: wb-sweep 1.4s linear infinite;
+}
+
+@keyframes wb-sweep {
+  to {
+    transform: translateX(100%);
   }
 }
 
