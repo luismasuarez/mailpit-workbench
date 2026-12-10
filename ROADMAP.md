@@ -258,13 +258,14 @@ de pruebas.
 - **Goal:** repo, docs normativas, CI, límites, app vacía que arranca y shell base.
 - **Why now:** fija las reglas antes de que existan features que las rompan.
 - **Depends on:** S0.
+- **Plan:** [docs/plans/S1-foundation.md](docs/plans/S1-foundation.md).
 - **Deliverables:**
   - `DESIGN.md` con tokens y shell.
   - `AGENTS.md` con reglas del proyecto.
   - `docs/architecture.md`, `docs/domain-model.md`, `docs/mailpit-contract.md`.
   - Lint de límites de módulos.
   - `compose.yml` de distribución: workbench + Mailpit v1.34.1, solo loopback.
-  - `compose.override.yml` para desarrollo con recarga en caliente.
+  - Modo desarrollo en host (`pnpm dev`) contra el Mailpit del compose.
   - Perfil `inspector` que publica la UI de Mailpit solo bajo demanda.
   - Health, migraciones, envelope de errores, logging.
   - App vacía con el shell de navegación y banner de arranque (URL HTTP y SMTP).

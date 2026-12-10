@@ -57,7 +57,8 @@ La promesa es DX: un comando, una URL, cero pasos manuales. Docker pasa a ser re
 
 ## Consecuencias
 
-- **S1:** `compose.yml` de producto, `compose.override.yml` para desarrollo, perfil `inspector`,
+- **S1:** `compose.yml` de producto con la imagen construida, `pnpm dev` en host para
+  desarrollo, perfil `inspector`,
   banner, chaos activo y health. Sin webhook: el endpoint de ingesta aún no existe.
 - **S3:** webhook habilitado en el bundle, reconciliación por polling y prueba de ráfaga de 50
   mensajes. Crear un proyecto desde la UI escribe `project.yaml` sin editarlo a mano.

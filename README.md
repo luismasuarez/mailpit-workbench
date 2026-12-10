@@ -57,6 +57,7 @@ Disponible a partir de S1. El spike de S0 ya mide el bundle en
 | [`docs/domain-model.md`](docs/domain-model.md) | Entidades, invariantes, tags y workspace |
 | [`docs/mailpit-contract.md`](docs/mailpit-contract.md) | API v1.34.1, capacidades y límites reales |
 | [`docs/decisions/README.md`](docs/decisions/README.md) | ADRs y decisiones abiertas |
+| [`docs/plans/`](docs/plans/) | Planes de ejecución por slice |
 | [`spikes/README.md`](spikes/README.md) | Spike S0 reproducible y evidencia del stack |
 
 ## Principios
