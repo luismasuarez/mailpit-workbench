@@ -26,7 +26,7 @@ export function InboxToolbar({
         placeholder={`Buscar en ${scopeName}…`}
         aria-label={`Buscar en ${scopeName}`}
         title="Acepta la sintaxis de Mailpit: from:, to:, subject:, tag:, has:attachment…"
-        className="h-9 pr-9 pl-9"
+        className="h-9 pr-9 pl-9 focus-visible:ring-inset"
         onChange={(event) => onQueryChange(event.target.value)}
       />
       {query ? (
