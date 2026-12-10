@@ -359,7 +359,7 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 - **Botones:** primario violeta con texto blanco, highlight interior y sombra corta violeta; secundario sólido con borde; ghost transparente; destructivo rojo; icon button de 28–34 px. Alturas 28/32/34 px. Foco de 2 px con offset 2 y halo.
 - **Inputs:** fondo inset, borde border-strong, label arriba, ayuda y error asociados; focus con anillo violeta; los campos técnicos usan mono. Sin glass.
 - **Tablas:** superficie sólida; cabecera mono uppercase de 10 px; filas de 40 px; hover y selección; checkbox a la izquierda; acciones a la derecha; paginación en el footer. Nunca glass.
-- **Tabs:** underline o pill con indicador animado; 28–36 px de alto; sin glass.
+- **Tabs:** underline con indicador de acento (o pill con borde de acento); 28–36 px de alto; sin glass.
 - **StatusBadge:** 26 px, pill, icono de 12 px + label mono de 10 px + color semántico. PASS, FAIL, SKIP, ERROR, RUNNING, QUEUED, CHAOS. Nunca solo color.
 - **StatusDot:** 6 px; halo de 3 px solo en running o healthy; sin animación salvo running.
 - **Paneles:** surface sólida, header de 40 px, título de sección y acción; sin card dentro de card.
