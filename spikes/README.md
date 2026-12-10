@@ -62,7 +62,7 @@ modifica; el probe `contract` solo lo lee.
 
 ```text
 pass=11 fail=0 skip=1 error=0
-install_s=0.064 cold_start_ms=640 rss_kb=114316 loc=1183
+install_s=0.078 cold_start_ms=630 rss_kb=116376 loc=1379
 ```
 
 | Probe | Estado | Evidencia |
@@ -70,12 +70,12 @@ install_s=0.064 cold_start_ms=640 rss_kb=114316 loc=1183
 | `info` | pass | `v1.34.1`, OpenAPI `3.1.0`, API `v1` |
 | `list` | pass | `messages_count=7`, `count` extra tolerado, sin solapamiento |
 | `send_raw` | pass | `250`, `Message-ID` y tags `wb.project.spike`/`wb.spike.probe` |
-| `poll` | pass | encontrado por `message-id:` en 6 ms; cuerpo QP decodificado; `after:` con `tz=UTC` |
+| `poll` | pass | encontrado por `message-id:` en 7 ms; cuerpo QP decodificado; `after:` con `tz=UTC` |
 | `chaos` | pass | `451 Chaos sender error`; before/after restaurados |
 | `render` | pass | HTML/texto deterministas, `<script>` escapado, `/view` 200 |
-| `persist` | pass | 10k insert en 30.67 ms; página 0.39 ms; backup/restore 10k; lease OK |
+| `persist` | pass | 10k insert en 33.49 ms; página 0.41 ms; backup/restore 10k; lease OK |
 | `crash` | pass | 3/3 exactly-once; `resent=false`; `count=1` por corrida |
-| `serve` | pass | página y `/healthz` 200; CSP `frame-src`; iframe `sandbox=""` |
+| `serve` | pass | página y `/healthz` 200; preview y adjunto por proxy; CSP `frame-src 'self'` |
 | `contract` | pass | hash pinneado; relay/spam/chaos off; `/chaos` 400 compartido, 200 aislado |
 | `tests` | pass | `tsc --noEmit` + 3 tests |
 | `webhook` | skip | no habilitado; polling es el gate. Ver limitaciones |
@@ -85,6 +85,59 @@ tardó 0.382 s con el store ya poblado y descargó 63 paquetes; una instalación
 incluye la descarga y la compilación de `esbuild`. El umbral de C8 (120 s) se cumple con
 margen.
 `rss_kb` es el RSS del proceso que sirve la página, no el del harness.
+
+## Bundle local (compose de dos servicios)
+
+La unidad de distribución es un compose único con Mailpit y el spike, local y solo loopback:
+
+```bash
+docker compose -f spikes/compose.yml up --build
+```
+
+| Servicio | Imagen / build | Puertos publicados | Notas |
+|---|---|---|---|
+| `mailpit` | `axllent/mailpit:v1.34.1` | `127.0.0.1:1025:1025` | `MP_ENABLE_CHAOS=1`, volumen `mailpit-data:/data`; no publica 8025 |
+| `spike` | `spikes/ts/Dockerfile` | `127.0.0.1:8080:8080` | API `http://mailpit:8025`, SMTP `mailpit:1025`; healthcheck Node contra `/readyz` |
+
+- `depends_on` usa `condition: service_started`; el healthcheck del spike consulta
+  `http://mailpit:8025/readyz` con Node, porque la imagen de Mailpit no garantiza `curl`.
+- Sin `container_name`; los nombres los deriva el proyecto de compose.
+- El navegador solo habla con 8080: `/preview/*` y `/api/v1/*` se proxean server-side.
+  El iframe usa `/preview/latest.html` y los adjuntos salen por
+  `/api/v1/message/{id}/part/{partID}`. La página no enlaza a 8025.
+- El spike no monta `/data` ni toca la SQLite de Mailpit; solo API y SMTP.
+- Al arrancar, el spike espera `readyz` y envía un seed con asunto
+  `Spike bundle ready` y un adjunto `spike.txt`; el primer mensaje es visible sin pasos
+  manuales.
+- `MP_ENABLE_CHAOS=1` permite aplicar y restaurar chaos a través de 8080.
+
+En esta máquina 8080 y 1025 están ocupados por otros servicios, así que la medición usa
+overrides locales de puerto; el compose mantiene 8080/1025 por defecto:
+
+```bash
+MPW_HTTP_HOST_PORT=18080 MPW_SMTP_HOST_PORT=11025 bash spikes/measure-bundle.sh
+```
+
+El script mide el build, el arranque en frío hasta el seed visible, verifica los dos puertos
+loopback, el proxy de preview y adjunto, el chaos a través de 8080 y que `spike` no monta
+`/data`. El primer build instala `python3`, `make` y `g++` para `better-sqlite3`; es un coste
+de una sola vez. El arranque en frío se mide con la imagen ya construida y volúmenes nuevos.
+
+Resultado de la medición (2026-12-10, imagen ya construida, volúmenes nuevos):
+
+| Criterio | Resultado |
+|---|---|
+| Un comando | `docker compose -f spikes/compose.yml up --build` |
+| Puertos publicados | `127.0.0.1:18080->8080` y `127.0.0.1:11025->1025` en la medición local; por defecto 8080/1025. `8025` no se publica |
+| Navegador solo 8080 | preview y adjunto por proxy; la página no enlaza a 8025 |
+| Chaos por 8080 | `451` observado y restaurado |
+| Sin `/data` en spike | el volumen solo lo monta `mailpit` |
+| Arranque en frío | `cold_start_ms=1509` hasta el seed visible |
+| Build | `build_ms=1285` con caché; primer build completo ~2m30s |
+
+El `ps` muestra `8025/tcp` como puerto interno de la imagen de Mailpit, sin mapeo al host:
+no es un puerto publicado. La evidencia está en
+`spikes/results/2026-12-10/bundle.json`.
 
 ## Decisión
 
@@ -115,6 +168,11 @@ Si un gate de TS falla:
   son S1.
 - **Motor de plantillas:** Handlebars es solo para el spike. La decisión final es
   S4/ADR-0005.
+- **Imagen del bundle:** es una imagen de spike con Node y devDependencies. La imagen base
+  de producción y el puerto final se deciden en S1.
+- **Proxy de adjuntos:** el spike bufferea la respuesta en memoria y expone `/api/v1/*`
+  por 8080 para cubrir preview, adjuntos y chaos; S1 reduce el proxy a endpoints concretos,
+  añade límites de tamaño y streaming.
 - **Integridad de MIME:** se compara semánticamente. Mailpit antepone `Received` y
   `Return-Path`; un hash byte a byte fallaría por diseño.
 

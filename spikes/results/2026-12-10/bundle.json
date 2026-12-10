@@ -1,0 +1,13 @@
+{
+  "build_ms": 1285,
+  "cold_start_ms": 1509,
+  "http_host_port": 18080,
+  "smtp_host_port": 11025,
+  "services": 2,
+  "mailpit_image": "axllent/mailpit:v1.34.1",
+  "seed_visible": true,
+  "preview_proxy": true,
+  "attachment_proxy": true,
+  "chaos_restored": true,
+  "spike_data_mount": false
+}
