@@ -1,0 +1,40 @@
+{
+  "name": "mailpit-workbench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm build:contracts && pnpm --filter @mpw/workbench dev",
+    "build": "pnpm build:contracts && pnpm --filter @mpw/workbench build",
+    "build:contracts": "pnpm --filter @mpw/contracts build",
+    "start": "pnpm --filter @mpw/workbench start",
+    "typecheck": "pnpm build:contracts && pnpm --filter @mpw/contracts typecheck && pnpm --filter @mpw/workbench typecheck",
+    "lint": "eslint .",
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "format:check": "prettier --check .",
+    "lint:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs --exclude '^apps/workbench/test/fixtures/'",
+    "test": "pnpm build:contracts && vitest run",
+    "test:e2e": "playwright test --config apps/workbench/playwright.config.ts",
+    "check": "pnpm lint && pnpm lint:md && pnpm format:check && pnpm lint:boundaries && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "jsdom": "31.0.1",
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

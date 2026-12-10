@@ -1,6 +1,6 @@
 # ADR-0004 — Formato del workspace
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-09
 - **Supersedes:** —
 - **Superseded by:** —
@@ -17,8 +17,8 @@ transacciones, que no encajan bien en archivos sueltos.
 
 ## Decisión
 
-**Propuesta:** workspace **file-first** para definiciones y base de datos para estado de
-ejecución.
+**Decisión:** workspace **file-first** para definiciones y base de datos para estado de
+ejecución. Aceptada en S1 (D-005).
 
 ```text
 workspace/

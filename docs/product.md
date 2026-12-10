@@ -231,9 +231,16 @@ rechaza; el estado nunca dice `delivered`; la comparación muestra solo diferenc
 ## 9. Preguntas abiertas
 
 1. ¿El workbench se adjunta siempre al Mailpit de dotfiles o también puede levantar uno propio?
+   Resuelto en ADR-0006: el bundle levanta su propio Mailpit y adjuntarse a uno externo sigue
+   soportado.
 2. ¿Quién configura `MP_WEBHOOK_URL` y `MP_ENABLE_CHAOS`? ¿El workbench solo muestra el snippet?
-3. ¿Se archivan cuerpos de mensajes o solo metadatos, checks y evidencia?
+   El bundle configura chaos; el webhook se habilita en S3.
+3. ¿Se archivan cuerpos de mensajes o solo metadatos, checks y evidencia? Resuelto en D-009:
+   metadatos y checks; artefactos opcionales y configurables.
 4. ¿El release puede enviar a correo real o solo a un segundo Mailpit/relay de pruebas?
-5. ¿Plantillas en HTML puro, MJML o ambos? ¿Quién hace el CSS inline?
-6. ¿Un solo operador o varios? Si varios, ¿cada uno con su Mailpit?
-7. ¿Licencia del workbench: open source o privado?
+   Pendiente para S8 (D-010).
+5. ¿Plantillas en HTML puro, MJML o ambos? ¿Quién hace el CSS inline? Pendiente para S4
+   (D-007).
+6. ¿Un solo operador o varios? Si varios, ¿cada uno con su Mailpit? Resuelto en D-008:
+   single-operator en v1; sin RBAC.
+7. ¿Licencia del workbench: open source o privado? Pendiente de decisión antes de publicar.

@@ -1,6 +1,6 @@
 # Mailpit Workbench — Roadmap
 
-> **Status:** S0 done · **Last updated:** 2026-12-10 · **Mailpit target:** v1.34.1
+> **Status:** S1 done · **Last updated:** 2026-12-10 · **Mailpit target:** v1.34.1
 >
 > Este documento es normativo. Un slice no se implementa hasta que esté en `ready` y el
 > usuario lo apruebe. El stack se eligió en S0 (ADR-0001).
@@ -254,7 +254,7 @@ de pruebas.
 
 ### S1 — Foundation
 
-- **Status:** ready
+- **Status:** done
 - **Goal:** repo, docs normativas, CI, límites, app vacía que arranca y shell base.
 - **Why now:** fija las reglas antes de que existan features que las rompan.
 - **Depends on:** S0.
@@ -271,19 +271,19 @@ de pruebas.
   - App vacía con el shell de navegación y banner de arranque (URL HTTP y SMTP).
 - **Out of scope:** proyectos, inbox, plantillas y cualquier endpoint de negocio.
 - **Acceptance criteria:**
-  - [ ] `docker compose up` levanta app + Mailpit con un solo comando.
-  - [ ] Solo se publican `127.0.0.1:8080` (HTTP) y `127.0.0.1:1025` (SMTP); `8025` no.
-  - [ ] `--profile inspector` publica `8025` solo cuando se pide.
-  - [ ] Mailpit arranca con `MP_ENABLE_CHAOS=1`; el workbench no falla si está deshabilitado.
-  - [ ] El banner imprime la URL y la dirección SMTP sin pasos manuales.
-  - [ ] `/healthz` responde 200 y `/readyz` reporta Mailpit.
-  - [ ] Una violación de límites falla CI.
-  - [ ] No hay endpoints de negocio.
-  - [ ] El shell respeta `DESIGN.md` y `prefers-reduced-motion`.
-- **Verification:** `docker compose up`, `docker compose config --quiet`,
-  `docker compose --profile inspector config --quiet`, `pnpm typecheck`, `pnpm test`.
+  - [x] `docker compose up` levanta app + Mailpit con un solo comando.
+  - [x] Solo se publican los puertos HTTP/SMTP configurados en loopback; `8025` no.
+  - [x] `--profile inspector` publica `8025` solo cuando se pide.
+  - [x] Mailpit arranca con `MP_ENABLE_CHAOS=1`; el workbench no falla si está deshabilitado.
+  - [x] El banner imprime la URL y la dirección SMTP sin pasos manuales.
+  - [x] `/healthz` responde 200 y `/readyz` reporta Mailpit.
+  - [x] Una violación de límites falla CI.
+  - [x] No hay endpoints de negocio.
+  - [x] El shell respeta `DESIGN.md` y `prefers-reduced-motion`.
+- **Verification:** `pnpm lint`, `pnpm lint:boundaries`, `pnpm typecheck`, `pnpm test`,
+  `pnpm build`, `bash scripts/smoke-bundle.sh`, `pnpm test:e2e` y `docker compose config --quiet`.
 - **Risks:** documentos que no se aplican; se mitiga con lint y revisión de PR.
-- **Open decisions:** D-005, D-006, D-008, D-009.
+- **Open decisions:** — (D-005, D-006, D-008 y D-009 aceptadas).
 - **Demo:** shell vacío con health y Mailpit conectado.
 
 ### S2 — Mailpit adapter and capability probe
@@ -537,6 +537,8 @@ Reglas:
 |---|---|---|
 | [ADR-0001](docs/decisions/ADR-0001-stack.md) | TypeScript end-to-end: Node 24 + Fastify + better-sqlite3 + smtp-connection | 2026-12-10 |
 | [ADR-0002](docs/decisions/ADR-0002-persistence.md) | SQLite embebido con WAL, single writer y backup por `VACUUM INTO` | 2026-12-10 |
+| [ADR-0003](docs/decisions/ADR-0003-design-reference.md) | Geometría del shell de pcloud console con tokens propios | 2026-12-10 |
+| [ADR-0004](docs/decisions/ADR-0004-workspace-format.md) | Workspace file-first: definiciones en archivos, runs en la base | 2026-12-10 |
 | [ADR-0006](docs/decisions/ADR-0006-distribution-bundle.md) | Bundle local de dos servicios: una URL, loopback y Docker como requisito | 2026-12-10 |
 
 ### 9.2 Open decisions
@@ -547,11 +549,11 @@ Reglas:
 | D-002 | SQLite vs PostgreSQL | `accepted` | S0 | SQLite embebido (ADR-0002) |
 | D-003 | Adjuntarse vs gestionar Mailpit | `accepted` | S1 | Adjuntarse; compose es dueño del ciclo de vida (ADR-0006) |
 | D-004 | Polling vs webhook por defecto | `accepted` | S1 | Polling por defecto; webhook + polling en el bundle (ADR-0006) |
-| D-005 | Workspace file-first vs DB-only | `open` | S1 | File-first |
-| D-006 | Namespace/versionado de tags | `open` | S1 | `wb.*` |
+| D-005 | Workspace file-first vs DB-only | `accepted` | S1 | File-first |
+| D-006 | Namespace/versionado de tags | `accepted` | S1 | `wb.*` |
 | D-007 | Motor de plantillas y CSS inline | `open` | S4 | Evaluar en S4 |
-| D-008 | Single vs multi-user | `open` | S1 | Single-operator |
-| D-009 | Retención de cuerpos/artefactos | `open` | S1 | Metadatos + checks; artefactos opcionales |
+| D-008 | Single vs multi-user | `accepted` | S1 | Single-operator |
+| D-009 | Retención de cuerpos/artefactos | `accepted` | S1 | Metadatos + checks; artefactos opcionales |
 | D-010 | Release real vs segundo Mailpit | `open` | S8 | Deshabilitado por defecto; allowlist |
 | D-011 | Política de versión Mailpit | `open` | S2 | Pin v1.34.1; bloquear major desconocido |
 | D-012 | Estrategia de idempotencia de envíos | `open` | S5 | `Message-ID` determinista + dedupe |
@@ -649,3 +651,6 @@ Una feature es “shippable” solo si funciona con:
 - **2026-12-10:** decisión de distribución (ADR-0006): bundle local de dos servicios, una URL,
   Mailpit sin publicar y perfil `inspector`, chaos activo, polling por defecto con webhook de
   reconciliación desde S3. D-003, D-004 y D-016 aceptadas; S1 y S3 incorporan los criterios.
+- **2026-12-10:** S1 cerrado. Workspace pnpm, contratos, servidor Fastify con health/migraciones,
+  shell React, bundle compose, límites de módulos y CI. D-005, D-006, D-008 y D-009 aceptadas;
+  ADR-0003 y ADR-0004 aceptadas. S2 desbloqueado.

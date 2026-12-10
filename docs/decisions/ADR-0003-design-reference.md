@@ -1,6 +1,6 @@
 # ADR-0003 — Referencia de diseño
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-09
 - **Supersedes:** —
 - **Superseded by:** —
@@ -22,9 +22,10 @@ lugar de una herramienta de correo densa.
 
 ## Decisión
 
-**Propuesta:** usar la **geometría del shell de `pcloud/apps/console`** y los **tokens
+**Decisión:** usar la **geometría del shell de `pcloud/apps/console`** y los **tokens
 semánticos de `portal_cloud`**, con una paleta propia de Mailpit Workbench. **No** usar
-`pcloud/DESIGN.md` raíz como dirección visual de la app.
+`pcloud/DESIGN.md` raíz como dirección visual de la app. Aceptada en S1 con el shell
+implementado.
 
 Prioridad:
 

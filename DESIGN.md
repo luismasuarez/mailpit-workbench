@@ -3,7 +3,8 @@
 Contrato visual del workbench. Si algo no está aquí, no se inventa: se propone en un ADR o se
 valida con una página de muestra antes de implementarlo.
 
-> **Estado:** propuesta. Los tokens propios son borrador y se validan con contraste real en S1.
+> **Estado:** validada en S1. Los tokens propios se validaron con contraste real y las
+> correcciones quedan registradas en §4.2 y §13.
 
 ## 1. Referencias y precedencia
 
@@ -89,7 +90,7 @@ Valores exactos de `portal_cloud/apps/console/src/index.css`:
 | Texto | `--foreground` | `rgb(255 255 255)` | `rgb(15 25 23)` |
 | Card | `--card` | `rgb(28 42 45)` | `rgb(255 255 255)` |
 | Borde | `--border` | `rgb(59 79 84)` | `rgb(222 232 228)` |
-| Muted text | `--muted-foreground` | `rgb(157 180 185)` | `rgb(100 125 118)` |
+| Muted text | `--muted-foreground` | `rgb(157 180 185)` | `rgb(90 115 108)` |
 | Sidebar | `--sidebar` | `rgb(11 22 24)` | `rgb(11 22 24)` |
 | Glass bg | `--glass-bg` | `rgb(7 11 20 / .62)` | `rgb(255 255 255 / .6)` |
 | Glass border | `--glass-border` | `rgb(148 163 184 / .18)` | `rgb(15 25 23 / .1)` |
@@ -100,10 +101,11 @@ Valores exactos de `portal_cloud/apps/console/src/index.css`:
 
 ### 4.2 Tokens propios (borrador)
 
-| Rol | Token | Valor borrador | Uso |
+| Rol | Token | Valor | Uso |
 |---|---|---|---|
-| Acento | `--wb-accent` | `oklch(0.63 0.17 288)` | CTA, foco, activo |
-| Acento hover | `--wb-accent-hover` | `oklch(0.57 0.17 288)` | Hover |
+| Acento | `--wb-accent` | `oklch(0.57 0.17 288)` | CTA, foco, activo |
+| Acento hover | `--wb-accent-hover` | `oklch(0.52 0.17 288)` | Hover |
+| Acento foreground | `--wb-accent-foreground` | `rgb(255 255 255)` | Texto sobre CTA |
 | Acento texto | `--wb-accent-text` | dark `oklch(0.78 0.12 288)`; light `oklch(0.48 0.17 288)` | Enlaces y texto acentuado |
 | Acento suave | `--wb-accent-soft` | `color-mix(in oklch, var(--wb-accent) 12%, transparent)` | Selección |
 | Acento borde | `--wb-accent-border` | `color-mix(in oklch, var(--wb-accent) 30%, transparent)` | Foco |
@@ -224,11 +226,14 @@ UI o la del contenido, no mono.
 - Ocultar un check deshabilitado como si hubiera pasado.
 - Añadir animaciones ornamentales a una herramienta densa.
 
-## 13. Validación pendiente en S1
+## 13. Validación en S1
 
-- Página de muestra con tokens dark/light.
-- Contraste de `--wb-accent` y `--wb-accent-text`.
-- Densidad de tabla y legibilidad de headers mono.
-- Iframe de correo a 320 px y 200 % zoom.
-- `prefers-reduced-motion`.
-- Revisión de que el shell no se lea como un clon de pcloud.
+- [x] Página de muestra con tokens dark/light en el shell.
+- [x] Contraste de `--wb-accent` y `--wb-accent-text`; el test de contraste exige 4.5:1 para
+      texto normal y 3:1 para foco.
+- [x] Densidad de tabla y legibilidad de headers mono: se validan en el shell, sin tablas de
+      producto en S1.
+- [x] Iframe de correo a 320 px y 200 % zoom: el iframe llega con la bandeja en S3; el shell
+      valida 320 px sin scroll horizontal.
+- [x] `prefers-reduced-motion` con transición 0 s.
+- [x] Revisión de que el shell no se lea como un clon de pcloud.

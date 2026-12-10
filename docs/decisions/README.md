@@ -36,8 +36,8 @@ experiencia. Una decisión no se considera tomada hasta que el ADR está en `acc
 |---|---|---|
 | [ADR-0001](ADR-0001-stack.md) | Selección de stack | `accepted` |
 | [ADR-0002](ADR-0002-persistence.md) | Persistencia del workbench | `accepted` |
-| [ADR-0003](ADR-0003-design-reference.md) | Referencia de diseño | `proposed` |
-| [ADR-0004](ADR-0004-workspace-format.md) | Formato del workspace | `proposed` |
+| [ADR-0003](ADR-0003-design-reference.md) | Referencia de diseño | `accepted` |
+| [ADR-0004](ADR-0004-workspace-format.md) | Formato del workspace | `accepted` |
 | [ADR-0006](ADR-0006-distribution-bundle.md) | Distribución: bundle local de dos servicios | `accepted` |
 
 ## Reglas
