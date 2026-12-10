@@ -1,0 +1,60 @@
+PROMPT DE PANTALLA — M-10 · Inbox móvil
+
+Genera una pantalla web móvil de 390x844 para Mailpit Workbench: la bandeja del proyecto "Franka".
+No reutilices el layout desktop comprimido; adapta la jerarquía, las acciones y la densidad.
+
+SHELL MÓVIL
+
+Sin sidebar fija. Header de 56 px con:
+- botón hamburguesa que abre el drawer del shell (misma sidebar, ancho completo, `top:8px;
+  bottom:8px; left:8px`);
+- project switcher compacto "Franka" con punto de color y chevron;
+- icono de búsqueda que enfoca la barra de búsqueda;
+- icono "···" con "Marcar todo como leído", "Eliminar todo", "Abrir Mailpit" y "Settings".
+El header tiene fondo glass del shell, pero la lista no. El footer de capacidades se compacta a una
+sola línea con el estado de Mailpit (por ejemplo "Mailpit v1.34.1 · live") y omite el detalle de
+webhook/chaos/relay; el chip de estado también aparece en el header.
+
+CONTENIDO
+
+Título "Inbox" 20/600 y meta "12 mensajes · 3 sin leer · último hace 2 min". Debajo, chips de filtro
+en scroll horizontal: "Todos" activo, "No leídos", "Con adjuntos", "Filtros". A la derecha, un botón
+de refresh de 32 px.
+
+Lista a ancho completo, filas de 64 px, separadas por borde:
+- punto de no leído de 6 px y barra izquierda de 2 px en la fila activa;
+- remitente 13/600, subject 13/500 truncado a una línea, snippet 12/400 oculto si el ancho es muy
+  pequeño;
+- tag de proyecto en mono 10 px, hora 11 px mono a la derecha, clip si tiene adjunto.
+Ejemplos: "Tu voucher está listo" (no leída, seleccionada), "Factura #1042 pagada" (adjunto),
+"Bienvenida a Franka", "Resumen semanal" (Sin proyecto).
+Paginación compacta al pie: "1–12 de 12" y flechas; el selector de tamaño vive en "···".
+
+BARRA INFERIOR
+
+Una barra fija de 56 px con dos acciones: "Actualizar" (icono + label) y "Filtros" (icono + label).
+No uses FAB. Si hay un mensaje seleccionado, la barra se convierte en "Abrir", "Marcar leído/no
+leído" y "Eliminar"; las acciones destructivas abren el diálogo de M-06. Deja espacio para el safe
+area inferior.
+
+DRAWER
+
+El drawer del shell muestra la marca, project switcher, grupos WORKSPACE y OPERATIONS, Settings y
+"About" discreto. El fondo detrás es un scrim; el drawer se cierra con tap fuera, Escape o el botón
+de cerrar. No anides glass dentro del drawer.
+
+ESTADOS
+
+- Empty state: icono de sobre, "Aún no hay correos en Franka", snippet SMTP y X-Tags copiables en
+  bloques apilados, botón "Abrir Mailpit"; el resto se simplifica.
+- Offline: banner compacto de dos líneas; la lista stale sigue visible; acciones de escritura
+  deshabilitadas.
+- Búsqueda: la barra se expande a pantalla completa con autocompletado y chips; el botón de cerrar
+  vuelve a la lista.
+- Loading: skeleton de 6 filas de 64 px, no spinner suelto.
+
+ACCESIBILIDAD
+
+Targets de 44 px mínimo; labels visibles o `aria-label`; foco visible; contraste 4.5:1; scroll
+horizontal solo en chips, nunca en la página; `prefers-reduced-motion` sin pulsos. El punto de no
+leído tiene texto accesible. El drawer atrapa el foco y lo devuelve al botón hamburguesa.

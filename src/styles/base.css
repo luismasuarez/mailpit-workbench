@@ -1,0 +1,217 @@
+@import './tokens.css';
+
+/* ---------- Reset ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--wb-bg);
+  color: var(--wb-on-surface);
+  font: var(--wb-text-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+a {
+  color: var(--wb-tertiary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--wb-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(117, 97, 212, 0.22);
+  border-radius: var(--wb-radius-sm);
+}
+
+::selection {
+  background: rgba(117, 97, 212, 0.34);
+  color: var(--wb-on-surface);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Scrollbars ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wb-border) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--wb-border);
+  border: 3px solid transparent;
+  border-radius: var(--wb-radius-full);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--wb-border-strong);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- App field (grid + two soft lights) ---------- */
+
+.wb-field {
+  position: relative;
+  min-height: 100%;
+  isolation: isolate;
+}
+
+.wb-field::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    linear-gradient(to right, var(--wb-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--wb-grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 20%, transparent 78%);
+  pointer-events: none;
+}
+
+.wb-field::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(520px 420px at 8% 92%, var(--wb-glow-a), transparent 70%),
+    radial-gradient(620px 480px at 94% 18%, var(--wb-glow-b), transparent 72%);
+  filter: blur(90px);
+  pointer-events: none;
+}
+
+/* ---------- Glass ---------- */
+
+.wb-glass {
+  background: linear-gradient(180deg, var(--wb-glass-top), var(--wb-glass-bottom));
+  border: 1px solid var(--wb-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--wb-glass-highlight),
+    var(--wb-shadow-lg);
+  backdrop-filter: blur(var(--wb-glass-blur)) saturate(var(--wb-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--wb-glass-blur)) saturate(var(--wb-glass-saturate));
+  border-radius: var(--wb-radius-xl);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .wb-glass {
+    background: var(--wb-glass-fallback);
+  }
+}
+
+/* ---------- Mono helpers ---------- */
+
+.wb-mono {
+  font-family: var(--wb-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--wb-tracking-mono);
+}
+
+.wb-label-mono {
+  font: var(--wb-text-label-mono);
+  letter-spacing: var(--wb-tracking-label);
+  text-transform: uppercase;
+  color: var(--wb-text-muted);
+}
+
+.wb-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Page transition ---------- */
+
+@keyframes wb-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wb-page-enter {
+  animation: wb-page-in var(--wb-motion-page) var(--wb-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-page-enter {
+    animation: none;
+  }
+}

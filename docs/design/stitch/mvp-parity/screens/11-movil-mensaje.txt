@@ -1,0 +1,64 @@
+PROMPT DE PANTALLA — M-11 · Mensaje móvil
+
+Genera una pantalla web móvil de 390x844 para Mailpit Workbench: el mensaje "Tu voucher está listo"
+del proyecto Franka, abierto. Debe conservar la lectura, los tags, los adjuntos y las acciones
+principales sin convertir el detalle desktop en una miniatura.
+
+HEADER
+
+Barra superior de 56 px con:
+- botón back circular a la izquierda (vuelve a la lista preservando filtros y scroll);
+- título del asunto en 15/600 truncado a dos líneas;
+- botón "···" con "Marcar como no leído", "Descargar .eml", "Abrir en Mailpit", "Copiar
+  Message-ID" y "Eliminar mensaje" en rojo.
+Debajo, una línea meta: "Franka · hace 2 min · 48 KB" y el tag de proyecto en mono 10 px. El tag de
+proyecto es gestionado, sin x.
+
+TABS Y PREVIEW
+
+Tabs en scroll horizontal, sin scroll de página: "Vista previa" activa, "Headers", "Checks 0",
+"Adjuntos 1". En la toolbar del preview, un selector "Fuente: Renderizado" y un botón "Detalles" que
+abre la sheet del inspector. No muestres los toggles phone/tablet/display en móvil; el iframe se
+ajusta al ancho con un margen de 8 px.
+El lienzo blanco del correo ocupa el ancho disponible, con el mismo contenido del voucher. Sobre el
+lienzo, la franja "Imágenes remotas bloqueadas · Cargar imágenes". Mantén el iframe sandbox y el
+título accesible.
+
+BARRA INFERIOR
+
+Barra fija de 56 px sobre el safe area:
+- "Marcar como no leído" (icono + label corto);
+- "Descargar" (icono + label) que abre el menú de formatos;
+- "Eliminar" en rojo, que abre el diálogo de M-06.
+Si el mensaje está podado, las acciones de descarga y preview se deshabilitan con razón.
+
+SHEET DE DETALLES
+
+Sheet inferior de 80 % de altura, con handle y scroll interno:
+- REMITENTE / PARA / FECHA;
+- ETIQUETAS: tag de proyecto y etiquetas globales; "Cambiar proyecto" y "Añadir etiqueta"
+  deshabilitado si no aplica;
+- CHECKS: HTML "S6", Links "S6", Spam "No disponible";
+- ADJUNTOS: lista con tamaño y "Descargar";
+- ACCIONES: "Marcar como no leído", "Descargar .eml", "Abrir en Mailpit";
+- METADATOS: Message-ID, tamaño, creado, proyecto, corrida, con copiar.
+La sheet no usa glass, se cierra con swipe o botón, atrapa el foco y devuelve el foco al botón
+"Detalles".
+
+TOAST
+
+Al abrir, toast "Marcado como leído · Deshacer" sobre la barra inferior, con `role="status"`. En
+read-only, "Marcado como leído en local; Deshacer no disponible" sin botón.
+
+ESTADOS
+
+- Adjuntos: la tab muestra cards de 72 px con icono, nombre y tamaño; descarga únicamente.
+- Sin HTML: abre "Texto" y muestra el HTML seguro del BFF.
+- Error de preview: ErrorState con "Reintentar"; el resto del detalle sigue visible.
+- Podado: reemplaza el preview por el estado de M-09 y deshabilita descargas.
+- Loading: skeleton del header y del lienzo, no spinner suelto.
+
+ACCESIBILIDAD
+
+Targets de 44 px; tabs con `role="tablist"` y flechas; sheet con `aria-modal` y focus trap; iframe
+con title; contraste 4.5:1; sin scroll horizontal a 320 px; `prefers-reduced-motion` sin pulsos.

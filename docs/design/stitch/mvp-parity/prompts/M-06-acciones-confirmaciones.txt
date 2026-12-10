@@ -1,0 +1,128 @@
+PREAMBULO GLOBAL
+
+Diseña una aplicación web de escritorio para desarrolladores llamada Mailpit Workbench: un plano de
+control local para probar correo transaccional con Mailpit. Es una herramienta densa, precisa y
+calmada; no es una landing, no es un cliente de correo genérico y no es un dashboard de marketing.
+
+Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
+superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
+formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
+marca de Mailpit o pcloud; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
+glass; nada de glass en tablas, formularios, código o preview de correo.
+
+Paleta: fondo #101f22; sidebar #0b1618; superficies #1c2a2d y #223236; inset #0c1114; acento
+#7561d4; hover #6851c3; texto acentuado #b4abff; lavado #231f38; texto #ffffff; muted #9db4b9;
+borde #3b4f54; borde fuerte #6a8288; éxito #04ab62; warning #d29922; error #dc2626 y texto de error
+#f87171; canvas de correo #ffffff; código #0c1114. Usa el DESIGN.md adjunto como fuente de tokens;
+no inventes colores.
+
+Tipografía: Outfit para UI y títulos; JetBrains Mono solo para IDs, tags, headers, timings, código y
+labels. Escala densa: título 20/600, sección 14/600, cuerpo 13.5/400, label mono 10/500 uppercase
+con tracking .14em, código 12. Sin serif.
+
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de
+240 px (colapsable a 56) y main glass, que integra un header de 56 px, el contenido y el footer de
+capacidades. Fondo con rejilla de 64 px enmascarada y dos blobs violeta/índigo al 10–16 % de
+opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y OPERATIONS. El header del main
+lleva el colapso del sidebar, el breadcrumb, el estado de Mailpit, ⌘K y el tema. Footer de
+capacidades siempre visible dentro del main: Mailpit v1.34.1, webhook off, chaos off, relay off.
+
+Estados: PASS verde, FAIL rojo claro, SKIP gris, ERROR ámbar, RUNNING violeta, QUEUED neutro, CHAOS
+ámbar rayado. Siempre icono + texto + color; nunca solo color. No usar delivered; el máximo es
+accepted.
+
+Contraste: texto normal mínimo 4.5:1 sobre su fondo real; foco mínimo 3:1; bordes interactivos
+visibles. No usar #7561d4 como texto sobre oscuro; para texto usar #b4abff. No usar #dc2626 como
+texto sobre oscuro; usar #f87171.
+
+UI en español neutro. Copy de desarrollador, directo, sin marketing, sin emojis. Iconos lineales de
+16 px, stroke 1.5, estilo Lucide. Sin fotos, sin avatares de personas, sin ilustraciones 3D.
+
+NO: hero, serif, gradientes de marketing, texto con gradiente, neón ciberpunk, glass en tablas,
+glass dentro de glass, cards flotantes por todas partes, dashboard genérico de SaaS, sombras difusas
+enormes, texto gris claro sobre gris, bordes arcoíris, emojis como iconos, New ✨, métricas falsas,
+gráficos decorativos, FAB.
+
+PROMPT DE PANTALLA — M-06 · Acciones, selección y confirmaciones
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la bandeja de Franka con el
+diálogo "Eliminar mensajes" abierto. El objetivo es que las acciones destructivas y de bulk de
+Mailpit tengan un flujo explícito, seguro y reversible cuando corresponda. Mailpit borra un mensaje
+sin confirmar; nosotros no copiamos ese riesgo.
+
+PANTALLA BASE
+
+La misma shell de M-01, con la lista de mensajes y el preview. Detrás del diálogo, el menú
+"Acciones" está abierto en la cabecera: "Marcar todo como leído" (deshabilitado si no hay no leídos,
+con razón "No hay mensajes sin leer"), "Eliminar todo" en rojo y "Seleccionar mensajes" como acción
+posterior. La lista muestra 12 mensajes, 3 no leídos, con filas de 68 px.
+
+DIÁLOGO PRINCIPAL: ELIMINAR TODO
+
+Diálogo centrado de 480 px, superficie sólida, borde de 1 px, radio 14 px, sin glass. Header con
+icono de warning ámbar, título "Eliminar 12 mensajes" y botón de cerrar. Cuerpo:
+- "Se eliminarán de Mailpit y del índice local. Esta acción no se puede deshacer."
+- chips de alcance: "Proyecto: Franka" y "Filtros: Todos".
+- una línea mono con el conteo exacto: "12 mensajes · 3 sin leer".
+- un checkbox "Entiendo que se eliminarán también los adjuntos y el .eml" desmarcado; el CTA
+  "Eliminar 12 mensajes" permanece deshabilitado hasta marcarlo.
+Footer: "Cancelar" (ghost) y "Eliminar" (rojo, deshabilitado hasta el checkbox). El foco inicial va
+a "Cancelar"; Escape cierra; el foco vuelve a "Acciones". El botón rojo no usa el violeta de acento.
+
+VARIANTES DEL MISMO SISTEMA (descríbelas en el prompt, no las dibujes todas)
+
+1. Eliminar un mensaje: diálogo de 440 px, "Eliminar mensaje", subject "Tu voucher está listo",
+   texto "Se eliminará de Mailpit y del índice local. No se puede deshacer.", Cancelar / Eliminar.
+   Sin checkbox; el CTA se habilita al abrir.
+2. Marcar todo como leído: diálogo de 440 px, "Marcar 3 mensajes como leídos", chips "Proyecto:
+   Franka" + "Filtros: Todos", texto "Podrás volver a marcarlos como no leídos uno a uno.",
+   Cancelar / Confirmar en violeta.
+3. Marcar todo como no leído: mismo patrón, con conteo y alcance.
+4. Purga de proyecto: diálogo typed "PURGE franka" con CTA destructivo deshabilitado hasta que el
+   texto coincida; solo desde Settings > Proyecto.
+5. Toast de éxito: "12 mensajes eliminados" con acción "Ver papelera" si existe; para marcar leído,
+   "3 mensajes marcados como leídos" con "Deshacer" durante 5 s.
+
+SELECCIÓN Y BULK BAR (ESTADO POSTERIOR)
+
+En una segunda variante de la pantalla, la lista muestra checkboxes de 16 px en hover y selección; 4
+mensajes seleccionados con barra violeta. En la parte inferior del main aparece una BulkActionBar
+sólida de 52 px: "4 seleccionados", "Marcar como leído", "Marcar como no leído", "Descargar .eml",
+"Eliminar" en rojo y "Cancelar selección". La barra no tapa el footer de capacidades; se eleva 8 px
+sobre el borde inferior del main. El conteo se anuncia con `aria-live`.
+
+REGLAS DE COPY
+
+- Usa conteos reales y el alcance exacto: "12 mensajes de Franka", "3 mensajes sin proyecto",
+  "5 resultados de la búsqueda".
+- No digas "delivered"; no prometas undo de un borrado.
+- "Eliminar" siempre en rojo; "Marcar como leído" en violeta; "Cancelar" ghost.
+- No incluyas la opción "No volver a preguntar" para eliminar. La confirmación es obligatoria.
+- Para marcar todo leído, el diálogo es opcional si el usuario lo desactiva en Settings; el borrado
+  nunca se salta.
+
+ESTADOS
+
+- Acción en curso: CTA con spinner y texto "Eliminando…"; el resto del diálogo se deshabilita.
+- Error: banner rojo dentro del diálogo, "No se pudieron eliminar 2 de 12 mensajes. Reintentar los
+  fallidos." con detalle en un enlace.
+- Permiso insuficiente / read-only: CTA deshabilitado con razón "Mailpit está en solo lectura".
+- Lista vacía: "No hay mensajes que eliminar"; el diálogo no se abre.
+
+ACCESIBILIDAD
+
+`role="dialog"`, `aria-modal="true"`, `aria-labelledby`, focus trap, Escape, retorno de foco. El
+checkbox y el CTA tienen label y estado. Los toasts usan `role="status"`. Los botones destructivos
+tienen contraste 4.5:1 y no dependen solo del color.
+
+EVITA TERMINANTEMENTE
+
+No hero ni sección de marketing. No serif. No gradientes de fondo morados ni texto con gradiente.
+No neón ciberpunk ni halos de colores. No glass en tablas, formularios, código, previews, chips o
+badges. No glass dentro de glass. No cards de glass anidadas. No dashboard de cards genérico. No
+métricas inventadas ni gráficos decorativos. No fotos, avatares de personas ni ilustraciones 3D. No
+emojis como iconos. No badges New ✨. No esquinas rectas mezcladas con pills por todas partes. No
+texto gris claro sobre gris oscuro. No texto violeta #7561d4 sobre oscuro. No rojo #dc2626 como
+texto sobre oscuro. No “delivered”. No sombras gigantes y difusas. No FAB. No más de un acento.
+No más de una dirección de luz. No animaciones ornamentales.

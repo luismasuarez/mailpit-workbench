@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>M-08 · Inbox vacía y sin resultados — Mailpit Workbench</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#cfe7ec",
+            "on-primary-fixed": "#1c0062",
+            "surface-container": "#0c2327",
+            "inverse-primary": "#604bbe",
+            "secondary-container": "#3d4b4f",
+            "tertiary-fixed-dim": "#58df90",
+            "on-tertiary-fixed": "#00210e",
+            "inverse-surface": "#cfe7ec",
+            "surface-dim": "#01161a",
+            "on-secondary-fixed-variant": "#3b494c",
+            "error": "#ffb4ab",
+            "primary-fixed-dim": "#cabeff",
+            "on-primary-container": "#fdf8ff",
+            "tertiary": "#58df90",
+            "on-primary-fixed-variant": "#4831a4",
+            "secondary-fixed": "#d6e5e9",
+            "surface-variant": "#23383c",
+            "surface-container-high": "#182d31",
+            "tertiary-fixed": "#76fca9",
+            "on-surface-variant": "#c9c4d5",
+            "background": "#01161a",
+            "surface-container-low": "#081f23",
+            "outline-variant": "#484553",
+            "primary-container": "#7561d4",
+            "surface-container-lowest": "#001114",
+            "on-tertiary-container": "#eaffeb",
+            "on-primary": "#31118e",
+            "on-error-container": "#ffdad6",
+            "surface-tint": "#cabeff",
+            "surface-bright": "#273d41",
+            "inverse-on-surface": "#1e3438",
+            "primary-fixed": "#e6deff",
+            "on-error": "#690005",
+            "on-surface": "#cfe7ec",
+            "on-tertiary": "#00391d",
+            "on-secondary-fixed": "#101e21",
+            "on-tertiary-fixed-variant": "#00522c",
+            "secondary": "#bac9cd",
+            "tertiary-container": "#00844a",
+            "surface-container-highest": "#23383c",
+            "outline": "#938e9e",
+            "on-secondary": "#253336",
+            "primary": "#cabeff",
+            "secondary-fixed-dim": "#bac9cd",
+            "on-secondary-container": "#acbbbf",
+            "surface": "#01161a",
+            "error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "mono-md": ["JetBrains Mono"],
+            "body-sm": ["Outfit"],
+            "label-xs": ["JetBrains Mono"],
+            "title-lg": ["Outfit"],
+            "section-md": ["Outfit"],
+            "mono-sm": ["JetBrains Mono"],
+            "body-md": ["Outfit"]
+          },
+          "fontSize": {
+            "mono-md": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-xs": ["10px", { "lineHeight": "14px", "letterSpacing": "0.14em", "fontWeight": "500" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "section-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "mono-sm": ["11px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["13.5px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .icon-lg {
+      font-size: 28px;
+    }
+    .bg-grid-64 {
+      background-size: 64px 64px;
+      background-image:
+        linear-gradient(to right, rgba(207, 231, 236, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(207, 231, 236, 0.03) 1px, transparent 1px);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container overflow-hidden h-screen w-screen relative">
+<!-- Background 64px Grid & Subtle Violet/Indigo Ambient Blobs -->
+<div class="fixed inset-0 bg-grid-64 pointer-events-none z-0"></div>
+<div class="fixed -top-24 -left-24 w-96 h-96 rounded-full bg-primary-container opacity-15 blur-3xl pointer-events-none z-0"></div>
+<div class="fixed -bottom-24 right-1/4 w-96 h-96 rounded-full bg-inverse-primary opacity-10 blur-3xl pointer-events-none z-0"></div>
+<!-- Outer Shell: 8px margin, 16px gap between two full-height islands -->
+<div class="relative z-10 flex h-full w-full p-space-sm gap-space-md">
+<!-- Island 1: SideNavBar (240px) -->
+<aside class="w-60 h-full rounded-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border border-outline-variant dark:border-outline-variant flex flex-col justify-between p-space-md shrink-0">
+<div class="flex flex-col gap-space-lg">
+<!-- Brand Header -->
+<div class="flex items-center gap-space-sm px-space-xs">
+<div class="w-7 h-7 rounded-lg bg-primary-container/20 border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="mail">mail</span>
+</div>
+<span class="font-title-lg text-title-lg text-on-surface dark:text-on-surface tracking-tight">Mailpit Workbench</span>
+</div>
+<!-- Project Switcher -->
+<button class="w-full flex items-center justify-between px-space-sm py-space-sm rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-150 text-left" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary shrink-0"></span>
+<div class="flex flex-col">
+<span class="font-section-md text-section-md text-on-surface leading-tight">Franka</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Active Project</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="unfold_more">unfold_more</span>
+</button>
+<!-- Navigation Groups -->
+<nav aria-label="Navegación principal" class="flex flex-col gap-space-md">
+<!-- Group: WORKSPACE -->
+<div class="flex flex-col gap-space-xs">
+<span class="px-space-sm font-label-xs text-label-xs text-on-surface-variant uppercase">WORKSPACE</span>
+<a aria-current="page" class="flex items-center justify-between px-space-sm py-space-sm rounded-lg bg-surface-container-high text-primary dark:text-primary font-section-md text-section-md transition-colors duration-150" href="#">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined" data-icon="inbox">inbox</span>
+<span>Inbox</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-sm text-mono-sm">0</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="description">description</span>
+<span>Plantillas</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="data_object">data_object</span>
+<span>Fixtures</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="science">science</span>
+<span>Escenarios</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="play_circle">play_circle</span>
+<span>Runs</span>
+</a>
+</div>
+<!-- Group: OPERATIONS -->
+<div class="flex flex-col gap-space-xs">
+<span class="px-space-sm font-label-xs text-label-xs text-on-surface-variant uppercase">OPERATIONS</span>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="bolt">bolt</span>
+<span>Chaos</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="rocket_launch">rocket_launch</span>
+<span>Release</span>
+</a>
+</div>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="pt-space-sm border-t border-outline-variant">
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</div>
+</aside>
+<!-- Island 2: Main Glass Container -->
+<div class="flex-1 h-full rounded-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border border-outline-variant dark:border-outline-variant flex flex-col justify-between overflow-hidden">
+<!-- TopNavBar (56px) -->
+<header class="h-14 w-full rounded-t-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border-b border-outline-variant dark:border-outline-variant flex items-center justify-between px-space-md shrink-0">
+<div class="flex items-center gap-space-md">
+<button aria-label="Colapsar barra lateral" class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="dock_to_left">dock_to_left</span>
+</button>
+<div class="flex items-center gap-space-sm font-body-md text-body-md">
+<span class="text-on-surface-variant">Franka</span>
+<span class="text-outline">›</span>
+<span class="font-section-md text-section-md text-on-surface">Inbox</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary-container/20 border border-tertiary/30 text-tertiary font-mono-sm text-mono-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>Mailpit v1.34.1</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-sm px-space-sm py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline transition-colors duration-150 font-mono-sm text-mono-sm" type="button">
+<span class="px-1 py-0.5 rounded bg-surface-container text-on-surface-variant">⌘K</span>
+<span>Buscar o ejecutar</span>
+</button>
+<button aria-label="Terminal" class="p-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+</button>
+<button aria-label="Cambiar tema" class="p-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="light_mode">light_mode</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace Canvas -->
+<main class="flex-1 flex flex-col overflow-y-auto px-space-lg py-space-lg">
+<!-- Section Header -->
+<div class="flex items-start justify-between gap-space-md pb-space-lg">
+<div class="flex flex-col gap-space-xs">
+<h1 class="font-title-lg text-title-lg text-on-surface">Inbox</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">0 mensajes · esperando el primer correo</p>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-surface-container-high border border-outline-variant text-on-surface hover:border-outline transition-colors duration-150 font-body-md text-body-md" type="button">
+<span>Abrir Mailpit</span>
+<span class="material-symbols-outlined" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-transparent border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" type="button">
+<span>Crear proyecto</span>
+</button>
+<button aria-label="Actualizar" class="p-space-sm rounded-lg bg-transparent border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="refresh">refresh</span>
+</button>
+</div>
+</div>
+<!-- Empty State Centered Solid Panel -->
+<div class="flex-1 flex items-center justify-center py-space-md">
+<section aria-labelledby="empty-state-title" class="w-full max-w-2xl bg-surface-container-high border border-outline-variant rounded-xl p-space-xl flex flex-col gap-space-lg">
+<!-- Icon + Heading + Description -->
+<div class="flex flex-col items-start gap-space-md">
+<div class="w-14 h-14 rounded-full bg-primary-container/20 border border-primary/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined icon-lg" data-icon="mail">mail</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h2 class="font-title-lg text-title-lg text-on-surface" id="empty-state-title">Aún no hay correos en Franka</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Envía un correo a Mailpit con el tag de este proyecto y aparecerá aquí en segundos.</p>
+</div>
+</div>
+<!-- Two Copyable Code Blocks Side by Side -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Block 1: SMTP -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">SMTP · Host y puerto</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm px-space-sm py-space-sm rounded-lg bg-surface-container-lowest border border-outline-variant">
+<code class="font-mono-md text-mono-md text-on-surface select-all">127.0.0.1:1025</code>
+<button class="copy-btn px-space-sm py-space-xs rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline transition-colors duration-150 font-mono-sm text-mono-sm shrink-0" data-copy="127.0.0.1:1025" type="button">
+                    Copiar
+                  </button>
+</div>
+</div>
+<!-- Block 2: Cabecera -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Cabecera · Tag del proyecto</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm px-space-sm py-space-sm rounded-lg bg-surface-container-lowest border border-outline-variant">
+<code class="font-mono-md text-mono-md text-on-surface select-all truncate">X-Tags: wb.project.franka</code>
+<button class="copy-btn px-space-sm py-space-xs rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline transition-colors duration-150 font-mono-sm text-mono-sm shrink-0" data-copy="X-Tags: wb.project.franka" type="button">
+                    Copiar
+                  </button>
+</div>
+</div>
+</div>
+<!-- Compact 3-Step List -->
+<ol class="flex flex-col gap-space-sm border-t border-b border-outline-variant py-space-md">
+<li class="flex items-baseline gap-space-sm font-body-md text-body-md text-on-surface-variant">
+<span class="font-mono-md text-mono-md text-primary shrink-0">1 ·</span>
+<span>Levanta Mailpit y el workbench</span>
+</li>
+<li class="flex items-baseline gap-space-sm font-body-md text-body-md text-on-surface-variant">
+<span class="font-mono-md text-mono-md text-primary shrink-0">2 ·</span>
+<span>Envía el correo con el tag del proyecto</span>
+</li>
+<li class="flex items-baseline gap-space-sm font-body-md text-body-md text-on-surface-variant">
+<span class="font-mono-md text-mono-md text-primary shrink-0">3 ·</span>
+<span>Vuelve a Inbox; el live event lo indexa</span>
+</li>
+</ol>
+<!-- Footer Actions Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-transparent border border-outline-variant text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" type="button">
+<span>Abrir documentación</span>
+<span class="material-symbols-outlined" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface hover:border-outline transition-colors duration-150 font-body-md text-body-md" type="button">
+<span>Abrir Mailpit</span>
+</button>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface-variant opacity-50 cursor-not-allowed font-body-md text-body-md" disabled="" type="button">
+<span>Enviar prueba</span>
+</button>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">Disponible en S4</span>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Capabilities Footer -->
+<footer class="w-full rounded-b-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border-t border-outline-variant dark:border-outline-variant flex items-center justify-between px-space-md py-space-sm shrink-0">
+<span class="font-mono-sm text-mono-sm text-on-surface-variant dark:text-on-surface-variant">
+          Mailpit v1.34.1 · live on · webhook off · chaos off · relay off
+        </span>
+<div class="flex items-center gap-space-md font-label-xs text-label-xs text-on-surface-variant">
+<a class="hover:text-on-surface transition-colors duration-150" href="#">Webhook</a>
+<a class="hover:text-on-surface transition-colors duration-150" href="#">Chaos</a>
+<a class="hover:text-on-surface transition-colors duration-150" href="#">Relay</a>
+</div>
+</footer>
+</div>
+</div>
+<script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = btn.getAttribute('data-copy');
+        if (navigator.clipboard && text) {
+          navigator.clipboard.writeText(text).then(() => {
+            const original = btn.textContent.trim();
+            btn.textContent = 'Copiado';
+            btn.classList.add('text-tertiary', 'border-tertiary');
+            setTimeout(() => {
+              btn.textContent = original;
+              btn.classList.remove('text-tertiary', 'border-tertiary');
+            }, 1500);
+          });
+        }
+      });
+    });
+  </script>
+</body></html>

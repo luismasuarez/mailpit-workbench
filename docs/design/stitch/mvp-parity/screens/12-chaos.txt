@@ -1,0 +1,69 @@
+PROMPT DE PANTALLA — M-12 · Chaos (post-MVP)
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la sección "Chaos" dentro de
+Settings. Esta capacidad se implementa después del MVP, pero el diseño debe dejar claro el riesgo y
+el estado en todo momento.
+
+SHELL Y HEADER
+
+La misma shell de M-07, con "Settings" activo y la sub-navegación "Chaos" seleccionada. Page header
+"Chaos" con subtítulo "Fallas SMTP controladas para probar la resiliencia del servicio". A la
+derecha, un switch maestro "Chaos activo" y un botón "Ver documentación".
+
+BANNER DE ESTADO
+
+Si el chaos está activo, un banner ámbar con patrón diagonal sutil (solo en el banner, no en toda la
+página) muestra: "CHAOS ACTIVO · Sender 50% · Recipient 0% · Auth 0%" y un botón "Desactivar todo".
+Si está inactivo, un banner neutro "Chaos desactivado. Los correos se entregan con normalidad." El
+banner también aparece en el shell cuando se navega fuera de Settings, para que nadie olvide que el
+chaos está encendido.
+
+EXPLICACIÓN
+
+Un bloque de texto breve:
+"Chaos permite configurar fallas SMTP aleatorias en distintas etapas de la transacción para probar
+la resiliencia de tu aplicación. El response code debe estar entre 400 y 599. La probabilidad es el
+porcentaje de mensajes que fallarán: 0% desactiva ese trigger, 100% falla siempre."
+Un enlace "Cómo funciona" abre una sheet con más detalle y ejemplos.
+
+TRIGGERS
+
+Tres cards sólidas de 360 px, una por trigger, en grid de 3 columnas (1 columna en <1200 px):
+1. "Sender" — "Responde con error según el remitente (From / Sender)." Response code input 451,
+   probabilidad slider 0–100% con valor numérico, switch "Activo".
+2. "Recipient" — "Responde con error según los destinatarios (To, Cc, Bcc)." Response code 451,
+   probabilidad 0%, switch.
+3. "Authentication" — "Responde con error de autenticación. Requiere SMTP auth configurado."
+   Response code 535, probabilidad 0%, switch.
+Cada card tiene una línea de efecto: "Con 50%, aproximadamente 1 de cada 2 correos recibirá un
+451". El slider tiene marcas 0/25/50/75/100 y valor en mono. El input valida 400–599 y muestra error
+asociado si no cumple.
+
+RESUMEN Y AUDITORÍA
+
+Debajo, una card "Resumen" con el estado por trigger, el total de correos afectados en la sesión y
+un botón "Restablecer a 0%". Al lado, una card "Auditoría" con una tabla de 40 px: hora, actor,
+cambio ("Sender 451 · 50%"), resultado ("Aplicado"). Si no hay eventos, empty state compacto.
+Un enlace "Descargar auditoría CSV" en el header de la card.
+
+SEGURIDAD
+
+- El switch maestro pide confirmación: "Activar chaos afecta a todos los correos que reciba
+  Mailpit. ¿Continuar?".
+- Si Mailpit está en read-only, todo el formulario se deshabilita con razón.
+- El chaos no se activa por defecto y no se persiste entre reinicios sin confirmación.
+- Ofrece un "Desactivar automáticamente en 15 min" como opción de seguridad (opcional), visible
+  junto al switch maestro; si se activa, muestra el tiempo restante en el banner.
+- No uses el patrón de rayas en cards, tablas ni formularios; solo en el banner de estado.
+
+RESPONSIVE
+
+En <1200 px, las cards pasan a una columna y el resumen/auditoría se apilan. En <640 px, el banner
+muestra solo "CHAOS ACTIVO" y el botón "Desactivar"; los sliders ocupan el ancho con targets de
+44 px.
+
+ACCESIBILIDAD
+
+Sliders con label, valor y `aria-valuetext`; inputs numéricos con rango y error; switches con
+estado; tabla de auditoría con headers; el banner usa `role="status"`; contraste 4.5:1. No dependas
+solo del color para indicar que el chaos está activo: icono + texto + patrón.

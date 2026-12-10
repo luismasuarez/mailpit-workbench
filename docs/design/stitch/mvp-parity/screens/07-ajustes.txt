@@ -1,0 +1,107 @@
+PROMPT DE PANTALLA — M-07 · Ajustes y estado de Mailpit
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la página "Settings" con la
+sección "Mailpit" activa. Debe absorber los ajustes Web UI, el About/License y el estado de runtime
+de Mailpit sin convertirlos en modales separados.
+
+SHELL Y LAYOUT
+
+La misma shell de M-01: sidebar de 240 px, header de 56 px dentro del main, footer de capacidades.
+La sidebar tiene "Settings" activo. El main muestra un page header "Settings" con subtítulo
+"Preferencias de la bandeja, conexión y datos de Mailpit". Debajo, dos columnas: sub-navegación de
+220 px y contenido de 760 px máximo.
+
+SUB-NAVEGACIÓN
+
+Lista vertical de 36 px por item, con icono lineal y label: Apariencia, Bandeja, Mailpit (activo),
+Checks, Chaos, Datos, Acerca de. El item activo usa lavado violeta y barra izquierda. En <1024 px se
+convierte en tabs horizontales con scroll.
+
+SECCIÓN MAILPIT
+
+Card "Conexión" con:
+- estado "Conectado" con punto verde y texto "Mailpit v1.34.1";
+- URL `http://127.0.0.1:8025` en mono, con botón de copiar;
+- "Última sincronización: hace 12 s" y "Live events: activos" con punto verde;
+- "Polling de reconciliación: cada 10 s" en muted;
+- acciones: "Probar conexión" (secundario), "Sincronizar ahora" (secundario) y "Abrir Mailpit"
+  (ghost, deshabilitado si no hay URL configurada).
+Card "Runtime" con una tabla de 4 columnas y labels mono:
+- Tiempo activo: 2 h 14 min;
+- Tamaño de base: 92 KB;
+- RAM: 42.4 MB;
+- Mensajes eliminados: 0;
+- SMTP aceptados: 6 (4.8 kB);
+- SMTP rechazados: 0.
+Botón "Actualizar" en el header de la card y timestamp "Actualizado hace 12 s". No inventes
+gráficos; números tabulares y labels mono.
+
+PREFERENCIAS DE BANDEJA
+
+Card "Bandeja" con formulario:
+- "Filas por página" select 25/50/100/200, default 50;
+- "Marcar como leído al abrir" switch activo, con descripción "Siempre se puede deshacer durante
+  5 s";
+- "Sugerencias de búsqueda" switch activo;
+- "Confirmar antes de eliminar" switch activo y bloqueado con candado y descripción "Las acciones
+  destructivas siempre confirman"; no permitas desactivarlo;
+- "Zona horaria para fechas" select con búsqueda, default "America/Havana (GMT-05:00)"; nota
+  "Solo afecta a before/after y a la visualización de fechas";
+- "Mostrar tab HTML check" y "Mostrar tab Link check" switches, activos si la capacidad existe.
+Cada control tiene label, descripción y estado. Los cambios se confirman con un botón "Guardar
+cambios" al pie de la sección; no uses auto-save silencioso. El tema se previsualiza al cambiar,
+pero se persiste al guardar.
+
+APARIENCIA
+
+Card "Apariencia" con:
+- tema segmented "Sistema / Claro / Oscuro"; "Sistema" activo;
+- densidad "Compacta / Cómoda"; compacta activa;
+- "Reducir movimiento" switch que sigue `prefers-reduced-motion` y permite forzarlo;
+- una muestra pequeña de tokens (fondo, superficie, acento, texto) sin convertirlo en un dashboard.
+
+CHECKS
+
+Card "Checks" con disponibilidad: HTML check "Disponible" o "S6", Link check "Disponible" o "S6",
+Spam "No disponible". Cada fila tiene estado con icono + texto, una descripción y un enlace
+"Configurar". No muestres un PASS.
+
+CHAOS
+
+Card "Chaos" con un banner ámbar "Chaos desactivado" y tres triggers en estado disabled: Sender,
+Recipient y Authentication, con response code y probabilidad. Un botón "Configurar chaos" lleva a
+M-12. Si está activo, el banner debe ser visible también en el shell.
+
+DATOS
+
+Card "Datos" con: tamaño del índice, mensajes indexados, mensajes podados, último full sync, botón
+"Sincronizar todo" y una zona danger "Purgar proyecto" con confirmación tipada. No mezcles purge con
+delete all.
+
+ACERCA DE
+
+Card "Acerca de" con:
+- "Mailpit Workbench" y versión de la app;
+- "Mailpit v1.34.1" con enlace a OpenAPI, GitHub y documentación;
+- licencias en un acordeón colapsado: "Mailpit · MIT", "Dependencias · N licencias"; al expandir,
+  lista de dependencias con badge de licencia y texto;
+- enlace "Ver estado de runtime" que vuelve a la sección Mailpit.
+
+ESTADOS
+
+- Mailpit offline: card Conexión en rojo/ámbar con "No responde", último error y "Reintentar";
+  runtime con datos stale y timestamp; el resto de la página sigue navegable.
+- Read-only: banner "Mailpit en solo lectura" y controles que escriben deshabilitados con razón.
+- Guardado: botón con spinner y toast "Preferencias guardadas"; error de validación junto al campo.
+- Sin permisos: sección visible pero controles deshabilitados con explicación.
+
+RESPONSIVE
+
+En <1024 px, la sub-navegación pasa a tabs horizontales y las cards ocupan el ancho. En <640 px, los
+controles se apilan, los labels quedan arriba y el footer de capacidades sigue visible. Sin scroll
+horizontal a 320 px.
+
+ACCESIBILIDAD
+
+Formularios con label, descripción y error asociados; switches con estado; tablas con headers;
+contraste 4.5:1; foco visible; los cambios no se pierden al navegar. No uses glass en las cards.

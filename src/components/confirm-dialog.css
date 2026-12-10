@@ -1,0 +1,90 @@
+.wb-dialog__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--wb-z-overlay);
+  display: grid;
+  place-items: center;
+  padding: var(--wb-space-lg);
+  background: rgba(4, 8, 10, 0.6);
+}
+
+.wb-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100%);
+  max-height: calc(100svh - 48px);
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-2xl);
+  box-shadow: var(--wb-shadow-lg);
+  overflow: hidden;
+}
+
+.wb-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wb-space-md);
+  padding: var(--wb-space-lg) var(--wb-space-lg) var(--wb-space-md);
+}
+
+.wb-dialog__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-raised);
+  border: 1px solid var(--wb-border);
+  color: var(--wb-tertiary);
+}
+
+.wb-dialog__icon[data-tone='destructive'] {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--wb-error-text);
+}
+
+.wb-dialog__title {
+  flex: 1;
+  font: var(--wb-text-dialog-title);
+  color: var(--wb-on-surface);
+  padding-top: 6px;
+}
+
+.wb-dialog__body {
+  padding: 0 var(--wb-space-lg) var(--wb-space-md);
+  font: var(--wb-text-body);
+  color: var(--wb-text-muted);
+  overflow: auto;
+}
+
+.wb-dialog__body strong {
+  color: var(--wb-on-surface);
+}
+
+.wb-dialog__phrase {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 var(--wb-space-lg) var(--wb-space-md);
+  font: var(--wb-text-body-sm);
+  color: var(--wb-text-muted);
+}
+
+.wb-dialog__phrase code {
+  color: var(--wb-tertiary);
+  background: var(--wb-surface-inset);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-sm);
+  padding: 1px 5px;
+}
+
+.wb-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--wb-space-sm);
+  padding: var(--wb-space-md) var(--wb-space-lg);
+  border-top: 1px solid var(--wb-border-soft);
+  background: var(--wb-surface-inset);
+}

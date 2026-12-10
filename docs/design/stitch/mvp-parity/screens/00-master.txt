@@ -1,0 +1,101 @@
+PROMPT MAESTRO — MAPEO DE PARIDAD CON MAILPIT
+
+No generes una pantalla todavía. Usa este bloque como brief del proyecto y como contrato de
+adaptación. Después genera una pantalla por prompt, en el orden indicado.
+
+OBJETIVO
+
+Mailpit Workbench es la UI principal para ver y probar correo transaccional en local. Mailpit sigue
+siendo el motor: su API, su SMTP y sus eventos live. El workbench añade proyectos, índice local,
+asignación por tag y, más adelante, checks, chaos y release. La UI de Mailpit v1.34.1 es la
+referencia funcional: todo lo que un desarrollador hace hoy allí debe tener un lugar equivalente en
+el workbench, sin copiar su marca, su topbar ni su estética.
+
+REGLA DE ORO
+
+Paridad funcional, no copia visual. Cada botón, estado y flujo de Mailpit se mapea a un componente
+del design system Instrument Glass. Si una capacidad no está implementada todavía, se muestra como
+disponible/próxima con una razón y una acción; nunca como PASS, nunca como un botón muerto.
+
+SUPERFICIES DE MAILPIT QUE HAY QUE CUBRIR
+
+1. Shell: logo, búsqueda global, tamaño de página, paginación, sidebar, tags, About, Settings.
+2. Bandeja: lista de mensajes, no leído, adjunto, tag, hora, tamaño, paginación, vacío.
+3. Búsqueda: texto libre, sintaxis avanzada, autocompletado, ayuda, filtros por tag/estado/fecha.
+4. Detalle: metadatos, tags editables, HTML, HTML source, texto, headers, raw, checks, adjuntos,
+   descargas, marcar no leído, eliminar, mensaje anterior/siguiente.
+5. Checks: HTML check con score y warnings; link check bajo demanda y sus opciones.
+6. Settings: tema, zona horaria, colores de tag, tabs de checks, confirmaciones, autocompletado.
+7. Chaos: triggers de sender, recipient y authentication con response code y probabilidad.
+8. About: versión, documentación, tamaño de base, RAM, uptime, contadores SMTP, licencias.
+9. Estados: vacío, sin resultados, offline, read-only, mensaje podado, carga y error.
+
+MAPA DE ADAPTACIÓN
+
+- El topbar de Mailpit no se copia. El brand vive en la sidebar; la búsqueda en la toolbar de la
+  bandeja o en ⌘K; el tamaño de página y la paginación en el pie de la lista; el estado y el tema en
+  el header del main.
+- La sidebar de Mailpit no se copia. El project switcher reemplaza la lista de tags de proyecto; los
+  tags globales se convierten en filtros de la bandeja; Mark all read y Delete all pasan a un menú
+  de acciones contextual en la cabecera de la bandeja.
+- La lista de Mailpit se mantiene como lista, pero con filas de 68 px, indicador explícito de no
+  leído, tag de proyecto, adjunto y snippet. Sin checkboxes en el MVP; la selección múltiple y la
+  BulkActionBar son un estado posterior.
+- Las siete tabs de Mailpit se reducen a cuatro tabs primarias: Vista previa, Headers, Checks y
+  Adjuntos. HTML source, Texto y Raw viven en un selector "Fuente" dentro de Vista previa. No se
+  pierde ninguna vista.
+- El inspector de 320 px reemplaza el rail de metadatos de Mailpit y absorbe tags, adjuntos, checks
+  resumidos, release deshabilitado y acciones.
+- Los tags `wb.project.*` son una frontera de producto: se muestran como tag gestionado, no se
+  editan como texto libre. Cambiar de proyecto o reparar un tag es una acción explícita con
+  confirmación. Otros tags de Mailpit son de solo lectura en el MVP y editables después.
+- Las acciones destructivas siempre confirman. No se copia el ajuste "Skip delete all & Mark all
+  read confirmation dialogs". El borrado de un mensaje no es inmediato.
+- Abrir un mensaje marca leído, pero el detalle se queda abierto y muestra un toast con Deshacer.
+  Marcar no leído también queda en el detalle. Mailpit vuelve a la lista; nosotros no rompemos el
+  contexto.
+- About se convierte en Settings > Estado de Mailpit + Acerca de. No hay modal de About separado.
+- Chaos se convierte en Settings > Chaos + banner persistente cuando está activo. No vive en la
+  navegación principal sin advertencia.
+- La búsqueda avanzada conserva la sintaxis de Mailpit como modo "Sintaxis" y añade un constructor
+  de filtros para no obligar a memorizarla. Si el BFF todavía no evalúa un campo, se muestra como
+  próximo, no se oculta.
+- El preview siempre es un iframe sandbox blanco. Las imágenes remotas se bloquean y se cargan con
+  una acción explícita. Nunca se ejecuta HTML de correo en el documento principal.
+
+PANTALLAS Y ORDEN
+
+00. Este brief.
+01. Inbox poblado: lista, no leídos, tags, adjunto, acciones, paginación.
+02. Búsqueda y filtros: autocompletado, constructor, sintaxis, resultados, sin resultados.
+03. Mensaje abierto: preview, inspector, tags, adjuntos, acciones, toast de leído.
+04. Fuente y headers: HTML source, texto, headers con filtro y raw.
+05. Checks: HTML check y link check completos. Post-MVP.
+06. Acciones y confirmaciones: marcar todo leído, eliminar todo, eliminar uno, selección, toasts.
+07. Ajustes y estado: preferencias, Mailpit, runtime, licencias, Checks, Chaos.
+08. Inbox vacía y sin resultados: SMTP, X-Tags, primeros pasos.
+09. Offline, read-only y podado: banners, lista stale, acciones bloqueadas.
+10. Inbox móvil.
+11. Mensaje móvil.
+12. Chaos: triggers y banner. Post-MVP.
+13. Reasignar proyecto / reparar tag: flujo propio sobre tags de Mailpit.
+
+INVARIANTES
+
+- PASS/FAIL/SKIP/ERROR/RUNNING/CHAOS siempre con icono + texto + color.
+- Un check no disponible es SKIP con razón, nunca PASS.
+- Release máximo accepted; nunca delivered.
+- No hay botones muertos: si una acción no está disponible, se explica y se ofrece el siguiente paso.
+- Toda acción destructiva tiene confirmación con alcance y consecuencia.
+- El estado de Mailpit y las capacidades siempre son visibles en el footer del shell.
+- Teclado: j/k, Enter, u, r, ?, Tab, ⌘K. Foco visible. reduced motion sin pulsos.
+- 320 px sin scroll horizontal. La lista y el detalle se separan en dos vistas por debajo de 900 px.
+- Copy en español neutro; términos técnicos en inglés cuando son el nombre real (HTML, Headers,
+  Raw, Checks, Message-ID, SMTP).
+
+CÓMO USAR ESTE PACK
+
+Pega el prompt de una pantalla por generación. No pegues los 13 juntos. Usa la captura de M-01 como
+referencia de materiales y densidad; si el pack anterior sigue en el workspace, L1-1 también sirve.
+Nunca uses la referencia para copiar el layout de Mailpit. Reaplica el design system después de cada
+generación.

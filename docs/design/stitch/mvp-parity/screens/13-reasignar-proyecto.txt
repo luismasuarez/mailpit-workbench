@@ -1,0 +1,70 @@
+PROMPT DE PANTALLA — M-13 · Cambiar proyecto y reparar tag
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: un mensaje con el tag
+`wb.project.foo` que no corresponde a ningún proyecto. El flujo debe permitir reparar la asignación
+sin editar el tag como texto libre ni romper el índice.
+
+PANTALLA BASE
+
+La misma shell de M-03, con el mensaje abierto y el inspector visible. El tag de proyecto aparece en
+el inspector con un icono de warning ámbar y el texto "Tag desconocido". El usuario hace clic en
+"Cambiar proyecto" y se abre un diálogo de 520 px centrado, con scrim sobre el detalle. El diálogo no
+usa glass.
+
+DIÁLOGO "CAMBIAR PROYECTO"
+
+Header: icono de proyecto, título "Cambiar proyecto" y botón de cerrar. Cuerpo:
+- resumen del mensaje: remitente, subject "Factura #1042 pagada" y tag actual
+  `wb.project.foo` en mono con badge ámbar "Sin proyecto";
+- texto "Este tag no corresponde a ningún proyecto. Elige cómo resolverlo.";
+- una lista de opciones en radio cards:
+  1. "Crear el proyecto foo" — seleccionada por defecto; muestra nombre "Foo", slug "foo" en mono,
+     ruta `workspace/projects/foo/project.yaml` y la nota "Se creará el proyecto y se moverá este
+     mensaje a su bandeja.";
+  2. "Mover a un proyecto existente" — select con Franka, Tienda, Unassigned; muestra el tag destino
+     `wb.project.franka`;
+  3. "Dejar en Unassigned" — quita el tag desconocido y deja el mensaje sin proyecto; muestra la
+     advertencia "El mensaje seguirá visible en Unassigned".
+- una previsualización del cambio en mono. Si se crea el proyecto foo, el tag no cambia: muestra
+  "tag sin cambios: wb.project.foo → asignación nueva al proyecto foo". Si se mueve a Franka,
+  muestra `- wb.project.foo` en rojo tachado y `+ wb.project.franka` en verde. Si se elige
+  Unassigned, muestra `- wb.project.foo` y "sin tag de proyecto".
+- un checkbox "Actualizar el índice local ahora" activo.
+Footer: "Cancelar" ghost y "Aplicar cambio" primario. El CTA se deshabilita si el slug no es válido
+o si el proyecto ya existe en la opción "Crear".
+
+FLUJO DE TAG FALTANTE
+
+Estado alternativo: el mensaje no tiene ningún tag `wb.project.*`.
+- Título "Asignar a un proyecto".
+- Mismas opciones, sin "Dejar en Unassigned" como default; el CTA dice "Asignar".
+- Texto "Este mensaje llegó sin tag de proyecto. Asígnalo para que salga de Unassigned."
+- Si el usuario elige Unassigned, el CTA se deshabilita con razón "Ya está en Unassigned".
+
+CONSECUENCIAS Y ERRORES
+
+- Al aplicar: toast "Mensaje movido a Franka" con "Deshacer" durante 5 s. El undo revierte el tag y
+  el índice, no el correo.
+- Si el proyecto se crea en el momento, muestra un segundo paso "Proyecto creado" con enlace
+  "Abrir project.yaml" y "Ver bandeja".
+- Si falla la escritura del `project.yaml`, no cambies el tag; muestra error "No se pudo crear el
+  proyecto" con detalle y "Reintentar".
+- Si el mensaje está podado, el cambio de proyecto se permite porque el índice conserva metadatos;
+  el preview no.
+- Si hay varios mensajes seleccionados, el diálogo muestra "Aplicar a 4 mensajes" y el resumen de
+  tags; el flujo es post-MVP.
+
+REGLAS
+
+- Nunca permitas editar `wb.project.*` como texto libre en el inspector; este diálogo es la única
+  vía.
+- El slug es inmutable y se valida con la misma regla del proyecto.
+- No auto-crees proyectos desde la ingesta; este flujo es explícito y auditado.
+- No borres el tag original hasta que la nueva asignación esté confirmada.
+- Registra actor, mensaje, tag anterior, tag nuevo y resultado en la auditoría.
+
+ACCESIBILIDAD
+
+Radio cards con `role="radio"` y foco; labels asociados; el preview del diff usa texto además de
+color; el diálogo atrapa el foco, Escape cierra y el foco vuelve a "Cambiar proyecto"; los errores
+se anuncian con `role="alert"`.

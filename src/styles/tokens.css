@@ -1,0 +1,192 @@
+/*
+ * Instrument Glass — design tokens.
+ * Source of truth: DESIGN.md at the repository root. Do not add colors here
+ * that are not part of that contract.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --wb-bg: #101f22;
+  --wb-bg-deep: #0b1618;
+  --wb-surface: #1c2a2d;
+  --wb-surface-raised: #223236;
+  --wb-surface-inset: #0c1114;
+  --wb-border: #3b4f54;
+  --wb-border-soft: #2e4145;
+  --wb-border-strong: #6a8288;
+
+  /* Text */
+  --wb-on-surface: #ffffff;
+  --wb-text-muted: #9db4b9;
+  --wb-text-disabled: #6f858a;
+
+  /* Accent */
+  --wb-primary: #7561d4;
+  --wb-primary-hover: #6851c3;
+  --wb-tertiary: #b4abff;
+  --wb-accent-soft: #231f38;
+
+  /* Semantic */
+  --wb-success: #04ab62;
+  --wb-warning: #d29922;
+  --wb-error: #dc2626;
+  --wb-error-text: #f87171;
+  --wb-info: #38bdf8;
+  --wb-chaos: #d29922;
+
+  /* Mail canvas and code */
+  --wb-mail-canvas: #ffffff;
+  --wb-code-bg: #0c1114;
+
+  /* Glass chrome */
+  --wb-glass-top: rgba(20, 28, 44, 0.72);
+  --wb-glass-bottom: rgba(7, 11, 20, 0.62);
+  --wb-glass-border: rgba(148, 163, 184, 0.18);
+  --wb-glass-highlight: rgba(255, 255, 255, 0.08);
+  --wb-glass-blur: 10px;
+  --wb-glass-saturate: 115%;
+  --wb-glass-fallback: #0f171c;
+
+  /* Project palette: dots, 2px bars and tag edges only */
+  --wb-project-1: #df7e7f;
+  --wb-project-2: #d78951;
+  --wb-project-3: #b69d3a;
+  --wb-project-4: #6cb26f;
+  --wb-project-5: #00b5b5;
+  --wb-project-6: #58a5e4;
+  --wb-project-7: #9e91e4;
+  --wb-project-8: #c882c2;
+
+  /* Typography */
+  --wb-font-ui: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --wb-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --wb-text-page-title: 600 20px/1.3 var(--wb-font-ui);
+  --wb-text-section-title: 600 14px/1.4 var(--wb-font-ui);
+  --wb-text-body: 400 13.5px/1.5 var(--wb-font-ui);
+  --wb-text-body-strong: 600 13px/1.45 var(--wb-font-ui);
+  --wb-text-body-sm: 400 12px/1.5 var(--wb-font-ui);
+  --wb-text-label-mono: 500 10px/1 var(--wb-font-mono);
+  --wb-text-table-header: 500 10px/1 var(--wb-font-mono);
+  --wb-text-mono-id: 400 11px/1.4 var(--wb-font-mono);
+  --wb-text-code: 400 12px/1.5 var(--wb-font-mono);
+  --wb-text-metric: 600 24px/1.1 var(--wb-font-ui);
+  --wb-text-dialog-title: 600 16px/1.3 var(--wb-font-ui);
+
+  --wb-tracking-label: 0.14em;
+  --wb-tracking-table: 0.12em;
+  --wb-tracking-tight: -0.02em;
+  --wb-tracking-mono: 0.02em;
+
+  /* Shape */
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 9px;
+  --wb-radius-lg: 12px;
+  --wb-radius-xl: 14px;
+  --wb-radius-2xl: 18px;
+  --wb-radius-full: 9999px;
+
+  /* Space */
+  --wb-space-xs: 4px;
+  --wb-space-sm: 8px;
+  --wb-space-md: 12px;
+  --wb-space-lg: 16px;
+  --wb-space-xl: 24px;
+  --wb-space-2xl: 32px;
+  --wb-space-3xl: 48px;
+
+  /* Shell metrics */
+  --wb-shell-gap: 8px;
+  --wb-topbar-height: 56px;
+  --wb-sidebar-width: 240px;
+  --wb-sidebar-collapsed: 56px;
+  --wb-footer-height: 32px;
+  --wb-content-max: 1180px;
+  --wb-row-height: 40px;
+  --wb-mail-row-height: 68px;
+  --wb-mail-row-height-touch: 64px;
+  --wb-list-width: 360px;
+  --wb-inspector-width: 320px;
+
+  /* Elevation */
+  --wb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --wb-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --wb-shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.28);
+  --wb-shadow-primary: 0 6px 16px rgba(117, 97, 212, 0.28);
+  --wb-focus-ring: 0 0 0 2px var(--wb-bg), 0 0 0 4px var(--wb-primary);
+
+  /* Motion */
+  --wb-motion-row: 100ms;
+  --wb-motion-glass: 200ms;
+  --wb-motion-overlay: 180ms;
+  --wb-motion-page: 240ms;
+  --wb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Field background */
+  --wb-grid-line: rgba(157, 180, 185, 0.055);
+  --wb-glow-a: rgba(117, 97, 212, 0.16);
+  --wb-glow-b: rgba(88, 101, 242, 0.1);
+
+  /* Z layers */
+  --wb-z-sticky: 10;
+  --wb-z-drawer: 40;
+  --wb-z-overlay: 50;
+  --wb-z-toast: 60;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --wb-bg: #f0f6f4;
+  --wb-bg-deep: #e4ecea;
+  --wb-surface: #ffffff;
+  --wb-surface-raised: #f7fbfa;
+  --wb-surface-inset: #edf2f1;
+  --wb-border: #cfdad7;
+  --wb-border-soft: #dee7e5;
+  --wb-border-strong: #8fa3a0;
+
+  --wb-on-surface: #0f1917;
+  --wb-text-muted: #5a736c;
+  --wb-text-disabled: #93a5a0;
+
+  --wb-primary: #6350c6;
+  --wb-primary-hover: #5544b4;
+  --wb-tertiary: #4f3fb0;
+  --wb-accent-soft: #e9e5f9;
+
+  --wb-success: #067f4a;
+  --wb-warning: #8a6212;
+  --wb-error: #dc2626;
+  --wb-error-text: #b91c1c;
+  --wb-info: #0b78a8;
+  --wb-chaos: #8a6212;
+
+  --wb-code-bg: #f3f6f5;
+
+  --wb-glass-top: rgba(255, 255, 255, 0.78);
+  --wb-glass-bottom: rgba(238, 245, 243, 0.7);
+  --wb-glass-border: rgba(15, 25, 23, 0.1);
+  --wb-glass-highlight: rgba(255, 255, 255, 0.9);
+  --wb-glass-fallback: #f4f9f7;
+
+  --wb-grid-line: rgba(15, 25, 23, 0.05);
+  --wb-glow-a: rgba(117, 97, 212, 0.1);
+  --wb-glow-b: rgba(56, 189, 248, 0.08);
+
+  --wb-shadow-sm: 0 1px 2px rgba(15, 25, 23, 0.08);
+  --wb-shadow-md: 0 8px 24px rgba(15, 25, 23, 0.1);
+  --wb-shadow-lg: 0 18px 50px rgba(15, 25, 23, 0.12);
+  --wb-shadow-primary: 0 6px 16px rgba(99, 80, 198, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --wb-motion-row: 0ms;
+    --wb-motion-glass: 0ms;
+    --wb-motion-overlay: 0ms;
+    --wb-motion-page: 0ms;
+  }
+}

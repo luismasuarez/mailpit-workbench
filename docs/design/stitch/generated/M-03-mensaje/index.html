@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>M-03 · Mensaje abierto — Mailpit Workbench</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#31118e",
+            "tertiary": "#58df90",
+            "surface-container-high": "#182d31",
+            "surface-variant": "#23383c",
+            "on-error": "#690005",
+            "surface-container-highest": "#23383c",
+            "tertiary-container": "#00844a",
+            "on-secondary-fixed": "#101e21",
+            "surface": "#01161a",
+            "background": "#01161a",
+            "primary-fixed": "#e6deff",
+            "on-primary-container": "#fdf8ff",
+            "inverse-surface": "#cfe7ec",
+            "inverse-primary": "#604bbe",
+            "outline": "#938e9e",
+            "error": "#ffb4ab",
+            "on-tertiary": "#00391d",
+            "surface-container-low": "#081f23",
+            "tertiary-fixed-dim": "#58df90",
+            "on-secondary-container": "#acbbbf",
+            "on-tertiary-fixed": "#00210e",
+            "on-primary-fixed": "#1c0062",
+            "secondary-fixed": "#d6e5e9",
+            "on-tertiary-container": "#eaffeb",
+            "inverse-on-surface": "#1e3438",
+            "on-background": "#cfe7ec",
+            "secondary-container": "#3d4b4f",
+            "primary-fixed-dim": "#cabeff",
+            "primary": "#cabeff",
+            "surface-dim": "#01161a",
+            "primary-container": "#7561d4",
+            "tertiary-fixed": "#76fca9",
+            "surface-bright": "#273d41",
+            "on-secondary-fixed-variant": "#3b494c",
+            "surface-tint": "#cabeff",
+            "on-secondary": "#253336",
+            "surface-container": "#0c2327",
+            "on-surface": "#cfe7ec",
+            "on-tertiary-fixed-variant": "#00522c",
+            "secondary": "#bac9cd",
+            "on-error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#4831a4",
+            "on-surface-variant": "#c9c4d5",
+            "outline-variant": "#484553",
+            "surface-container-lowest": "#001114",
+            "error-container": "#93000a",
+            "secondary-fixed-dim": "#bac9cd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "mono-md": ["JetBrains Mono"],
+            "mono-sm": ["JetBrains Mono"],
+            "title-lg": ["Outfit"],
+            "label-xs": ["JetBrains Mono"],
+            "body-sm": ["Outfit"],
+            "section-md": ["Outfit"],
+            "body-md": ["Outfit"]
+          },
+          "fontSize": {
+            "mono-md": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "mono-sm": ["11px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-xs": ["10px", { "lineHeight": "14px", "letterSpacing": "0.14em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "section-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["13.5px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .canvas-grid {
+      background-color: #101f22;
+      background-image:
+        linear-gradient(to right, rgba(207, 231, 236, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(207, 231, 236, 0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(147, 142, 158, 0.25);
+      border-radius: 3px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: rgba(147, 142, 158, 0.45);
+    }
+  </style>
+</head>
+<body class="canvas-grid text-on-surface font-body-md text-body-md antialiased h-screen w-screen overflow-hidden relative selection:bg-primary-container selection:text-on-primary-container">
+<!-- Ambient Violet/Indigo Halos -->
+<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+<div class="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full bg-primary-container/10 blur-[120px]"></div>
+<div class="absolute -bottom-40 right-16 w-[600px] h-[600px] rounded-full bg-primary/5 blur-[140px]"></div>
+</div>
+<!-- Outer Shell: 8px outer margin, 16px gap between two full-height islands -->
+<div class="relative z-10 flex h-full w-full p-2 gap-4">
+<!-- ISLAND 1: SideNavBar (240px, Smoked Glass) -->
+<aside class="w-60 h-full shrink-0 rounded-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border border-outline-variant dark:border-outline-variant flex flex-col justify-between p-space-md transition-all duration-150" id="sidebar">
+<div class="flex flex-col gap-space-md">
+<!-- Brand Header -->
+<div class="flex items-center gap-2.5 px-1 pt-0.5">
+<div class="w-7 h-7 rounded-lg bg-primary-container/20 border border-primary/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">mail</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-lg text-title-lg text-on-surface dark:text-on-surface leading-tight tracking-tight">Mailpit Workbench</span>
+</div>
+</div>
+<!-- Active Project Selector -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-surface-container-lowest/80 border border-outline-variant hover:border-outline transition-colors duration-150 text-left">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2 h-2 rounded-full bg-tertiary shrink-0"></span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Active Project</span>
+<span class="font-section-md text-section-md text-on-surface truncate">Franka</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">unfold_more</span>
+</button>
+<!-- WORKSPACE Group -->
+<div class="flex flex-col gap-1">
+<span class="px-2.5 pb-1 font-label-xs text-label-xs text-on-surface-variant uppercase">WORKSPACE</span>
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-primary-container/15 border border-primary/25 text-primary dark:text-primary font-section-md text-section-md transition-colors duration-150" href="#">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined">inbox</span>
+<span>Inbox</span>
+</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-primary-container/30 text-primary">12</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">description</span>
+<span>Plantillas</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">data_object</span>
+<span>Fixtures</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">science</span>
+<span>Escenarios</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">play_circle</span>
+<span>Runs</span>
+</a>
+</div>
+<!-- OPERATIONS Group -->
+<div class="flex flex-col gap-1">
+<span class="px-2.5 pb-1 font-label-xs text-label-xs text-on-surface-variant uppercase">OPERATIONS</span>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">bolt</span>
+<span>Chaos</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">rocket_launch</span>
+<span>Release</span>
+</a>
+</div>
+</div>
+<!-- Footer: Settings -->
+<div class="pt-space-sm border-t border-outline-variant/60">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Settings</span>
+</a>
+</div>
+</aside>
+<!-- ISLAND 2: Main Glass Shell -->
+<div class="flex-1 min-w-0 h-full rounded-xl bg-surface-container-low/80 backdrop-blur-md border border-outline-variant flex flex-col overflow-hidden">
+<!-- TopNavBar (56px) -->
+<header class="h-14 w-full shrink-0 rounded-t-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border-b border-outline-variant dark:border-outline-variant flex items-center justify-between px-space-md">
+<!-- Left: Collapse Sidebar + Breadcrumb -->
+<div class="flex items-center gap-3 min-w-0">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" id="toggleSidebarBtn" title="Colapsar sidebar">
+<span class="material-symbols-outlined">dock_to_right</span>
+</button>
+<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-section-md text-section-md truncate">
+<span class="text-on-surface-variant">Franka</span>
+<span class="text-outline">›</span>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors" href="#">Inbox</a>
+<span class="text-outline">›</span>
+<span class="text-on-surface font-semibold truncate">Tu voucher está listo</span>
+</nav>
+</div>
+<!-- Right: Live Indicator + Command + Theme -->
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary/10 border border-tertiary/25 text-tertiary font-mono-sm text-mono-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>Mailpit v1.34.1</span>
+</div>
+<button class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline font-mono-sm text-mono-sm transition-colors duration-150">
+<span class="material-symbols-outlined">terminal</span>
+<span>⌘K Buscar o ejecutar</span>
+</button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" title="Cambiar tema">
+<span class="material-symbols-outlined">light_mode</span>
+</button>
+</div>
+</header>
+<!-- MAIN WORKBENCH CONTENT: 3 Solid Panels with 12px (gap-3) separation, NO glass -->
+<main class="flex-1 min-h-0 p-3 flex gap-3 overflow-hidden relative">
+<!-- PANEL 1: LISTA IZQUIERDA (360px, solid #0c2327 / surface-container) -->
+<section class="w-[360px] shrink-0 h-full bg-surface-container border border-outline-variant rounded-xl flex flex-col overflow-hidden">
+<!-- List Header -->
+<div class="px-space-md py-3 border-b border-outline-variant flex items-center justify-between shrink-0">
+<div class="flex items-center gap-2">
+<h2 class="font-section-md text-section-md text-on-surface">Mensajes</h2>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">12</span>
+</div>
+<a class="font-body-sm text-body-sm text-primary hover:underline flex items-center gap-1" href="#">
+<span class="material-symbols-outlined">arrow_back</span>
+<span>Volver a Inbox</span>
+</a>
+</div>
+<!-- Message Rows (68px each) -->
+<div class="flex-1 overflow-y-auto scrollbar-thin divide-y divide-outline-variant/70">
+<!-- Active Row -->
+<div class="h-[68px] px-space-md py-2.5 bg-surface-container-high border-l-2 border-primary-container flex flex-col justify-between cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="font-section-md text-section-md text-on-surface truncate">Tu voucher está listo</span>
+<div class="flex items-center gap-1.5 shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined">attach_file</span>
+<span class="font-mono-sm text-mono-sm">10:42</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Franka · Tu código promocional ya está disponible...</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-primary-container/20 text-primary shrink-0">wb.project.franka</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="h-[68px] px-space-md py-2.5 hover:bg-surface-container-high/60 flex flex-col justify-between cursor-pointer transition-colors">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Bienvenida a Franka</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant shrink-0">09:18</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Franka · Gracias por activar tu espacio de trabajo...</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant shrink-0">wb.project.franka</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="h-[68px] px-space-md py-2.5 hover:bg-surface-container-high/60 flex flex-col justify-between cursor-pointer transition-colors">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Factura #1042 pagada</span>
+<div class="flex items-center gap-1.5 shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined">attach_file</span>
+<span class="font-mono-sm text-mono-sm">Ayer</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Billing · Confirmamos el cobro de €49.00...</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant shrink-0">wb.project.franka</span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="h-[68px] px-space-md py-2.5 hover:bg-surface-container-high/60 flex flex-col justify-between cursor-pointer transition-colors">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Restablece tu contraseña</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant shrink-0">Ayer</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Security · Solicitud de cambio de credenciales...</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant shrink-0">wb.project.franka</span>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="h-[68px] px-space-md py-2.5 hover:bg-surface-container-high/60 flex flex-col justify-between cursor-pointer transition-colors">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Resumen semanal</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant shrink-0">07 dic</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Digest · 142 eventos procesados esta semana...</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant shrink-0">wb.project.franka</span>
+</div>
+</div>
+<!-- Row 6 -->
+<div class="h-[68px] px-space-md py-2.5 hover:bg-surface-container-high/60 flex flex-col justify-between cursor-pointer transition-colors">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Confirmación de envío #8831</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant shrink-0">06 dic</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Logistics · Tu paquete ha salido del centro...</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant shrink-0">wb.project.franka</span>
+</div>
+</div>
+</div>
+</section>
+<!-- PANEL 2: DETALLE Y PREVIEW CENTRAL (flexible, solid) -->
+<section class="flex-1 min-w-0 h-full bg-surface-container border border-outline-variant rounded-xl flex flex-col overflow-hidden">
+<!-- Detail Header -->
+<div class="p-space-md border-b border-outline-variant flex items-start justify-between gap-4 shrink-0">
+<div class="flex items-start gap-3 min-w-0">
+<button class="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0 mt-0.5 transition-colors" title="Volver">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex flex-col gap-1 min-w-0">
+<h1 class="font-title-lg text-title-lg text-on-surface truncate">Tu voucher está listo</h1>
+<div class="flex flex-wrap items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+<span>Franka &lt;no-reply@franka.local&gt;</span>
+<span>·</span>
+<span>hace 2 min</span>
+<span>·</span>
+<span class="font-mono-sm text-mono-sm">48 KB</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-primary-container/20 text-primary">wb.project.franka</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant">wb.run.01J8Z9</span>
+</div>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface hover:border-outline font-body-sm text-body-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined">visibility_off</span>
+<span>Marcar como no leído</span>
+</button>
+<button class="px-2.5 py-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-body-sm text-body-sm flex items-center gap-1 transition-colors">
+<span>Descargar .eml</span>
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-primary hover:border-outline font-body-sm text-body-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined">open_in_new</span>
+<span>Abrir en Mailpit</span>
+</button>
+<div class="flex items-center border border-outline-variant rounded-lg overflow-hidden ml-1">
+<button class="w-7 h-7 flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Mensaje anterior">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="w-7 h-7 flex items-center justify-center border-l border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Mensaje siguiente">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+<button class="w-7 h-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Más opciones">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+</div>
+<!-- Tabs Row (40px, role="tablist") -->
+<div class="h-10 px-space-md border-b border-outline-variant flex items-center justify-between shrink-0">
+<div class="flex items-center gap-5 h-full" role="tablist">
+<button aria-selected="true" class="h-full flex items-center gap-1.5 border-b-2 border-primary-container text-on-surface font-section-md text-section-md" role="tab">
+<span>Vista previa</span>
+</button>
+<button aria-selected="false" class="h-full flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-body-md text-body-md transition-colors" role="tab">
+<span>Headers</span>
+</button>
+<button aria-selected="false" class="h-full flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-body-md text-body-md transition-colors" role="tab">
+<span>Checks</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant">0</span>
+</button>
+<button aria-selected="false" class="h-full flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-body-md text-body-md transition-colors" role="tab">
+<span>Adjuntos</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant">1</span>
+</button>
+</div>
+<!-- Source Dropdown -->
+<button class="px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface font-body-sm text-body-sm flex items-center gap-1.5 hover:border-outline transition-colors">
+<span class="text-on-surface-variant">Fuente:</span>
+<span>Renderizado</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Preview Toolbar (40px) -->
+<div class="h-10 px-space-md border-b border-outline-variant bg-surface-container-low/50 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-2">
+<span class="font-mono-sm text-mono-sm px-2 py-0.5 rounded bg-surface-variant border border-outline-variant text-on-surface">HTML</span>
+</div>
+<div class="flex items-center gap-2">
+<!-- Device Toggles -->
+<div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded-lg p-0.5">
+<button class="device-btn w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" data-device="mobile" title="Vista móvil (375px)">
+<span class="material-symbols-outlined">smartphone</span>
+</button>
+<button class="device-btn w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" data-device="tablet" title="Vista tablet (768px)">
+<span class="material-symbols-outlined">tablet_mac</span>
+</button>
+<button class="device-btn w-7 h-6 rounded flex items-center justify-center bg-primary-container/25 text-primary transition-colors" data-device="desktop" title="Vista escritorio (600px)">
+<span class="material-symbols-outlined">desktop_windows</span>
+</button>
+</div>
+<!-- Zoom Dropdown -->
+<button class="px-2 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface font-mono-sm text-mono-sm flex items-center gap-1">
+<span>100 %</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+<!-- Refresh & Open in Tab -->
+<button class="w-7 h-7 rounded-lg bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" title="Actualizar preview">
+<span class="material-symbols-outlined">refresh</span>
+</button>
+<button class="px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface hover:border-outline font-body-sm text-body-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined">open_in_new</span>
+<span>Abrir en pestaña</span>
+</button>
+</div>
+</div>
+<!-- Dark Preview Well (#001114 / surface-container-lowest) -->
+<div class="flex-1 bg-surface-container-lowest overflow-y-auto scrollbar-thin flex flex-col items-center">
+<!-- Security Banner -->
+<div class="w-full px-space-md py-1.5 bg-surface-container-high/50 border-b border-outline-variant/60 flex items-center justify-center gap-2 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-tertiary">shield</span>
+<span>Imágenes remotas bloqueadas</span>
+<span>·</span>
+<button class="text-primary hover:underline font-medium">Cargar imágenes</button>
+</div>
+<!-- Isolated White Email Canvas (600px) -->
+<div class="p-6 w-full flex justify-center">
+<div class="w-[600px] bg-white text-slate-900 border border-outline-variant rounded-lg shadow-sm overflow-hidden transition-all duration-200" id="emailCanvas">
+<!-- Email Header -->
+<div class="px-8 pt-8 pb-6 border-b border-slate-100 flex items-center justify-between">
+<span class="font-title-lg text-title-lg font-bold tracking-tight text-slate-900">FRANKA</span>
+<span class="font-mono-sm text-mono-sm text-slate-500 tracking-widest">VOUCHER · 2026</span>
+</div>
+<!-- Email Body -->
+<div class="px-8 py-8 flex flex-col gap-4">
+<h2 class="font-title-lg text-title-lg text-slate-900">Tu voucher está listo</h2>
+<p class="font-body-md text-body-md text-slate-600 leading-relaxed">
+                    Hola, ya hemos emitido tu voucher de descuento para la temporada 2026. Puedes canjearlo directamente desde tu panel de cliente o presentar el PDF adjunto en cualquiera de nuestros puntos asociados.
+                  </p>
+<div class="pt-2 pb-2">
+<a class="inline-block px-5 py-2.5 rounded-lg bg-primary-container text-on-primary-container font-section-md text-section-md hover:opacity-95 transition-opacity" href="#">
+                      Ver voucher
+                    </a>
+</div>
+<p class="font-body-sm text-body-sm text-slate-500">
+                    Si tienes alguna duda, responde a este correo o visita nuestro centro de ayuda.
+                  </p>
+</div>
+<!-- Email Footer -->
+<div class="px-8 py-5 bg-slate-50 border-t border-slate-100 flex items-center justify-between font-body-sm text-body-sm text-slate-500">
+<span>Franka Labs S.L. · Calle Velázquez 42, Madrid</span>
+<a class="text-slate-600 underline hover:text-slate-900" href="#">Darse de baja</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- PANEL 3: INSPECTOR DERECHO (320px, solid #0c2327 / surface-container) -->
+<aside class="w-[320px] shrink-0 h-full bg-surface-container border border-outline-variant rounded-xl overflow-y-auto scrollbar-thin divide-y divide-outline-variant">
+<!-- Section: REMITENTE / PARA / FECHA -->
+<div class="p-space-md flex flex-col gap-3">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">REMITENTE</span>
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-primary-container/25 border border-primary/30 flex items-center justify-center font-mono-sm text-mono-sm font-semibold text-primary shrink-0">
+                FR
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-section-md text-section-md text-on-surface truncate">Franka</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant truncate">no-reply@franka.local</span>
+</div>
+</div>
+<div class="flex flex-col gap-1 pt-1">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">PARA</span>
+<span class="font-mono-sm text-mono-sm text-on-surface">dev+qa@franka.local</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">FECHA</span>
+<span class="font-mono-sm text-mono-sm text-on-surface">09 dic 2026 · 10:42:18</span>
+</div>
+</div>
+<!-- Section: ETIQUETAS -->
+<div class="p-space-md flex flex-col gap-2.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">ETIQUETAS</span>
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-primary-container/20 border border-primary/25 font-mono-sm text-mono-sm text-primary">
+<span class="material-symbols-outlined">folder</span>
+<span>wb.project.franka</span>
+</span>
+<button class="px-2 py-1 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant/50 font-body-sm text-body-sm cursor-not-allowed" disabled="">
+                Cambiar proyecto
+              </button>
+</div>
+<div class="flex flex-col gap-1 pt-1">
+<input class="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant/50 placeholder:text-on-surface-variant/40 font-body-sm text-body-sm cursor-not-allowed" disabled="" placeholder="Añadir etiqueta…" type="text"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant/70">Disponible después del MVP</span>
+</div>
+</div>
+<!-- Section: CHECKS -->
+<div class="p-space-md flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">CHECKS</span>
+<a class="font-body-sm text-body-sm text-primary hover:underline" href="#">Ver detalle</a>
+</div>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface">HTML</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant">S6</span>
+</div>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">SKIP · Se ejecuta en S6</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface">Links</span>
+<span class="font-mono-sm text-mono-sm px-1.5 py-0.5 rounded bg-surface-variant text-on-surface-variant">S6</span>
+</div>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">SKIP</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">Spam</span>
+<div class="flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">No disponible</span>
+<a class="font-body-sm text-body-sm text-primary hover:underline" href="#">Configurar</a>
+</div>
+</div>
+</div>
+</div>
+<!-- Section: ADJUNTOS -->
+<div class="p-space-md flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">ADJUNTOS</span>
+<a class="font-body-sm text-body-sm text-primary hover:underline" href="#">Ver detalles</a>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-high border border-outline-variant flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-primary">picture_as_pdf</span>
+<div class="flex flex-col min-w-0">
+<span class="font-mono-sm text-mono-sm text-on-surface truncate">voucher.pdf</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">24 KB</span>
+</div>
+</div>
+<button class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-outline font-body-sm text-body-sm transition-colors">
+                Descargar
+              </button>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant/70">Máximo 25 MiB; solo descarga</span>
+</div>
+<!-- Section: ACCIONES -->
+<div class="p-space-md flex flex-col gap-2">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase pb-0.5">ACCIONES</span>
+<button class="w-full px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface hover:border-outline font-body-sm text-body-sm flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined">visibility_off</span>
+<span>Marcar como no leído</span>
+</button>
+<button class="w-full px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface hover:border-outline font-body-sm text-body-sm flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined">download</span>
+<span>Descargar .eml</span>
+</button>
+<button class="w-full px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-primary hover:border-outline font-body-sm text-body-sm flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined">open_in_new</span>
+<span>Abrir en Mailpit</span>
+</button>
+<div class="flex flex-col gap-1 pt-0.5">
+<button class="w-full px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant/50 font-body-sm text-body-sm flex items-center gap-2 cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined">rocket_launch</span>
+<span>Release</span>
+</button>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant/70">Relay deshabilitado · S8</span>
+</div>
+</div>
+<!-- Section: METADATOS -->
+<div class="p-space-md flex flex-col gap-2">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase pb-0.5">METADATOS</span>
+<div class="flex flex-col gap-2 font-mono-sm text-mono-sm">
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Message-ID</span>
+<div class="flex items-center gap-1 min-w-0">
+<span class="text-on-surface truncate">&lt;01J8Z9@franka&gt;</span>
+<button class="text-on-surface-variant hover:text-on-surface" title="Copiar"><span class="material-symbols-outlined">content_copy</span></button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Tamaño</span>
+<span class="text-on-surface">48.2 KB</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Creado</span>
+<span class="text-on-surface">2026-12-09 10:42:18</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Proyecto</span>
+<div class="flex items-center gap-1">
+<span class="text-on-surface">wb.project.franka</span>
+<button class="text-on-surface-variant hover:text-on-surface" title="Copiar"><span class="material-symbols-outlined">content_copy</span></button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Corrida</span>
+<div class="flex items-center gap-1">
+<span class="text-on-surface">wb.run.01J8Z9</span>
+<button class="text-on-surface-variant hover:text-on-surface" title="Copiar"><span class="material-symbols-outlined">content_copy</span></button>
+</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- TOAST DE LEÍDO (Floating bottom center, solid surface, NO glass) -->
+<div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 px-4 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant shadow-lg flex items-center gap-3" id="readToast">
+<span class="material-symbols-outlined text-tertiary">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Marcado como leído</span>
+<button class="font-section-md text-section-md text-primary hover:underline ml-1" id="undoToastBtn">Deshacer</button>
+</div>
+</main>
+<!-- Footer (Capabilities Bar) -->
+<footer class="w-full shrink-0 rounded-b-xl bg-surface-container-low dark:bg-surface-container-low backdrop-blur-md border-t border-outline-variant dark:border-outline-variant flex items-center justify-between px-space-md py-space-sm font-mono-sm text-mono-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span>Mailpit v1.34.1 • webhook off • chaos off • relay off</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-tertiary">127.0.0.1:1025</span>
+</div>
+</footer>
+</div>
+</div>
+<script>
+    // Sidebar collapse toggle
+    const sidebar = document.getElementById('sidebar');
+    const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+    toggleSidebarBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('hidden');
+    });
+
+    // Device preview width toggle
+    const emailCanvas = document.getElementById('emailCanvas');
+    const deviceBtns = document.querySelectorAll('.device-btn');
+    const widths = { mobile: '375px', tablet: '768px', desktop: '600px' };
+
+    deviceBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        deviceBtns.forEach(b => {
+          b.classList.remove('bg-primary-container/25', 'text-primary');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-primary-container/25', 'text-primary');
+        btn.classList.remove('text-on-surface-variant');
+        emailCanvas.style.width = widths[btn.dataset.device];
+      });
+    });
+
+    // Toast undo action
+    const readToast = document.getElementById('readToast');
+    const undoToastBtn = document.getElementById('undoToastBtn');
+    undoToastBtn.addEventListener('click', () => {
+      readToast.classList.add('hidden');
+    });
+  </script>
+</body></html>

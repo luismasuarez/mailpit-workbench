@@ -1,0 +1,109 @@
+PROMPT DE PANTALLA — M-03 · Mensaje abierto
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: el mensaje "Tu voucher está
+listo" del proyecto Franka, abierto en la bandeja. Es la vista principal de lectura y debe conservar
+toda la funcionalidad del detalle de Mailpit dentro de nuestro layout de tres paneles.
+
+SHELL Y LAYOUT
+
+La misma shell de M-01: sidebar de 240 px, header de 56 px dentro del main, footer de capacidades.
+El main se divide en tres paneles sólidos con 12 px de separación: lista de 360 px, preview flexible
+e inspector de 320 px. La lista no usa glass; el preview es un pozo oscuro con lienzo blanco; el
+inspector es superficie sólida.
+
+LISTA IZQUIERDA
+
+Header "Mensajes 12" con enlace "Volver a Inbox". Filas de 68 px, la del mensaje activo con barra
+violeta de 2 px y fondo elevado. La fila muestra remitente, subject, snippet, tag de proyecto,
+adjunto y hora. No repitas el título del mensaje en la lista si ya está en el header; mantén la
+densidad.
+
+HEADER DEL DETALLE
+
+Breadcrumb "Franka › Inbox › Tu voucher está listo". Botón back circular a la izquierda. Título
+"Tu voucher está listo" 20/600. Línea meta: "Franka <no-reply@franka.local> · hace 2 min · 48 KB".
+Tags en mono: "wb.project.franka" (gestionado, sin x) y "wb.run.01J8Z9" si existe. A la derecha:
+botón secundario "Marcar como no leído" con icono de ojo tachado, botón ghost "Descargar .eml" con
+chevron, botón secundario "Abrir en Mailpit" con icono de enlace externo, flechas anterior/siguiente
+y un botón overflow "···" con "Copiar Message-ID", "Ver raw" y "Eliminar mensaje" en rojo.
+
+TABS Y FUENTE
+
+Una fila de tabs de 40 px: "Vista previa" activa, "Headers", "Checks 0", "Adjuntos 1". A la derecha
+de los tabs, un selector "Fuente: Renderizado" con opciones "Renderizado", "HTML fuente", "Texto" y
+"Raw". Explica visualmente que HTML source, Texto y Raw viven ahí, no en tabs separadas. El selector
+es un dropdown sólido, no un grupo de pills gigantes.
+
+TOOLBAR DEL PREVIEW
+
+Dentro del panel de preview, una toolbar de 40 px: a la izquierda, tabs de fuente y un badge
+"HTML"; a la derecha, toggles de dispositivo phone/tablet/display, zoom "100 %" con dropdown,
+botón "Actualizar preview" y botón "Abrir en pestaña". Usa iconos lineales de 16 px y estados
+activos con lavado violeta.
+
+LIENZO DEL CORREO
+
+Pozo oscuro con el iframe blanco de 600 px, centrado, borde de 1 px y sombra corta. El correo es el
+voucher de Franka: logo textual "FRANKA", "VOUCHER · 2026", titular "Tu voucher está listo",
+párrafo, CTA violeta "Ver voucher" y footer con dirección y baja. Sobre el lienzo, una franja
+discreta de seguridad: "Imágenes remotas bloqueadas · Cargar imágenes" con icono de escudo. El
+iframe lleva `title="Vista previa del correo Tu voucher está listo"` y sandbox sin scripts. No
+ejecutes HTML en el documento principal.
+
+INSPECTOR
+
+Rail de 320 px con secciones separadas por bordes de 1 px y labels mono uppercase:
+- REMITENTE: Franka, no-reply@franka.local, avatar de iniciales "FR"; PARA: dev+qa@franka.local;
+  FECHA: 09 dic 2026 · 10:42:18.
+- ETIQUETAS: chip "wb.project.franka" con icono de proyecto y un botón "Cambiar proyecto"; debajo,
+  chips de etiquetas no gestionadas con x y un combobox "Añadir etiqueta…" con sugerencias. En el
+  MVP, el tag de proyecto es de solo lectura y las etiquetas globales están deshabilitadas con la
+  razón "Disponible después del MVP".
+- CHECKS: HTML check "S6" en SKIP con razón "Se ejecuta en S6"; Links "S6"; Spam "No disponible" con
+  enlace "Configurar". Nunca un PASS sin snapshot. Un enlace "Ver detalle" lleva a la tab Checks.
+- ADJUNTOS: "voucher.pdf · 24 KB" con icono, botón "Descargar" y enlace "Ver detalles"; una nota
+  "Máximo 25 MiB; solo descarga".
+- ACCIONES: "Marcar como no leído", "Descargar .eml", "Abrir en Mailpit"; Release deshabilitado con
+  razón "Relay deshabilitado · S8".
+- METADATOS: Message-ID, tamaño, creado, proyecto y corrida en mono, con botones de copiar.
+
+TOAST DE LEÍDO
+
+Al abrir el mensaje se marca leído. Muestra un toast abajo al centro: icono de check, "Marcado como
+leído" y acción "Deshacer" durante 5 s. Si la instancia está en read-only, el toast dice "Marcado
+como leído en local; Deshacer no disponible en solo lectura" y no muestra el botón. El toast no
+bloquea la lectura y no usa glass.
+
+ACCIONES Y CONFIRMACIONES
+
+- "Marcar como no leído" alterna el estado sin cerrar el detalle y muestra su propio toast con
+  Deshacer.
+- "Descargar .eml" descarga el mensaje original; el chevron abre el menú de descargas: "Mensaje
+  original (.eml)", "Cuerpo HTML", "Captura HTML (PNG)", "Cuerpo de texto" y la lista de adjuntos.
+  Si una opción no está disponible, aparece deshabilitada con la razón.
+- "Abrir en Mailpit" solo se habilita si `WORKBENCH_MAILPIT_UI_URL` está configurado; si no, se
+  muestra deshabilitado con tooltip.
+- "Eliminar mensaje" abre el diálogo de M-06; no borra de inmediato.
+- Las flechas anterior/siguiente navegan sin volver a la lista y se deshabilitan en los extremos.
+
+ESTADOS
+
+- Si el mensaje está podado, reemplaza el preview por el estado de M-09 y deshabilita descargas.
+- Si el preview falla, muestra un ErrorState con "Reintentar" y conserva el inspector.
+- Si el correo no tiene HTML, el selector "Fuente" abre en "Texto" y el preview muestra el HTML
+  seguro generado por el BFF.
+- Si no hay adjuntos, la sección muestra "Sin archivos adjuntos" con una acción "Actualizar".
+- La tab Checks muestra la disponibilidad del MVP; el detalle completo vive en M-05 (post-MVP).
+
+RESPONSIVE
+
+En 1024–1439 px, el inspector es un overlay colapsable; lista y preview siguen visibles. En
+900–1023 px, lista y detalle son dos vistas. En <900 px, la sidebar es drawer y el detalle ocupa el
+ancho. En <640 px, las acciones del header pasan a un menú overflow y el preview ocupa la pantalla;
+el inspector es una sheet inferior.
+
+ACCESIBILIDAD
+
+Tabs con `role="tablist"` y navegación con flechas; el iframe tiene title; el toast usa
+`role="status"` y `aria-live="polite"`; los botones de descarga anuncian el formato; el foco vuelve
+al botón que abrió un diálogo. Contraste 4.5:1; estados con icono + texto.

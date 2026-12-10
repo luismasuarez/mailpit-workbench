@@ -1,0 +1,158 @@
+PREAMBULO GLOBAL
+
+Diseña una aplicación web de escritorio para desarrolladores llamada Mailpit Workbench: un plano de
+control local para probar correo transaccional con Mailpit. Es una herramienta densa, precisa y
+calmada; no es una landing, no es un cliente de correo genérico y no es un dashboard de marketing.
+
+Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
+superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
+formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
+marca de Mailpit o pcloud; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
+glass; nada de glass en tablas, formularios, código o preview de correo.
+
+Paleta: fondo #101f22; sidebar #0b1618; superficies #1c2a2d y #223236; inset #0c1114; acento
+#7561d4; hover #6851c3; texto acentuado #b4abff; lavado #231f38; texto #ffffff; muted #9db4b9;
+borde #3b4f54; borde fuerte #6a8288; éxito #04ab62; warning #d29922; error #dc2626 y texto de error
+#f87171; canvas de correo #ffffff; código #0c1114. Usa el DESIGN.md adjunto como fuente de tokens;
+no inventes colores.
+
+Tipografía: Outfit para UI y títulos; JetBrains Mono solo para IDs, tags, headers, timings, código y
+labels. Escala densa: título 20/600, sección 14/600, cuerpo 13.5/400, label mono 10/500 uppercase
+con tracking .14em, código 12. Sin serif.
+
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de
+240 px (colapsable a 56) y main glass, que integra un header de 56 px, el contenido y el footer de
+capacidades. Fondo con rejilla de 64 px enmascarada y dos blobs violeta/índigo al 10–16 % de
+opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y OPERATIONS. El header del main
+lleva el colapso del sidebar, el breadcrumb, el estado de Mailpit, ⌘K y el tema. Footer de
+capacidades siempre visible dentro del main: Mailpit v1.34.1, webhook off, chaos off, relay off.
+
+Estados: PASS verde, FAIL rojo claro, SKIP gris, ERROR ámbar, RUNNING violeta, QUEUED neutro, CHAOS
+ámbar rayado. Siempre icono + texto + color; nunca solo color. No usar delivered; el máximo es
+accepted.
+
+Contraste: texto normal mínimo 4.5:1 sobre su fondo real; foco mínimo 3:1; bordes interactivos
+visibles. No usar #7561d4 como texto sobre oscuro; para texto usar #b4abff. No usar #dc2626 como
+texto sobre oscuro; usar #f87171.
+
+UI en español neutro. Copy de desarrollador, directo, sin marketing, sin emojis. Iconos lineales de
+16 px, stroke 1.5, estilo Lucide. Sin fotos, sin avatares de personas, sin ilustraciones 3D.
+
+NO: hero, serif, gradientes de marketing, texto con gradiente, neón ciberpunk, glass en tablas,
+glass dentro de glass, cards flotantes por todas partes, dashboard genérico de SaaS, sombras difusas
+enormes, texto gris claro sobre gris, bordes arcoíris, emojis como iconos, New ✨, métricas falsas,
+gráficos decorativos, FAB.
+
+PROMPT MAESTRO — MAPEO DE PARIDAD CON MAILPIT
+
+No generes una pantalla todavía. Usa este bloque como brief del proyecto y como contrato de
+adaptación. Después genera una pantalla por prompt, en el orden indicado.
+
+OBJETIVO
+
+Mailpit Workbench es la UI principal para ver y probar correo transaccional en local. Mailpit sigue
+siendo el motor: su API, su SMTP y sus eventos live. El workbench añade proyectos, índice local,
+asignación por tag y, más adelante, checks, chaos y release. La UI de Mailpit v1.34.1 es la
+referencia funcional: todo lo que un desarrollador hace hoy allí debe tener un lugar equivalente en
+el workbench, sin copiar su marca, su topbar ni su estética.
+
+REGLA DE ORO
+
+Paridad funcional, no copia visual. Cada botón, estado y flujo de Mailpit se mapea a un componente
+del design system Instrument Glass. Si una capacidad no está implementada todavía, se muestra como
+disponible/próxima con una razón y una acción; nunca como PASS, nunca como un botón muerto.
+
+SUPERFICIES DE MAILPIT QUE HAY QUE CUBRIR
+
+1. Shell: logo, búsqueda global, tamaño de página, paginación, sidebar, tags, About, Settings.
+2. Bandeja: lista de mensajes, no leído, adjunto, tag, hora, tamaño, paginación, vacío.
+3. Búsqueda: texto libre, sintaxis avanzada, autocompletado, ayuda, filtros por tag/estado/fecha.
+4. Detalle: metadatos, tags editables, HTML, HTML source, texto, headers, raw, checks, adjuntos,
+   descargas, marcar no leído, eliminar, mensaje anterior/siguiente.
+5. Checks: HTML check con score y warnings; link check bajo demanda y sus opciones.
+6. Settings: tema, zona horaria, colores de tag, tabs de checks, confirmaciones, autocompletado.
+7. Chaos: triggers de sender, recipient y authentication con response code y probabilidad.
+8. About: versión, documentación, tamaño de base, RAM, uptime, contadores SMTP, licencias.
+9. Estados: vacío, sin resultados, offline, read-only, mensaje podado, carga y error.
+
+MAPA DE ADAPTACIÓN
+
+- El topbar de Mailpit no se copia. El brand vive en la sidebar; la búsqueda en la toolbar de la
+  bandeja o en ⌘K; el tamaño de página y la paginación en el pie de la lista; el estado y el tema en
+  el header del main.
+- La sidebar de Mailpit no se copia. El project switcher reemplaza la lista de tags de proyecto; los
+  tags globales se convierten en filtros de la bandeja; Mark all read y Delete all pasan a un menú
+  de acciones contextual en la cabecera de la bandeja.
+- La lista de Mailpit se mantiene como lista, pero con filas de 68 px, indicador explícito de no
+  leído, tag de proyecto, adjunto y snippet. Sin checkboxes en el MVP; la selección múltiple y la
+  BulkActionBar son un estado posterior.
+- Las siete tabs de Mailpit se reducen a cuatro tabs primarias: Vista previa, Headers, Checks y
+  Adjuntos. HTML source, Texto y Raw viven en un selector "Fuente" dentro de Vista previa. No se
+  pierde ninguna vista.
+- El inspector de 320 px reemplaza el rail de metadatos de Mailpit y absorbe tags, adjuntos, checks
+  resumidos, release deshabilitado y acciones.
+- Los tags `wb.project.*` son una frontera de producto: se muestran como tag gestionado, no se
+  editan como texto libre. Cambiar de proyecto o reparar un tag es una acción explícita con
+  confirmación. Otros tags de Mailpit son de solo lectura en el MVP y editables después.
+- Las acciones destructivas siempre confirman. No se copia el ajuste "Skip delete all & Mark all
+  read confirmation dialogs". El borrado de un mensaje no es inmediato.
+- Abrir un mensaje marca leído, pero el detalle se queda abierto y muestra un toast con Deshacer.
+  Marcar no leído también queda en el detalle. Mailpit vuelve a la lista; nosotros no rompemos el
+  contexto.
+- About se convierte en Settings > Estado de Mailpit + Acerca de. No hay modal de About separado.
+- Chaos se convierte en Settings > Chaos + banner persistente cuando está activo. No vive en la
+  navegación principal sin advertencia.
+- La búsqueda avanzada conserva la sintaxis de Mailpit como modo "Sintaxis" y añade un constructor
+  de filtros para no obligar a memorizarla. Si el BFF todavía no evalúa un campo, se muestra como
+  próximo, no se oculta.
+- El preview siempre es un iframe sandbox blanco. Las imágenes remotas se bloquean y se cargan con
+  una acción explícita. Nunca se ejecuta HTML de correo en el documento principal.
+
+PANTALLAS Y ORDEN
+
+00. Este brief.
+01. Inbox poblado: lista, no leídos, tags, adjunto, acciones, paginación.
+02. Búsqueda y filtros: autocompletado, constructor, sintaxis, resultados, sin resultados.
+03. Mensaje abierto: preview, inspector, tags, adjuntos, acciones, toast de leído.
+04. Fuente y headers: HTML source, texto, headers con filtro y raw.
+05. Checks: HTML check y link check completos. Post-MVP.
+06. Acciones y confirmaciones: marcar todo leído, eliminar todo, eliminar uno, selección, toasts.
+07. Ajustes y estado: preferencias, Mailpit, runtime, licencias, Checks, Chaos.
+08. Inbox vacía y sin resultados: SMTP, X-Tags, primeros pasos.
+09. Offline, read-only y podado: banners, lista stale, acciones bloqueadas.
+10. Inbox móvil.
+11. Mensaje móvil.
+12. Chaos: triggers y banner. Post-MVP.
+13. Reasignar proyecto / reparar tag: flujo propio sobre tags de Mailpit.
+
+INVARIANTES
+
+- PASS/FAIL/SKIP/ERROR/RUNNING/CHAOS siempre con icono + texto + color.
+- Un check no disponible es SKIP con razón, nunca PASS.
+- Release máximo accepted; nunca delivered.
+- No hay botones muertos: si una acción no está disponible, se explica y se ofrece el siguiente paso.
+- Toda acción destructiva tiene confirmación con alcance y consecuencia.
+- El estado de Mailpit y las capacidades siempre son visibles en el footer del shell.
+- Teclado: j/k, Enter, u, r, ?, Tab, ⌘K. Foco visible. reduced motion sin pulsos.
+- 320 px sin scroll horizontal. La lista y el detalle se separan en dos vistas por debajo de 900 px.
+- Copy en español neutro; términos técnicos en inglés cuando son el nombre real (HTML, Headers,
+  Raw, Checks, Message-ID, SMTP).
+
+CÓMO USAR ESTE PACK
+
+Pega el prompt de una pantalla por generación. No pegues los 13 juntos. Usa la captura de M-01 como
+referencia de materiales y densidad; si el pack anterior sigue en el workspace, L1-1 también sirve.
+Nunca uses la referencia para copiar el layout de Mailpit. Reaplica el design system después de cada
+generación.
+
+EVITA TERMINANTEMENTE
+
+No hero ni sección de marketing. No serif. No gradientes de fondo morados ni texto con gradiente.
+No neón ciberpunk ni halos de colores. No glass en tablas, formularios, código, previews, chips o
+badges. No glass dentro de glass. No cards de glass anidadas. No dashboard de cards genérico. No
+métricas inventadas ni gráficos decorativos. No fotos, avatares de personas ni ilustraciones 3D. No
+emojis como iconos. No badges New ✨. No esquinas rectas mezcladas con pills por todas partes. No
+texto gris claro sobre gris oscuro. No texto violeta #7561d4 sobre oscuro. No rojo #dc2626 como
+texto sobre oscuro. No “delivered”. No sombras gigantes y difusas. No FAB. No más de un acento.
+No más de una dirección de luz. No animaciones ornamentales.

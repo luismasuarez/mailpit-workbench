@@ -1,0 +1,73 @@
+PROMPT DE PANTALLA — M-05 · Checks: HTML y links (post-MVP)
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: el mensaje "Tu voucher está
+listo" abierto en la tab "Checks". Esta pantalla es la versión completa de los checks de Mailpit y
+se implementa después del MVP; en el MVP se muestra solo la disponibilidad con SKIP y razón. No
+inventes un PASS si no hay snapshot.
+
+SHELL Y LAYOUT
+
+La misma shell de M-03: sidebar, lista, detalle e inspector. La tab "Checks" está activa; el header
+del detalle conserva título, meta, tags y acciones. Dentro del panel central, un segmented control
+"HTML · Links" con "HTML" activo y un botón "Recalcular" a la derecha.
+
+HTML CHECK
+
+Layout de dos columnas dentro del panel: izquierda 60 %, derecha 40 %.
+Izquierda:
+- donut grande de 180 px con el score "67.86%" y la palabra "support" debajo; usa verde para
+  soportado, ámbar para parcial y rojo para no soportado, con un patrón sutil además del color;
+- leyenda horizontal con tres puntos y labels: "67.86% soportado", "7.14% parcial", "25% no
+  soportado";
+- línea "Calculado con 187 tests" y enlace "¿Cómo se calcula?".
+- sección "Plataformas" con 8 switches en dos filas: Windows, Windows Mail, Outlook.com, macOS, iOS,
+  Android, Desktop Webmail, Mobile Webmail. Todos activos por defecto; el switch tiene label y
+  estado.
+- sección "Warnings" con un acordeón de filas: `<script> element · html × 1` con barras de progreso
+  0/0/100; `<body> element · html × 1` con 39/29/33. Cada fila tiene un chevron y al expandir muestra
+  una explicación breve y un enlace a la documentación.
+Derecha (rail sólido):
+- "Resumen" con score, cantidad de warnings y plataformas activas;
+- "Fuente de datos" con atribución a caniemail.com y enlace externo;
+- botón secundario "Ayuda" y botón ghost "Ver documentación";
+- nota "El score depende de las plataformas activas" en muted.
+
+LINK CHECK
+
+Estado alternativo del segmented control "Links":
+- header "Link check" con botones "Ayuda" y "Settings" (icono de engranaje).
+- texto: "Link check escanea el texto y el HTML en busca de enlaces únicos y prueba sus códigos de
+  respuesta. Incluye imágenes y CSS remoto."
+- botón primario "Comprobar enlaces del mensaje" con icono de check.
+- antes de ejecutar, un estado vacío con icono de cadena y "Aún no se han comprobado los enlaces".
+- después de ejecutar, una tabla de 44 px con columnas URL, Código, Resultado y Acción. Ejemplos:
+  `https://franka.test/voucher` · 200 · OK (verde); `https://cdn.franka.test/logo.png` · 404 ·
+  Roto (rojo); un enlace omitido por timeout · 504 · Error (ámbar). Cada fila tiene "Abrir" y
+  "Copiar URL".
+- si no hay enlaces: "No se detectaron enlaces" con explicación y botón "Volver a HTML check".
+- el modal "Opciones de link check" (o sheet) contiene dos switches: "Seguir redirecciones HTTP
+  (301 y 302)" y "Comprobación automática de enlaces", con la advertencia de que la automática
+  escanea cada enlace e imagen al abrir el mensaje. Botón "Cerrar".
+
+ESTADOS
+
+- Checks no disponibles: en lugar del panel, un estado SKIP con icono de menos, título "Checks no
+  disponibles", razón "Mailpit no expone esta capacidad en v1.34.1" o "Se ejecuta en S6", y enlace
+  "Configurar".
+- Error de check: banner ámbar "No se pudo calcular el HTML check" con "Reintentar" y el último
+  snapshot si existe, marcado como "snapshot anterior".
+- Link check en curso: barra de progreso indeterminada con `role="status"` y texto "Comprobando N
+  enlaces…"; no bloquees el resto de la pantalla.
+- Sin snapshot: nunca muestres PASS; muestra SKIP con razón.
+
+RESPONSIVE
+
+En <1200 px, el HTML check pasa a una columna y el rail de resumen se coloca debajo. En <900 px, la
+tab Checks ocupa la vista de detalle; la lista se oculta. La tabla de links permite scroll horizontal
+interno sin romper la página.
+
+ACCESIBILIDAD
+
+El donut tiene un texto alternativo con el score y el desglose; los switches tienen label y estado;
+el acordeón usa `aria-expanded`; la tabla de links tiene headers reales; los estados usan icono +
+texto + color. Nada de gráficos decorativos ni métricas inventadas.

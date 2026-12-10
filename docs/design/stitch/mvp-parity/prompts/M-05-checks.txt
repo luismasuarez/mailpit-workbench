@@ -1,0 +1,130 @@
+PREAMBULO GLOBAL
+
+Diseña una aplicación web de escritorio para desarrolladores llamada Mailpit Workbench: un plano de
+control local para probar correo transaccional con Mailpit. Es una herramienta densa, precisa y
+calmada; no es una landing, no es un cliente de correo genérico y no es un dashboard de marketing.
+
+Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
+superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
+formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
+marca de Mailpit o pcloud; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
+glass; nada de glass en tablas, formularios, código o preview de correo.
+
+Paleta: fondo #101f22; sidebar #0b1618; superficies #1c2a2d y #223236; inset #0c1114; acento
+#7561d4; hover #6851c3; texto acentuado #b4abff; lavado #231f38; texto #ffffff; muted #9db4b9;
+borde #3b4f54; borde fuerte #6a8288; éxito #04ab62; warning #d29922; error #dc2626 y texto de error
+#f87171; canvas de correo #ffffff; código #0c1114. Usa el DESIGN.md adjunto como fuente de tokens;
+no inventes colores.
+
+Tipografía: Outfit para UI y títulos; JetBrains Mono solo para IDs, tags, headers, timings, código y
+labels. Escala densa: título 20/600, sección 14/600, cuerpo 13.5/400, label mono 10/500 uppercase
+con tracking .14em, código 12. Sin serif.
+
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de
+240 px (colapsable a 56) y main glass, que integra un header de 56 px, el contenido y el footer de
+capacidades. Fondo con rejilla de 64 px enmascarada y dos blobs violeta/índigo al 10–16 % de
+opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y OPERATIONS. El header del main
+lleva el colapso del sidebar, el breadcrumb, el estado de Mailpit, ⌘K y el tema. Footer de
+capacidades siempre visible dentro del main: Mailpit v1.34.1, webhook off, chaos off, relay off.
+
+Estados: PASS verde, FAIL rojo claro, SKIP gris, ERROR ámbar, RUNNING violeta, QUEUED neutro, CHAOS
+ámbar rayado. Siempre icono + texto + color; nunca solo color. No usar delivered; el máximo es
+accepted.
+
+Contraste: texto normal mínimo 4.5:1 sobre su fondo real; foco mínimo 3:1; bordes interactivos
+visibles. No usar #7561d4 como texto sobre oscuro; para texto usar #b4abff. No usar #dc2626 como
+texto sobre oscuro; usar #f87171.
+
+UI en español neutro. Copy de desarrollador, directo, sin marketing, sin emojis. Iconos lineales de
+16 px, stroke 1.5, estilo Lucide. Sin fotos, sin avatares de personas, sin ilustraciones 3D.
+
+NO: hero, serif, gradientes de marketing, texto con gradiente, neón ciberpunk, glass en tablas,
+glass dentro de glass, cards flotantes por todas partes, dashboard genérico de SaaS, sombras difusas
+enormes, texto gris claro sobre gris, bordes arcoíris, emojis como iconos, New ✨, métricas falsas,
+gráficos decorativos, FAB.
+
+PROMPT DE PANTALLA — M-05 · Checks: HTML y links (post-MVP)
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: el mensaje "Tu voucher está
+listo" abierto en la tab "Checks". Esta pantalla es la versión completa de los checks de Mailpit y
+se implementa después del MVP; en el MVP se muestra solo la disponibilidad con SKIP y razón. No
+inventes un PASS si no hay snapshot.
+
+SHELL Y LAYOUT
+
+La misma shell de M-03: sidebar, lista, detalle e inspector. La tab "Checks" está activa; el header
+del detalle conserva título, meta, tags y acciones. Dentro del panel central, un segmented control
+"HTML · Links" con "HTML" activo y un botón "Recalcular" a la derecha.
+
+HTML CHECK
+
+Layout de dos columnas dentro del panel: izquierda 60 %, derecha 40 %.
+Izquierda:
+- donut grande de 180 px con el score "67.86%" y la palabra "support" debajo; usa verde para
+  soportado, ámbar para parcial y rojo para no soportado, con un patrón sutil además del color;
+- leyenda horizontal con tres puntos y labels: "67.86% soportado", "7.14% parcial", "25% no
+  soportado";
+- línea "Calculado con 187 tests" y enlace "¿Cómo se calcula?".
+- sección "Plataformas" con 8 switches en dos filas: Windows, Windows Mail, Outlook.com, macOS, iOS,
+  Android, Desktop Webmail, Mobile Webmail. Todos activos por defecto; el switch tiene label y
+  estado.
+- sección "Warnings" con un acordeón de filas: `<script> element · html × 1` con barras de progreso
+  0/0/100; `<body> element · html × 1` con 39/29/33. Cada fila tiene un chevron y al expandir muestra
+  una explicación breve y un enlace a la documentación.
+Derecha (rail sólido):
+- "Resumen" con score, cantidad de warnings y plataformas activas;
+- "Fuente de datos" con atribución a caniemail.com y enlace externo;
+- botón secundario "Ayuda" y botón ghost "Ver documentación";
+- nota "El score depende de las plataformas activas" en muted.
+
+LINK CHECK
+
+Estado alternativo del segmented control "Links":
+- header "Link check" con botones "Ayuda" y "Settings" (icono de engranaje).
+- texto: "Link check escanea el texto y el HTML en busca de enlaces únicos y prueba sus códigos de
+  respuesta. Incluye imágenes y CSS remoto."
+- botón primario "Comprobar enlaces del mensaje" con icono de check.
+- antes de ejecutar, un estado vacío con icono de cadena y "Aún no se han comprobado los enlaces".
+- después de ejecutar, una tabla de 44 px con columnas URL, Código, Resultado y Acción. Ejemplos:
+  `https://franka.test/voucher` · 200 · OK (verde); `https://cdn.franka.test/logo.png` · 404 ·
+  Roto (rojo); un enlace omitido por timeout · 504 · Error (ámbar). Cada fila tiene "Abrir" y
+  "Copiar URL".
+- si no hay enlaces: "No se detectaron enlaces" con explicación y botón "Volver a HTML check".
+- el modal "Opciones de link check" (o sheet) contiene dos switches: "Seguir redirecciones HTTP
+  (301 y 302)" y "Comprobación automática de enlaces", con la advertencia de que la automática
+  escanea cada enlace e imagen al abrir el mensaje. Botón "Cerrar".
+
+ESTADOS
+
+- Checks no disponibles: en lugar del panel, un estado SKIP con icono de menos, título "Checks no
+  disponibles", razón "Mailpit no expone esta capacidad en v1.34.1" o "Se ejecuta en S6", y enlace
+  "Configurar".
+- Error de check: banner ámbar "No se pudo calcular el HTML check" con "Reintentar" y el último
+  snapshot si existe, marcado como "snapshot anterior".
+- Link check en curso: barra de progreso indeterminada con `role="status"` y texto "Comprobando N
+  enlaces…"; no bloquees el resto de la pantalla.
+- Sin snapshot: nunca muestres PASS; muestra SKIP con razón.
+
+RESPONSIVE
+
+En <1200 px, el HTML check pasa a una columna y el rail de resumen se coloca debajo. En <900 px, la
+tab Checks ocupa la vista de detalle; la lista se oculta. La tabla de links permite scroll horizontal
+interno sin romper la página.
+
+ACCESIBILIDAD
+
+El donut tiene un texto alternativo con el score y el desglose; los switches tienen label y estado;
+el acordeón usa `aria-expanded`; la tabla de links tiene headers reales; los estados usan icono +
+texto + color. Nada de gráficos decorativos ni métricas inventadas.
+
+EVITA TERMINANTEMENTE
+
+No hero ni sección de marketing. No serif. No gradientes de fondo morados ni texto con gradiente.
+No neón ciberpunk ni halos de colores. No glass en tablas, formularios, código, previews, chips o
+badges. No glass dentro de glass. No cards de glass anidadas. No dashboard de cards genérico. No
+métricas inventadas ni gráficos decorativos. No fotos, avatares de personas ni ilustraciones 3D. No
+emojis como iconos. No badges New ✨. No esquinas rectas mezcladas con pills por todas partes. No
+texto gris claro sobre gris oscuro. No texto violeta #7561d4 sobre oscuro. No rojo #dc2626 como
+texto sobre oscuro. No “delivered”. No sombras gigantes y difusas. No FAB. No más de un acento.
+No más de una dirección de luz. No animaciones ornamentales.

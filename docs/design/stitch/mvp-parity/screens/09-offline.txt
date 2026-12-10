@@ -1,0 +1,66 @@
+PROMPT DE PANTALLA — M-09 · Offline, solo lectura y mensaje podado
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la bandeja de Franka con
+Mailpit caído. Debe quedar claro qué está pasando, qué datos son stale y qué se puede hacer; la UI
+no se rompe ni se queda en blanco.
+
+SHELL Y BANNER
+
+La misma shell de M-01. Sobre el contenido del main, debajo del header, un banner persistente de
+48 px con fondo ámbar oscuro, borde ámbar y icono de warning:
+- título "Mailpit no responde" 13/600;
+- texto "La lista muestra el último estado conocido. Última sincronización: hace 2 min.";
+- acciones "Reintentar" (secundario) y "Ver estado" (ghost) que abre Settings > Mailpit;
+- el banner no tapa el footer de capacidades y no se cierra con una x; solo desaparece cuando la
+  conexión vuelve.
+El chip de estado del header y el footer cambian a "Mailpit offline" con punto rojo y texto; no uses
+solo color.
+
+BANDEJA STALE
+
+La lista sigue visible con los mensajes cacheados. En el header de la lista, un badge discreto
+"Datos en caché" y la hora de la última sincronización. Las acciones que escriben (marcar leído,
+eliminar, tags) se muestran deshabilitadas con tooltip "Requiere conexión con Mailpit". La lectura
+del detalle cacheado sigue permitida. Si el HTML está en caché, el preview lo muestra con la nota
+"Preview en caché"; si no, muestra un placeholder con los metadatos y "Preview no disponible sin
+conexión". No prometas un preview que el índice no guardó.
+
+READ-ONLY
+
+Estado alternativo del banner para una versión no soportada:
+- icono de escudo, título "Mailpit en solo lectura";
+- texto "La versión v1.40.0 no coincide con la versión soportada v1.34.1. Las acciones que escriben
+  están deshabilitadas.";
+- acciones "Ver compatibilidad" y "Abrir Mailpit";
+- chip de footer "Mailpit read-only" en ámbar.
+En este estado, "Marcar como no leído", tags, eliminar, sync y envío se deshabilitan; la lectura y
+las descargas permitidas siguen funcionando. Los formularios muestran la razón, no un error genérico.
+
+MENSAJE PODADO
+
+Estado alternativo del detalle:
+- header con el subject original y un badge "PODADO" con icono de slash;
+- en el área del preview, un empty state: icono de sobre tachado, título "Este mensaje ya no está en
+  Mailpit", texto "El índice conserva los metadatos, pero el HTML, los headers y los adjuntos fueron
+  podados. No se puede descargar el .eml.";
+- inspector con metadatos snapshot: Message-ID, proyecto, fecha de creación, fecha de poda, tamaño
+  original; acciones "Copiar ID" y "Volver a Inbox"; "Descargar .eml" deshabilitado con razón;
+- no muestres un iframe vacío ni errores técnicos.
+
+ERRORES DE CARGA
+
+Si falla una llamada concreta, usa un ErrorState dentro del panel afectado: título "No se pudo
+cargar el detalle", texto "La lista sigue disponible", botón "Reintentar" y enlace "Ver estado".
+No reemplaces toda la pantalla por un spinner.
+
+RESPONSIVE
+
+En <900 px, el banner se apila en dos líneas y las acciones pasan a iconos con label accesible. En
+<640 px, el banner muestra solo el título y un botón "Reintentar"; el detalle podado ocupa la vista
+completa.
+
+ACCESIBILIDAD
+
+El banner usa `role="status"` y `aria-live="polite"`; los estados deshabilitados tienen razón
+accesible; el badge PODADO usa icono + texto; el contraste se mantiene en ámbar/rojo. No uses
+animaciones de pulso para offline; solo un punto estático.

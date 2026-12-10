@@ -1,0 +1,65 @@
+PROMPT DE PANTALLA — M-08 · Inbox vacía y sin resultados
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: el proyecto "Franka" sin
+mensajes. El empty state debe explicar el siguiente paso y dar el snippet exacto para que el primer
+correo llegue; no es un hero de marketing.
+
+SHELL
+
+La misma shell de M-01: sidebar de 240 px con project switcher "Franka", header de 56 px dentro del
+main, footer de capacidades "Mailpit v1.34.1 · live on · webhook off · chaos off · relay off".
+Breadcrumb "Franka › Inbox".
+
+CABECERA
+
+Título "Inbox" 20/600. Meta: "0 mensajes · esperando el primer correo". Acciones: "Abrir Mailpit"
+secundario, "Crear proyecto" ghost (si aplica) y "Actualizar" icono.
+
+EMPTY STATE
+
+Un panel sólido centrado de 640 px dentro del main, sin glass, con borde de 1 px y radio 12 px.
+Contenido:
+- icono de sobre lineal de 28 px en un círculo de 56 px con lavado violeta;
+- título "Aún no hay correos en Franka" 20/600;
+- párrafo "Envía un correo a Mailpit con el tag de este proyecto y aparecerá aquí en segundos.";
+- dos bloques de código copiables, uno al lado del otro en desktop y apilados en móvil:
+  1. "SMTP" con `127.0.0.1:1025` (o el puerto configurado) en mono 12, label "Host y puerto";
+  2. "Cabecera" con `X-Tags: wb.project.franka` en mono 12, label "Tag del proyecto".
+  Cada bloque tiene botón "Copiar" con feedback "Copiado" durante 2 s y borde de 1 px sobre
+  `#0c1114`.
+- una lista de tres pasos compacta, con números mono: "1 · Levanta Mailpit y el workbench",
+  "2 · Envía el correo con el tag del proyecto", "3 · Vuelve a Inbox; el live event lo indexa".
+- acciones: "Abrir documentación" (ghost con icono externo), "Abrir Mailpit" (secundario) y
+  "Enviar prueba" deshabilitado con razón "Disponible en S4". No pongas un CTA gigante.
+
+SIN RESULTADOS
+
+Estado alternativo para la misma pantalla: la bandeja tiene mensajes pero la búsqueda no devuelve
+nada.
+- La toolbar conserva la consulta activa y los chips.
+- En el área de lista, un empty state compacto: icono de lupa, título "No hay resultados para
+  «from:franka after:2026/12/01»", texto "Prueba con menos filtros o revisa la sintaxis.", botones
+  "Limpiar filtros" y "Ayuda de sintaxis".
+- No muestres una tabla vacía ni un skeleton infinito.
+- Si la consulta es inválida, usa un banner ámbar con el término problemático y un enlace a la
+  ayuda.
+
+SIN PROYECTO
+
+Estado alternativo para "Unassigned":
+- título "No hay mensajes sin proyecto";
+- texto "Los correos sin `X-Tags` o con un tag desconocido aparecen aquí. Asígnalos a un proyecto
+  desde el detalle.";
+- acción "Ver proyectos" y snippet `X-Tags: wb.project.<slug>`.
+- El icono es de bandeja con un signo de interrogación, no el mismo sobre del empty normal.
+
+RESPONSIVE
+
+En <900 px, la sidebar es drawer y el empty state ocupa el ancho con padding de 16 px. En <640 px,
+los bloques de código se apilan, los pasos se leen en vertical y no hay scroll horizontal a 320 px.
+
+ACCESIBILIDAD
+
+El empty state no es solo decorativo: título, descripción y acciones tienen orden de lectura; los
+botones de copiar anuncian "Copiado"; el foco visible; el icono es decorativo con `aria-hidden` y el
+título es el encabezado principal. No uses ilustraciones 3D ni emojis.

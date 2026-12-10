@@ -21,7 +21,7 @@ colors:
   accent-soft: "#231f38"
   success: "#04ab62"
   warning: "#d29922"
-  error: "#dc2626"
+  error: "#DC2626"
   error-text: "#f87171"
   info: "#38bdf8"
   chaos: "#d29922"
@@ -109,7 +109,7 @@ spacing:
   xl: 24px
   2xl: 32px
   3xl: 48px
-  shell-gap: 16px
+  shell-gap: 8px
   topbar-height: 56px
   sidebar-width: 240px
   sidebar-collapsed: 56px
@@ -201,7 +201,7 @@ components:
 
 Mailpit Workbench es una herramienta local para desarrolladores que convierte un Mailpit compartido en un banco de pruebas de correo por proyecto: bandeja, plantillas versionadas, fixtures, escenarios, assertions, caos y release. La UI debe sentirse como un **control room nocturno**: precisa, densa, calmada y luminosa, no como una landing ni como un dashboard genérico de SaaS.
 
-La dirección visual se llama **Instrument Glass**. El chrome de la aplicación —sidebar y superficie principal, con el header integrado en esta última— es vidrio ahumado sobre un fondo verde-azulado profundo con una rejilla enmascarada y dos luces violeta/índigo muy suaves. Los datos —tablas, formularios, código, inspector y preview de correo— viven en **planos sólidos** para que se lean sin esfuerzo. La luz es direccional: un borde superior de 1 px, un brillo interior y halos cortos en el acento violeta. El vidrio no es decoración: marca la jerarquía del chrome y desaparece donde importa el dato.
+La dirección visual se llama **Instrument Glass**. El chrome de la aplicación —topbar, sidebar y superficie principal— es vidrio ahumado sobre un fondo verde-azulado profundo con una rejilla enmascarada y dos luces violeta/índigo muy suaves. Los datos —tablas, formularios, código, inspector y preview de correo— viven en **planos sólidos** para que se lean sin esfuerzo. La luz es direccional: un borde superior de 1 px, un brillo interior y halos cortos en el acento violeta. El vidrio no es decoración: marca la jerarquía del chrome y desaparece donde importa el dato.
 
 El resultado es una herramienta moderna y profesional para desarrolladores: alta densidad, contraste real, estados explícitos y un único acento violeta que funciona como señal. Nada de neón, nada de vidrio sobre vidrio, nada de gradientes de marketing. Tampoco es un clon de la UI de Mailpit ni de la marca de pcloud: la geometría de islas es una referencia, la identidad es propia.
 
@@ -225,7 +225,7 @@ La paleta es dark-first y de bajo ruido. El fondo es un verde-azulado profundo, 
 - **Accent soft (#231f38):** lavado de selección y fondo de nav activo.
 - **Success (#04ab62):** PASS, healthy, conectado.
 - **Warning (#d29922):** atención, SKIP no; SKIP es neutro.
-- **Error (#dc2626):** relleno de acciones destructivas y FAIL.
+- **Error (#DC2626):** relleno de acciones destructivas y FAIL.
 - **Error text (#f87171):** texto de FAIL sobre oscuro; nunca el rojo de relleno como texto.
 - **Info (#38bdf8):** información neutral y estados de sistema.
 - **Chaos (#d29922):** chaos activo, siempre con patrón rayado y icono de rayo.
@@ -280,7 +280,7 @@ La escala es densa: el título de página no pasa de 20–24 px, las filas de ta
 
 ## Layout
 
-La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo el contenido de la superficie principal scrollea. Hay dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de 240 px (colapsada a 56 px) y main glass, que integra un header de 56 px, el contenido y el footer. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
+La referencia desktop es 1440 × 1024. El contenedor es h-svh con overflow oculto; solo la superficie principal scrollea. Hay tres islas flotantes con 8 px de separación: topbar de 56 px, sidebar de 240 px (colapsada a 56 px) y main glass. El contenido del main se limita a 1180 px y se centra, con padding de 16–24 px.
 
 Dentro del main:
 
@@ -298,7 +298,7 @@ Las pantallas de datos no se convierten en una cuadrícula de cards. Se usan tab
 Hay cuatro capas y no se mezclan:
 
 1. **Page field (fondo):** rejilla de 64 px enmascarada y dos blobs violeta/índigo con blur de 90 px y opacidad 0.10–0.16.
-2. **Chrome glass:** sidebar y main. Vidrio ahumado, blur de 10 px, saturación 115 %. El header de 56 px es parte de la superficie del main, separado por un borde inferior de 1 px.
+2. **Chrome glass:** topbar, sidebar y main. Vidrio ahumado, blur de 10 px, saturación 115 %.
 3. **Planos de datos:** tablas, formularios, inspector, código, preview. Superficie sólida, borde de 1 px, sin blur.
 4. **Overlays:** command palette, diálogos y popovers. Una capa por encima del chrome, con opacidad alta y sombra profunda.
 
@@ -333,9 +333,9 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 
 ## Components
 
-- **Shell:** sidebar y main son islas glass de altura completa con 16 px entre ambas; el header de 56 px vive dentro del main y se separa con un borde de 1 px. El contenido interior es sólido. El footer de capacidades es una franja sólida dentro del main, no una segunda barra glass.
-- **Topbar:** 56 px dentro del main; botón de colapso del sidebar a la izquierda; breadcrumb Sección › Página; chip de Mailpit con punto + versión; botón de command palette con atajo; toggle de tema. Sin avatar ni menú de usuario en v1.
-- **Sidebar:** 240 px; switcher de proyecto arriba con punto de color, nombre, slug mono y chevron; grupos WORKSPACE y OPERATIONS; item activo con barra izquierda de 2 px violeta, lavado accent-soft y borde violeta tenue; footer con Settings. El colapso se controla desde el header del main.
+- **Shell:** topbar, sidebar y main son islas glass; el contenido interior es sólido. El footer de capacidades es una franja sólida, no una segunda barra glass.
+- **Topbar:** 56 px; breadcrumb Sección › Página; chip de Mailpit con punto + versión; botón de command palette con atajo; toggle de tema. Sin avatar ni menú de usuario en v1.
+- **Sidebar:** 240 px; switcher de proyecto arriba con punto de color, nombre, slug mono y chevron; grupos WORKSPACE y OPERATIONS; item activo con barra izquierda de 2 px violeta, lavado accent-soft y borde violeta tenue; footer con Settings y colapso.
 - **Botones:** primario violeta con texto blanco, highlight interior y sombra corta violeta; secundario sólido con borde; ghost transparente; destructivo rojo; icon button de 28–34 px. Alturas 28/32/34 px. Foco de 2 px con offset 2 y halo.
 - **Inputs:** fondo inset, borde border-strong, label arriba, ayuda y error asociados; focus con anillo violeta; los campos técnicos usan mono. Sin glass.
 - **Tablas:** superficie sólida; cabecera mono uppercase de 10 px; filas de 40 px; hover y selección; checkbox a la izquierda; acciones a la derecha; paginación en el footer. Nunca glass.
@@ -356,6 +356,17 @@ La forma es contenida y técnica. Botones e inputs: 9 px. Paneles y cards: 12 px
 - **BulkActionBar:** barra flotante inferior, sólida, con conteo, acciones y cancelar; no glass.
 - **Toasts:** esquina inferior derecha, sólidos, 4 s, con acción Undo cuando aplica.
 - **ProjectSwitcher:** fila de 44 px con punto de color, nombre, slug mono y chevron; lista con proyectos y Unassigned; no auto-crear proyectos.
+
+### Component Kit files
+
+Styled HTML sticker sheets in `components/`, with `<!-- COMPONENT: name -->`
+comment markers. Read each file before use.
+
+- **Badge** → `@components/badge.html` — `badge-numeric`, `badge-dot`
+- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
+- **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`
+- **Table** → `@components/table.html` — `table-standard`, `table-interactive`, `table-selectable`
+- **Typography** → `@components/typography.html` — `typography-display`, `typography-body`, `typography-label`
 
 ## Do's and Don'ts
 
@@ -406,7 +417,7 @@ Sin animaciones ornamentales. El movimiento comunica progreso, cambio de vista o
 | Estado | Color | Icono | Regla |
 |---|---|---|---|
 | PASS | #04ab62 | check | Éxito verificado |
-| FAIL | #f87171 texto / #dc2626 relleno | x | Assertion fallida |
+| FAIL | #f87171 texto / #DC2626 relleno | x | Assertion fallida |
 | SKIP | #9db4b9 | minus circle | Omitido con razón; no cuenta como pass |
 | ERROR | #d29922 | triangle | Infraestructura o timeout |
 | RUNNING | #7561d4 | pulso | En curso; aria-live |
@@ -419,7 +430,7 @@ Estados de release: requested (neutro), accepted (verde), failed (rojo). Nunca d
 
 Carga: skeleton que replica la geometría final; nunca spinner suelto. Vacío: explica el siguiente paso. Error: código, acción y request ID. Capacidad no disponible: se muestra como no disponible con la acción concreta, nunca como pass. Modo lectura: banner persistente y acciones destructivas bloqueadas.
 
-Una corrida en curso muestra un indicador en el header del main y la timeline, pero no bloquea la navegación. Si chaos está activo, el shell muestra un banner hazard persistente y el footer lo refleja; el aviso no desaparece al cambiar de pantalla.
+Una corrida en curso muestra un indicador en la topbar y la timeline, pero no bloquea la navegación. Si chaos está activo, el shell muestra un banner hazard persistente y el footer lo refleja; el aviso no desaparece al cambiar de pantalla.
 
 ## Data Display
 
@@ -449,7 +460,7 @@ Los timelines muestran pasos con estado, hora y detalle; el paso activo es el ú
 | <900 px | Sidebar drawer; lista y detalle en dos vistas |
 | <640 px | Una columna; acciones en barra inferior; preview a pantalla completa |
 
-En móvil, el header del main conserva 56 px y muestra la hamburguesa en lugar del colapso; el drawer del sidebar ocupa la altura completa. La lista usa filas de 64 px para touch y el detalle tiene una barra inferior sticky con las acciones principales. Nunca hay scroll horizontal.
+En móvil, la topbar conserva 56 px, la lista usa filas de 64 px para touch y el detalle tiene una barra inferior sticky con las acciones principales. Nunca hay scroll horizontal.
 
 ## Content & Tone
 

@@ -1,0 +1,145 @@
+PREAMBULO GLOBAL
+
+Diseña una aplicación web de escritorio para desarrolladores llamada Mailpit Workbench: un plano de
+control local para probar correo transaccional con Mailpit. Es una herramienta densa, precisa y
+calmada; no es una landing, no es un cliente de correo genérico y no es un dashboard de marketing.
+
+Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
+superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
+formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
+marca de Mailpit o pcloud; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
+glass; nada de glass en tablas, formularios, código o preview de correo.
+
+Paleta: fondo #101f22; sidebar #0b1618; superficies #1c2a2d y #223236; inset #0c1114; acento
+#7561d4; hover #6851c3; texto acentuado #b4abff; lavado #231f38; texto #ffffff; muted #9db4b9;
+borde #3b4f54; borde fuerte #6a8288; éxito #04ab62; warning #d29922; error #dc2626 y texto de error
+#f87171; canvas de correo #ffffff; código #0c1114. Usa el DESIGN.md adjunto como fuente de tokens;
+no inventes colores.
+
+Tipografía: Outfit para UI y títulos; JetBrains Mono solo para IDs, tags, headers, timings, código y
+labels. Escala densa: título 20/600, sección 14/600, cuerpo 13.5/400, label mono 10/500 uppercase
+con tracking .14em, código 12. Sin serif.
+
+Shell: dos islas de altura completa con 8 px de margen exterior y 16 px entre ellas: sidebar de
+240 px (colapsable a 56) y main glass, que integra un header de 56 px, el contenido y el footer de
+capacidades. Fondo con rejilla de 64 px enmascarada y dos blobs violeta/índigo al 10–16 % de
+opacidad, blur 90 px. Sidebar con proyecto activo, grupos WORKSPACE y OPERATIONS. El header del main
+lleva el colapso del sidebar, el breadcrumb, el estado de Mailpit, ⌘K y el tema. Footer de
+capacidades siempre visible dentro del main: Mailpit v1.34.1, webhook off, chaos off, relay off.
+
+Estados: PASS verde, FAIL rojo claro, SKIP gris, ERROR ámbar, RUNNING violeta, QUEUED neutro, CHAOS
+ámbar rayado. Siempre icono + texto + color; nunca solo color. No usar delivered; el máximo es
+accepted.
+
+Contraste: texto normal mínimo 4.5:1 sobre su fondo real; foco mínimo 3:1; bordes interactivos
+visibles. No usar #7561d4 como texto sobre oscuro; para texto usar #b4abff. No usar #dc2626 como
+texto sobre oscuro; usar #f87171.
+
+UI en español neutro. Copy de desarrollador, directo, sin marketing, sin emojis. Iconos lineales de
+16 px, stroke 1.5, estilo Lucide. Sin fotos, sin avatares de personas, sin ilustraciones 3D.
+
+NO: hero, serif, gradientes de marketing, texto con gradiente, neón ciberpunk, glass en tablas,
+glass dentro de glass, cards flotantes por todas partes, dashboard genérico de SaaS, sombras difusas
+enormes, texto gris claro sobre gris, bordes arcoíris, emojis como iconos, New ✨, métricas falsas,
+gráficos decorativos, FAB.
+
+PROMPT DE PANTALLA — M-01 · Inbox poblado
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la bandeja del proyecto
+"Franka" con un mensaje seleccionado. Es la pantalla principal del MVP y debe verse como una
+herramienta de correo densa, calmada y precisa, no como un cliente de correo de consumo.
+
+SHELL
+
+Dos islas de altura completa, sidebar de 240 px y main glass, con el header de 56 px dentro del
+main y el footer de capacidades visible. Sidebar: marca Mailpit Workbench, project switcher "Franka"
+con punto de color, slug mono "franka" y chevron; grupo WORKSPACE con Inbox activo (barra violeta),
+Plantillas, Fixtures, Escenarios, Runs; grupo OPERATIONS con Chaos y Release; Settings al pie.
+Header: colapso del sidebar, breadcrumb "Franka › Inbox", chip "Mailpit v1.34.1" con punto verde,
+botón "⌘K Buscar o ejecutar" y toggle de tema. Footer: "Mailpit v1.34.1 · live on · webhook off ·
+chaos off · relay off" y "127.0.0.1:1025" en mono.
+
+CABECERA DE PÁGINA
+
+Título "Inbox" 20/600. Debajo, meta en una línea: "12 mensajes · 3 sin leer · último hace 2 min".
+A la derecha: botón secundario "Abrir Mailpit" con icono de enlace externo, botón secundario
+"Acciones" con chevron y botón fantasma de refresh. El menú "Acciones" contiene "Marcar todo como
+leído" (deshabilitado si no hay no leídos, con razón) y "Eliminar todo" en rojo. No pongas "Enviar
+prueba" como CTA principal en esta pantalla; si aparece, debe estar deshabilitado con la razón
+"Disponible en S4".
+
+TOOLBAR
+
+Una barra de 40 px, sin glass, con borde inferior. A la izquierda, búsqueda con icono de lupa y
+placeholder "Buscar en Franka…"; a la derecha de la búsqueda, chips "Todos" (activo), "No leídos",
+"Con adjuntos", botón "Filtros" con badge de filtros activos, selector "Orden: Recientes" y botón de
+refresh. Debajo, si hay filtros activos, una fila de chips removibles: "Proyecto: Franka",
+"No leídos", "Con adjuntos" y "Limpiar". Los chips usan superficie elevada, texto 12 px y borde de
+1 px; el activo usa lavado violeta y borde de acento.
+
+LISTA
+
+Panel sólido de 360 px, borde de 1 px, radio 12 px. Header de 40 px: "Mensajes 12" y un botón de
+vista compacta/expandida. Filas de 68 px, separadas por borde de 1 px, sin cards. Cada fila:
+- barra izquierda de 2 px violeta si está seleccionada;
+- punto de 6 px violeta si no está leída, más el texto "sin leer" solo para lectores de pantalla;
+- remitente en 13/600, subject en 13/500 con truncado a una línea, snippet en 12/400 muted;
+- tag de proyecto en mono 10 px, por ejemplo "wb.project.franka";
+- icono de clip si tiene adjuntos; tamaño "48 KB" y hora "10:42" en mono 11 px, alineados a la
+  derecha.
+Filas de ejemplo: "Tu voucher está listo" (seleccionada, no leída), "Bienvenida a Franka",
+"Factura #1042 pagada" (con adjunto), "Restablece tu contraseña", "Resumen semanal" (Sin proyecto,
+con icono de warning ámbar). El tag "Sin proyecto" no es un tag: es el estado UNASSIGNED con icono +
+texto.
+
+PREVIEW E INSPECTOR
+
+A la derecha de la lista, preview flexible y inspector de 320 px. El preview muestra el correo
+"Tu voucher está listo" en un lienzo blanco de 600 px dentro de un pozo oscuro; toolbar con tabs
+"Vista previa" activa, "Headers", "Checks 0", "Adjuntos 1", selector "Fuente: Renderizado",
+toggles phone/tablet/display, zoom 100 % y "Actualizar preview". El inspector muestra: remitente
+Franka con iniciales, To, fecha; tags (tag de proyecto gestionado, sin x); Checks con HTML "S6",
+Links "S6", Spam "No disponible" y enlace "Configurar"; Adjuntos con "voucher.pdf · 24 KB" y
+"Descargar"; Acciones "Marcar como no leído", "Descargar .eml" y Release deshabilitado con razón
+"Relay deshabilitado". Añade una nota discreta "Preview en sandbox · imágenes remotas bloqueadas".
+
+PIE DE LISTA
+
+Dentro del panel de lista, una franja de 40 px con "1–12 de 12", selector "50 por página" y botones
+prev/next. Los botones se deshabilitan en los extremos. Usa mono tabular para los números.
+
+ESTADOS Y ANOTACIONES
+
+- Si no hay mensaje seleccionado, muestra en el preview un empty state con icono de sobre, título
+  "Selecciona un mensaje" y la pista "j/k para navegar · Enter para abrir".
+- Si el proyecto no tiene mensajes, usa el prompt M-08.
+- La fila no leída no se distingue solo por fondo: punto violeta + texto accesible. La barra
+  izquierda se reserva para la selección, no para no leído.
+- El menú "Acciones" y los chips son los únicos controles de bulk en el MVP. No dibujes checkboxes
+  ni una barra de selección; eso vive en M-06 como estado posterior.
+- El foco visible es de 2 px violeta con offset 2. El hover de fila es de 100 ms.
+- No uses glass en la lista, el preview, el inspector ni los chips.
+
+RESPONSIVE
+
+En 1024–1439 px, el inspector se convierte en overlay colapsable y la lista mantiene 360 px. En
+900–1023 px, lista y detalle son dos vistas. En <900 px, la sidebar es drawer y la lista ocupa el
+ancho. En <640 px, una columna y acciones en barra inferior.
+
+ACCESIBILIDAD
+
+Headers reales, `aria-selected` en la fila activa, `aria-sort` si hay orden, `aria-live` para el
+contador, foco visible y navegación completa por teclado. El tag de proyecto se anuncia como
+"Etiqueta de proyecto". El punto de no leído tiene texto alternativo.
+
+EVITA TERMINANTEMENTE
+
+No hero ni sección de marketing. No serif. No gradientes de fondo morados ni texto con gradiente.
+No neón ciberpunk ni halos de colores. No glass en tablas, formularios, código, previews, chips o
+badges. No glass dentro de glass. No cards de glass anidadas. No dashboard de cards genérico. No
+métricas inventadas ni gráficos decorativos. No fotos, avatares de personas ni ilustraciones 3D. No
+emojis como iconos. No badges New ✨. No esquinas rectas mezcladas con pills por todas partes. No
+texto gris claro sobre gris oscuro. No texto violeta #7561d4 sobre oscuro. No rojo #dc2626 como
+texto sobre oscuro. No “delivered”. No sombras gigantes y difusas. No FAB. No más de un acento.
+No más de una dirección de luz. No animaciones ornamentales.

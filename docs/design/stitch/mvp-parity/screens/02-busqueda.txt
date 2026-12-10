@@ -1,0 +1,95 @@
+PROMPT DE PANTALLA — M-02 · Búsqueda, filtros y resultados
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: la bandeja del proyecto
+"Franka" en modo búsqueda avanzada. El objetivo es que el usuario pueda buscar como en Mailpit sin
+memorizar la sintaxis, y que la sintaxis completa siga disponible para quien la quiera usar.
+
+SHELL
+
+La misma shell de M-01: sidebar de 240 px con project switcher "Franka", header de 56 px dentro del
+main, footer de capacidades. El breadcrumb dice "Franka › Inbox › Búsqueda". El estado de Mailpit y
+el tema siguen visibles.
+
+CABECERA
+
+Título "Resultados" 20/600. Meta: "4 mensajes · consulta activa". A la derecha: botón "Limpiar
+búsqueda" y botón "Abrir Mailpit". Debajo, una barra de consulta de 44 px, sólida, con icono de lupa,
+el texto `from:franka after:2026/12/01 has:attachment` en JetBrains Mono 12 px y un botón "×" para
+limpiar. A la derecha de la barra, un segmented control "Filtros · Sintaxis" con "Filtros" activo.
+
+CHIPS DE CONSULTA
+
+Debajo de la barra, una fila de chips removibles: "De: franka", "Después: 01/12/2026",
+"Con adjuntos". Cada chip tiene una x y un tooltip con el término exacto. Al final, "Limpiar todo".
+Los chips usan superficie elevada y borde de 1 px; no son pills gigantes.
+
+PANEL DE FILTROS
+
+A la derecha, un panel sólido de 320 px (sheet dentro del main, no modal) con header "Filtros" y
+botón de cerrar. Contiene:
+- "De" input con icono de persona y placeholder "nombre o correo";
+- "Para" input;
+- "Asunto" input;
+- "Etiqueta" select con las etiquetas disponibles, incluida "wb.project.franka"; la selección
+  muestra chips;
+- "Estado" segmented "Todos / Leídos / No leídos";
+- "Adjuntos" checkbox "Solo con adjuntos";
+- "Fecha" dos inputs "Desde" y "Hasta" con formato YYYY/MM/DD y una nota "Zona horaria: la del
+  sistema (ej. America/Havana)";
+- "Tamaño" select "Cualquiera / Mayor que / Menor que" + input con sufijo KB/MB;
+- footer del panel: botón primario "Aplicar filtros" y botón ghost "Limpiar".
+En la parte inferior del panel, una línea mono y discreta: "Sintaxis: from:franka after:2026/12/01
+has:attachment" y un enlace "Editar sintaxis".
+
+AUTOCOMPLETADO
+
+Debajo de la barra de consulta, un dropdown de autocompletado abierto. Secciones:
+- "ETIQUETAS": sugerencia `tag:wb.project.franka` con descripción "Filtrar mensajes con la etiqueta
+  wb.project.franka"; icono de tag.
+- "OPERADORES": `from:`, `to:`, `subject:`, `is:unread`, `has:attachment`, `after:`, `larger:`.
+- "BÚSQUEDAS RECIENTES": `from:franka`, `subject:"voucher"`, `has:attachment`.
+Al pie, las pistas de teclado "↑↓ navegar · ↵ seleccionar · esc cerrar" y un botón "Ayuda de
+sintaxis". El dropdown usa superficie sólida elevada, no glass, y tiene sombra corta.
+
+RESULTADOS
+
+Lista de resultados a la izquierda del panel, con las mismas filas de M-01. Header de lista:
+"Resultados 4" y un enlace "Volver a Inbox". Filas de ejemplo: "Tu voucher está listo" (no leída),
+"Factura #1042 pagada" (adjunto), "Bienvenida a Franka", "Resumen semanal" (Sin proyecto). La
+consulta activa se refleja en el contador y en los chips. Sin checkboxes.
+
+AYUDA DE SINTAXIS
+
+Diseña también, como estado alternativo del mismo panel, una sheet "Ayuda de sintaxis" de 420 px con
+cuatro bloques y una tabla compacta:
+- DIRECCIONES Y HEADERS: to, from, subject, cc, bcc, reply-to, addressed, message-id.
+- ESTADO Y CONTENIDO: is:unread, is:read, has:attachment, has:inline, is:tagged, tag.
+- FECHAS Y TAMAÑOS: before, after, larger, smaller.
+- COMBINAR: exclusión con ! o -, frases entre comillas, términos separados por espacio.
+Cada fila tiene un ejemplo clicable en mono. Al pie, "Documentación" y "Cerrar". No es un modal
+gigante; es una sheet lateral.
+
+ESTADOS
+
+- Sin resultados: en el área de resultados, un empty state con icono de lupa, título "No hay
+  resultados para «from:franka after:2026/12/01»", texto "Prueba con menos filtros o revisa la
+  sintaxis" y botones "Limpiar filtros" y "Ayuda de sintaxis". No muestres una tabla vacía.
+- Consulta inválida: chip de error ámbar, mensaje "La consulta tiene un término que no
+  reconocemos" y enlace a la ayuda; no rompas la lista anterior.
+- Búsqueda en Mailpit: si el usuario elige "Sintaxis" y el BFF no puede evaluarla localmente,
+  muestra una nota "Se ejecutará en Mailpit" y el botón "Buscar en Mailpit"; el resultado se
+  presenta con la misma lista.
+- La barra de búsqueda recuerda la consulta en la URL (`?q=`) y sobrevive al refresco.
+
+RESPONSIVE
+
+En <1024 px, el panel de filtros y la ayuda pasan a sheet de ancho completo. En <900 px, los
+resultados ocupan una vista y la sidebar es drawer. En <640 px, la barra de consulta se apila y los
+chips hacen scroll horizontal sin romper el layout.
+
+ACCESIBILIDAD
+
+El input tiene label asociado, el dropdown usa `role="listbox"` con opciones navegables, los chips
+tienen `aria-label` con el término completo, la sheet atrapa el foco y lo devuelve al cerrar. Los
+resultados anuncian el conteo con `aria-live="polite"`. Los ejemplos de sintaxis son botones, no
+enlaces falsos.

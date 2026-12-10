@@ -1,0 +1,66 @@
+PROMPT DE PANTALLA — M-04 · Headers, fuente y raw
+
+Genera una pantalla web desktop de 1440x1024 para Mailpit Workbench: el mensaje "Tu voucher está
+listo" abierto en la tab "Headers". La pantalla debe demostrar que no perdimos ninguna de las vistas
+de contenido de Mailpit: Headers, HTML source, Texto y Raw.
+
+SHELL Y LAYOUT
+
+La misma shell de M-03, con la lista de mensajes a la izquierda, el detalle al centro y el inspector
+a la derecha. El header del detalle conserva título, meta, tags y acciones. La tab "Headers" está
+activa; las tabs "Vista previa", "Checks" y "Adjuntos" siguen visibles.
+
+TAB HEADERS
+
+Dentro del panel central, una toolbar de 40 px con un input de búsqueda "Filtrar headers…" y un
+botón "×" para limpiar. A la derecha, un botón ghost "Copiar todos" con icono de copiar y un contador
+"9 headers". Debajo, una lista de filas de 44 px, separadas por borde de 1 px:
+- label a la izquierda en JetBrains Mono 10 px uppercase, 160 px de ancho: Content-Type, Date, From,
+  Message-ID, MIME-Version, Return-Path, Subject, To, X-Tags;
+- valor a la derecha en mono 12 px, con wrap para valores largos;
+- botón de copiar de 16 px al final de cada fila, visible en hover y siempre accesible por teclado.
+La fila X-Tags tiene una barra izquierda violeta de 2 px y el valor "wb.project.franka" en color de
+acento; es la evidencia de asignación al proyecto. La fila Message-ID muestra el valor entre
+ángulos. El filtro resalta la coincidencia, no solo filtra.
+
+Sin coincidencias: un empty state compacto dentro de la lista, "No hay headers que coincidan con
+«…»", con botón "Limpiar filtro". No muestres una tabla vacía.
+
+FUENTE (VARIANTE DE LA MISMA PANTALLA)
+
+Cuando el usuario elige "Fuente" en el selector del preview, el panel central cambia a un visor de
+código con:
+- segmented control "HTML fuente / Texto / Raw" con "HTML fuente" activo;
+- toolbar con "Copiar", "Descargar", "Abrir en pestaña" y el tamaño del contenido en mono;
+- bloque de código sobre `#0c1114`, borde de 1 px, radio 12 px, sin glass, con números de línea
+  discretos y syntax highlighting contenido (nada de arcoíris);
+- el HTML fuente del voucher con etiquetas y atributos legibles; el texto plano en Outfit 13.5; el
+  raw completo en mono 12 con cabeceras MIME.
+El selector "Fuente" está en la toolbar del preview, no crea tabs nuevas. Esta variante no cambia
+el header, la lista ni el inspector.
+
+INSPECTOR
+
+El inspector conserva metadatos, tags, checks, adjuntos y acciones de M-03. Añade una sección
+"FUENTE" con el modo activo y un botón "Copiar" del contenido; si el mensaje no tiene HTML, muestra
+"Sin HTML; se muestra el texto seguro".
+
+ESTADOS
+
+- Header muy largo: el valor hace wrap y el botón de copiar queda alineado arriba.
+- Header con múltiples valores: se muestran separados por comas, sin romper la fila.
+- Raw vacío: "Este mensaje no tiene contenido raw disponible" con acción "Reintentar".
+- HTML source vacío: "Sin HTML; abre Texto" con enlace que cambia el segmented control.
+- Error de carga: ErrorState dentro del panel, con "Reintentar" y sin bloquear el resto.
+
+RESPONSIVE
+
+En <1024 px, la lista de headers ocupa el ancho y el label pasa arriba del valor en dos líneas. En
+<640 px, el botón "Copiar todos" se mueve a un menú overflow y el filtro ocupa todo el ancho. El
+visor de código mantiene scroll horizontal interno, nunca en la página.
+
+ACCESIBILIDAD
+
+La lista usa `role="list"` o tabla con headers reales; el filtro tiene label; los botones de copiar
+tienen `aria-label` con el nombre del header; el resultado del filtro se anuncia con
+`aria-live="polite"`. El código no se edita; solo se copia y se descarga.
