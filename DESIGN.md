@@ -217,6 +217,8 @@ La dirección visual se llama **Instrument Glass**. El chrome de la aplicación 
 El resultado es una herramienta moderna y profesional para desarrolladores: alta densidad, contraste real, estados explícitos y un único acento violeta que funciona como señal. Nada de neón, nada de vidrio sobre vidrio, nada de gradientes de marketing. Tampoco es un clon de la UI de Mailpit ni de la marca de pcloud: la geometría de islas es una referencia, la identidad es propia.
 
 > **Corte actual (2026-12-10): Inbox-first.** Implementado: shell con Sidebar, tag rail, bandeja, mensaje, headers, fuente resaltada, adjuntos, marcado de leído y borrado con alcance. Marcar como no leído no está disponible con Mailpit v1.34.1: su API acepta `Read:false` con IDs pero no lo persiste. Fuera: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos, release, auth y configuración de Mailpit. Las secciones de este documento que mencionan esas capacidades son contratos de fases futuras, no UI actual.
+>
+> **Actualización (2026-12-11): plan S0–S11 implementado.** Ya existen Ajustes (Apariencia, Bandeja, Mailpit, Entrega, Checks, Tags, Chaos, Acerca de), tab Checks, composer, release a SMTP, editor de tags, administración global de tags, banner de chaos, preferencias locales y lazy loading. La descripción histórica anterior se conserva; las superficies nuevas siguen el contrato Instrument Glass y las enmiendas detalladas de tokens/componentes quedan pendientes de revisión.
 
 ## Colors
 
