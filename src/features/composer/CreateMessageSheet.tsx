@@ -29,7 +29,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useInfo } from '@/features/instance/queries'
+import { formatSize } from '@/lib/format'
 import { isProjectTag, projectTagsFromCounts, tagLabel } from '@/lib/tags'
+import { AttachmentsField } from './components/AttachmentsField'
+import { HeadersField } from './components/HeadersField'
 import { RecipientField } from './components/RecipientField'
 import { TagField } from './components/TagField'
 import { useCreateMessage } from './hooks/useCreateMessage'
@@ -38,6 +41,7 @@ import {
   createEmptyMessageForm,
   createMessageSchema,
   MAX_MESSAGE_TAGS,
+  totalAttachmentSize,
   type MessageFormValues,
 } from './schema'
 
@@ -60,6 +64,7 @@ export function CreateMessageSheet({
   const info = useInfo()
   const { mutateAsync, isPending, error, reset: resetMutation } = useCreateMessage()
   const [contentTab, setContentTab] = useState<ContentTab>('text')
+  const [attachmentsReading, setAttachmentsReading] = useState(false)
 
   const projectTags = useMemo(
     () => projectTagsFromCounts(info.data?.Tags),
@@ -89,15 +94,18 @@ export function CreateMessageSheet({
 
   const project = watch('project')
   const tags = watch('tags')
+  const attachments = watch('attachments')
   const tagCount = tags.length + (project ? 1 : 0)
   const contentError = errors.text?.message ?? errors.html?.message
   const errorStatus = error instanceof MailpitError ? error.status : null
+  const attachmentSize = totalAttachmentSize(attachments)
 
   useEffect(() => {
     if (!open) return
     reset(createEmptyMessageForm(defaultProjectTag ?? ''))
     resetMutation()
     setContentTab('text')
+    setAttachmentsReading(false)
   }, [open, defaultProjectTag, reset, resetMutation])
 
   const close = () => {
@@ -405,6 +413,51 @@ export function CreateMessageSheet({
                 </div>
               </fieldset>
 
+              <Separator />
+
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-semibold">Headers</legend>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Headers extra para el fixture. Los que Mailpit ya controla no se
+                  pueden sobrescribir.
+                </p>
+                <Controller
+                  control={control}
+                  name="headers"
+                  render={({ field }) => (
+                    <HeadersField
+                      id="composer-headers"
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={isPending}
+                    />
+                  )}
+                />
+              </fieldset>
+
+              <Separator />
+
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-semibold">Adjuntos</legend>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Se leen en el navegador y se envían solo al crear el mensaje. Las
+                  imágenes pueden marcarse como inline con un ContentID.
+                </p>
+                <Controller
+                  control={control}
+                  name="attachments"
+                  render={({ field }) => (
+                    <AttachmentsField
+                      id="composer-attachments"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onReadingChange={setAttachmentsReading}
+                      disabled={isPending}
+                    />
+                  )}
+                />
+              </fieldset>
+
               {error ? (
                 <Alert
                   variant={errorStatus === 503 ? 'default' : 'destructive'}
@@ -415,7 +468,14 @@ export function CreateMessageSheet({
                   }
                 >
                   <AlertTitle>No se pudo crear el mensaje</AlertTitle>
-                  <AlertDescription>{describeMailpitError(error)}</AlertDescription>
+                  <AlertDescription>
+                    {describeMailpitError(error)}
+                    {errorStatus === 413 && attachmentSize > 0 ? (
+                      <p className="mt-1 font-mono text-[11px]">
+                        Adjuntos: {formatSize(attachmentSize)}
+                      </p>
+                    ) : null}
+                  </AlertDescription>
                 </Alert>
               ) : null}
             </div>
@@ -432,11 +492,20 @@ export function CreateMessageSheet({
               <Button type="button" variant="ghost" onClick={close} disabled={isPending}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isPending} aria-busy={isPending}>
+              <Button
+                type="submit"
+                disabled={isPending || attachmentsReading}
+                aria-busy={isPending}
+              >
                 {isPending ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden="true" />
                     Creando…
+                  </>
+                ) : attachmentsReading ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    Leyendo adjuntos…
                   </>
                 ) : (
                   'Crear mensaje'

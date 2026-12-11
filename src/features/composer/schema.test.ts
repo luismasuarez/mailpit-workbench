@@ -3,7 +3,13 @@ import {
   buildSendRequest,
   createEmptyMessageForm,
   createMessageSchema,
+  duplicateHeaderMessage,
+  HEADER_KEY_INVALID,
+  HEADER_VALUE_REQUIRED,
+  CONTENT_ID_REQUIRED,
   MAX_MESSAGE_TAGS,
+  restrictedHeaderMessage,
+  type ComposerAttachment,
   type MessageFormValues,
 } from './schema'
 
@@ -22,6 +28,21 @@ function validValues(overrides: Partial<MessageFormValues> = {}): MessageFormVal
 
 function parse(values: MessageFormValues) {
   return createMessageSchema(projectTags).safeParse(values)
+}
+
+function attachment(
+  overrides: Partial<ComposerAttachment> = {},
+): ComposerAttachment {
+  return {
+    id: 'attachment-1',
+    name: 'nota.txt',
+    contentType: 'text/plain',
+    size: 4,
+    content: 'data:text/plain;base64,aG9sYQ==',
+    inline: false,
+    contentId: 'nota',
+    ...overrides,
+  }
 }
 
 describe('createMessageSchema', () => {
@@ -174,5 +195,241 @@ describe('buildSendRequest', () => {
       To: [{ Email: 'to@test.local' }],
       HTML: '<p>Hola</p>',
     })
+  })
+})
+
+describe('custom headers', () => {
+  it('accepts valid rows and includes them in the payload', () => {
+    const values = validValues({
+      headers: [
+        { key: 'X-Env', value: 'smoke' },
+        { key: 'X-Trace', value: 'abc-123' },
+      ],
+    })
+
+    expect(parse(values).success).toBe(true)
+    expect(buildSendRequest(values).Headers).toEqual({
+      'X-Env': 'smoke',
+      'X-Trace': 'abc-123',
+    })
+  })
+
+  it('rejects keys outside printable ASCII or containing a colon', () => {
+    for (const key of ['X Env', 'X:Env', 'X-Énv']) {
+      const result = parse(validValues({ headers: [{ key, value: 'v' }] }))
+
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              path: ['headers', 0, 'key'],
+              message: HEADER_KEY_INVALID,
+            }),
+          ]),
+        )
+      }
+    }
+  })
+
+  it('rejects a header row with an empty value', () => {
+    const result = parse(
+      validValues({ headers: [{ key: 'X-Env', value: '   ' }] }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['headers', 0, 'value'],
+            message: HEADER_VALUE_REQUIRED,
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('rejects duplicate keys case-insensitively', () => {
+    const result = parse(
+      validValues({
+        headers: [
+          { key: 'X-Env', value: 'smoke' },
+          { key: 'x-env', value: 'other' },
+        ],
+      }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['headers', 1, 'key'],
+            message: duplicateHeaderMessage('x-env'),
+          }),
+        ]),
+      )
+    }
+  })
+
+  it.each([
+    'To',
+    'from',
+    'Cc',
+    'Bcc',
+    'Reply-To',
+    'Date',
+    'dAtE',
+    'Subject',
+    'Content-Type',
+    'Mime-Version',
+    'X-Tags',
+    'x-tags',
+  ])('rejects the restricted header %s', (key) => {
+    const result = parse(
+      validValues({ headers: [{ key, value: 'anything' }] }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['headers', 0, 'key'],
+            message: restrictedHeaderMessage(key),
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('ignores fully blank rows and never sends them', () => {
+    const values = validValues({
+      headers: [
+        { key: '', value: '' },
+        { key: 'X-Env', value: 'smoke' },
+      ],
+    })
+
+    expect(parse(values).success).toBe(true)
+    expect(buildSendRequest(values).Headers).toEqual({ 'X-Env': 'smoke' })
+  })
+
+  it('omits empty, duplicate and restricted rows from the payload defensively', () => {
+    const payload = buildSendRequest(
+      validValues({
+        headers: [
+          { key: 'X-Env', value: 'smoke' },
+          { key: 'x-env', value: 'again' },
+          { key: 'Date', value: '2026-12-11' },
+          { key: 'X-Tags', value: 'tag' },
+          { key: 'X-Empty', value: '   ' },
+        ],
+      }),
+    )
+
+    expect(payload.Headers).toEqual({ 'X-Env': 'smoke' })
+    expect(payload).not.toHaveProperty('Date')
+  })
+})
+
+describe('attachments', () => {
+  it('maps Filename, ContentType and Content without ContentID by default', () => {
+    const payload = buildSendRequest(
+      validValues({ attachments: [attachment()] }),
+    )
+
+    expect(payload.Attachments).toEqual([
+      {
+        Filename: 'nota.txt',
+        ContentType: 'text/plain',
+        Content: 'data:text/plain;base64,aG9sYQ==',
+      },
+    ])
+    expect(payload.Attachments?.[0]).not.toHaveProperty('ContentID')
+  })
+
+  it('includes ContentID for an inline image', () => {
+    const payload = buildSendRequest(
+      validValues({
+        attachments: [
+          attachment({
+            name: 'logo.png',
+            contentType: 'image/png',
+            content: 'data:image/png;base64,iVBORw0KGgo=',
+            inline: true,
+            contentId: 'logo-cid',
+          }),
+        ],
+      }),
+    )
+
+    expect(payload.Attachments).toEqual([
+      {
+        Filename: 'logo.png',
+        ContentType: 'image/png',
+        ContentID: 'logo-cid',
+        Content: 'data:image/png;base64,iVBORw0KGgo=',
+      },
+    ])
+  })
+
+  it('requires a ContentID when an image is inline', () => {
+    const result = parse(
+      validValues({
+        attachments: [
+          attachment({
+            name: 'logo.png',
+            contentType: 'image/png',
+            inline: true,
+            contentId: '   ',
+          }),
+        ],
+      }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['attachments', 0, 'contentId'],
+            message: CONTENT_ID_REQUIRED,
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('accepts an inline image with a ContentID', () => {
+    expect(
+      parse(
+        validValues({
+          attachments: [
+            attachment({
+              name: 'logo.png',
+              contentType: 'image/png',
+              inline: true,
+              contentId: 'logo',
+            }),
+          ],
+        }),
+      ).success,
+    ).toBe(true)
+  })
+
+  it('never sends ContentID for a non-image, even if inline is set', () => {
+    const payload = buildSendRequest(
+      validValues({
+        attachments: [attachment({ inline: true, contentId: 'nota-cid' })],
+      }),
+    )
+
+    expect(payload.Attachments?.[0]).not.toHaveProperty('ContentID')
+  })
+
+  it('omits Attachments when there are no files', () => {
+    expect(buildSendRequest(validValues())).not.toHaveProperty('Attachments')
   })
 })

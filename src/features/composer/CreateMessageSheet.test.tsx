@@ -8,6 +8,13 @@ import { keys } from '@/api/keys'
 import { Toaster } from '@/components/ui/sonner'
 import { createTestQueryClient, createTestWrapper } from '@/test/render'
 import { CreateMessageSheet } from './CreateMessageSheet'
+import {
+  CONTENT_ID_REQUIRED,
+  duplicateHeaderMessage,
+  HEADER_KEY_INVALID,
+  HEADER_VALUE_REQUIRED,
+  restrictedHeaderMessage,
+} from './schema'
 
 const sendMessage = vi.hoisted(() => vi.fn())
 
@@ -77,6 +84,22 @@ function submit() {
   fireEvent.click(screen.getByRole('button', { name: 'Crear mensaje' }))
 }
 
+function addHeader(key: string, value: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Añadir header' }))
+  const keys = screen.getAllByRole('textbox', { name: 'Clave' })
+  const values = screen.getAllByRole('textbox', { name: 'Valor' })
+  fireEvent.change(keys[keys.length - 1], { target: { value: key } })
+  fireEvent.change(values[values.length - 1], { target: { value: value } })
+}
+
+function attachFile(name: string, content: string, type: string) {
+  const file = new File([content], name, { type })
+  fireEvent.change(screen.getByLabelText('Seleccionar archivos adjuntos'), {
+    target: { files: [file] },
+  })
+  return file
+}
+
 beforeEach(() => {
   sendMessage.mockReset()
 })
@@ -100,6 +123,8 @@ describe('CreateMessageSheet', () => {
     expect(screen.getByText('Destinatarios')).toBeInTheDocument()
     expect(screen.getByText('Contenido')).toBeInTheDocument()
     expect(screen.getByText('Metadatos')).toBeInTheDocument()
+    expect(screen.getByText('Headers')).toBeInTheDocument()
+    expect(screen.getByText('Adjuntos')).toBeInTheDocument()
   })
 
   it('shows inline validation and does not call the API with an empty form', async () => {
@@ -239,5 +264,186 @@ describe('CreateMessageSheet', () => {
     expect(screen.getByRole('textbox', { name: 'Texto' })).toHaveValue(
       'Cuerpo del mensaje',
     )
+  })
+
+  it('adds custom headers to the payload', async () => {
+    sendMessage.mockResolvedValue({ ID: 'msg-headers' })
+    renderSheet()
+
+    fillMinimum()
+    addHeader('X-Env', 'smoke')
+    submit()
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1))
+    expect(sendMessage.mock.calls[0][0]).toMatchObject({
+      Headers: { 'X-Env': 'smoke' },
+    })
+  })
+
+  it('shows an inline error for an invalid header key and blocks the send', async () => {
+    renderSheet()
+
+    fillMinimum()
+    addHeader('X:Env', 'smoke')
+
+    expect(screen.getByText(HEADER_KEY_INVALID)).toBeInTheDocument()
+    expect(screen.getByText(HEADER_KEY_INVALID)).toHaveAttribute('role', 'alert')
+
+    submit()
+    await waitFor(() => expect(sendMessage).not.toHaveBeenCalled())
+  })
+
+  it('shows an inline error for an empty header value', () => {
+    renderSheet()
+
+    addHeader('X-Env', '')
+
+    expect(screen.getByText(HEADER_VALUE_REQUIRED)).toBeInTheDocument()
+  })
+
+  it('rejects duplicate header keys case-insensitively', () => {
+    renderSheet()
+
+    addHeader('X-Env', 'smoke')
+    addHeader('x-env', 'other')
+
+    expect(screen.getByText(duplicateHeaderMessage('x-env'))).toBeInTheDocument()
+  })
+
+  it('rejects restricted headers case-insensitively, including Date and X-Tags', () => {
+    renderSheet()
+
+    addHeader('DaTe', '2026-12-11')
+    expect(
+      screen.getByText(restrictedHeaderMessage('DaTe') as string),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar header DaTe' }))
+    addHeader('X-TAGS', 'tag')
+    expect(
+      screen.getByText(restrictedHeaderMessage('X-TAGS') as string),
+    ).toBeInTheDocument()
+  })
+
+  it('removes a header row without touching the others', () => {
+    renderSheet()
+
+    addHeader('X-Env', 'smoke')
+    addHeader('X-Trace', 'abc')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar header X-Env' }))
+
+    expect(screen.queryByDisplayValue('X-Env')).toBeNull()
+    expect(screen.getByDisplayValue('X-Trace')).toBeInTheDocument()
+  })
+
+  it('reads an attachment as base64 and sends Filename, ContentType and Content', async () => {
+    sendMessage.mockResolvedValue({ ID: 'msg-attachment' })
+    renderSheet()
+
+    fillMinimum()
+    attachFile('nota.txt', 'hola', 'text/plain')
+    expect(await screen.findByText('nota.txt')).toBeInTheDocument()
+    submit()
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1))
+    const request = sendMessage.mock.calls[0][0] as {
+      Attachments?: Array<{
+        Filename: string
+        ContentType: string
+        ContentID?: string
+        Content: string
+      }>
+    }
+    const attachment = request.Attachments?.[0]
+
+    expect(attachment).toMatchObject({
+      Filename: 'nota.txt',
+      ContentType: 'text/plain',
+    })
+    expect(attachment?.Content).toMatch(/^data:text\/plain;base64,/)
+    expect(atob(attachment?.Content.split(',')[1] ?? '')).toBe('hola')
+  })
+
+  it('requires an editable ContentID for inline images', async () => {
+    sendMessage.mockResolvedValue({ ID: 'msg-inline' })
+    renderSheet()
+
+    fillMinimum()
+    attachFile('logo.png', 'png-bytes', 'image/png')
+    expect(await screen.findByText('logo.png')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Inline' }))
+    const contentId = screen.getByRole('textbox', { name: 'ContentID' })
+    expect(contentId).toHaveValue('logo')
+
+    fireEvent.change(contentId, { target: { value: '   ' } })
+    submit()
+
+    expect(await screen.findByText(CONTENT_ID_REQUIRED)).toBeInTheDocument()
+    expect(sendMessage).not.toHaveBeenCalled()
+
+    fireEvent.change(contentId, { target: { value: 'logo-cid' } })
+    submit()
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1))
+    expect(sendMessage.mock.calls[0][0]).toMatchObject({
+      Attachments: [
+        {
+          Filename: 'logo.png',
+          ContentType: 'image/png',
+          ContentID: 'logo-cid',
+        },
+      ],
+    })
+  })
+
+  it('does not offer inline for non-image attachments', async () => {
+    renderSheet()
+
+    attachFile('nota.txt', 'hola', 'text/plain')
+    expect(await screen.findByText('nota.txt')).toBeInTheDocument()
+
+    expect(screen.queryByRole('switch', { name: 'Inline' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'ContentID' })).toBeNull()
+  })
+
+  it('removes an attachment and omits Attachments from the payload', async () => {
+    sendMessage.mockResolvedValue({ ID: 'msg-no-attachment' })
+    renderSheet()
+
+    fillMinimum()
+    attachFile('nota.txt', 'hola', 'text/plain')
+    expect(await screen.findByText('nota.txt')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar nota.txt' }))
+
+    expect(screen.queryByText('nota.txt')).toBeNull()
+    expect(
+      screen.getByLabelText('Seleccionar archivos adjuntos'),
+    ).toBeInTheDocument()
+
+    submit()
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1))
+    expect(sendMessage.mock.calls[0][0]).not.toHaveProperty('Attachments')
+  })
+
+  it('keeps attachments and the form open after a 413', async () => {
+    sendMessage.mockRejectedValue(new MailpitError(413, 'too large'))
+    renderSheet()
+
+    fillMinimum()
+    attachFile('nota.txt', 'hola', 'text/plain')
+    expect(await screen.findByText('nota.txt')).toBeInTheDocument()
+
+    submit()
+
+    expect(
+      await screen.findByText('El mensaje supera el tamaño máximo de Mailpit.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('nota.txt')).toBeInTheDocument()
+    expect(screen.getByText('Adjuntos: 4 B')).toBeInTheDocument()
   })
 })

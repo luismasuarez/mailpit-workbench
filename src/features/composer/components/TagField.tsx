@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { isProjectTag } from '@/lib/tags'
