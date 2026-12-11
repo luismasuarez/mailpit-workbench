@@ -2,13 +2,11 @@
 
 UI de escritorio para probar correo transaccional en local sobre [Mailpit](https://mailpit.axllent.org/).
 Mailpit sigue siendo el motor (SMTP, API, tags y preview); este workbench añade una bandeja
-legible con filtros por tag, lectura de HTML/fuente/headers y acciones seguras.
+legible con filtros por tag, lectura de HTML/fuente/headers, checks, composer y acciones seguras.
 
-Estado actual: **inbox-first**. No hay registro de proyectos ni autenticación. Los tags
-`wb.project.*` de Mailpit son los proyectos: la barra lateral los detecta y los usa como filtro.
-Para separar correos, la app que envía añade `X-Tags: wb.project.<slug>`. La ruta `/ajustes`
-incluye Apariencia, Bandeja, Mailpit, Entrega y Acerca de. Las tabs de mensaje cubren vista
-previa, headers y adjuntos; Checks, composer, tags, release y chaos siguen pendientes.
+Estado actual: **inbox-first y paridad funcional con Mailpit**. No hay registro de proyectos ni
+autenticación. Los tags `wb.project.*` de Mailpit son los proyectos: la barra lateral los detecta y
+los usa como filtro. Para separar correos, la app que envía añade `X-Tags: wb.project.<slug>`.
 
 ## Requisitos
 
@@ -33,8 +31,8 @@ generado se versiona; `pnpm gen:api` es determinista y no necesita el servidor e
 Si otro proyecto ocupa el 5173, Vite elige el siguiente puerto libre y lo imprime en consola.
 `MAILPIT_URL` permite apuntar a otra instancia (por defecto `http://127.0.0.1:8025`); el proxy de
 Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos. El mismo proxy reenvía el WebSocket
-`/api/events` que alimenta el indicador `live` y bloquea recursos remotos en `/view` con CSP.
-`VITE_MAILPIT_SMTP` cambia la dirección SMTP que muestra la sidebar (por defecto `127.0.0.1:1025`).
+`/api/events` que alimenta el indicador `live` y controla la CSP de `/view`. `VITE_MAILPIT_SMTP`
+cambia la dirección SMTP que muestra la sidebar (por defecto `127.0.0.1:1025`).
 
 ## Estructura
 
@@ -43,9 +41,9 @@ src/
   api/            cliente de Mailpit, tipos generados, keys y errores
   app/            router, providers, shell, realtime y error boundary
   components/     mensaje, headers, fuente y primitivas ui/ (shadcn)
-  features/       mailbox, instance y settings
+  features/       mailbox, message, composer, taxonomy, chaos, instance y settings
   hooks/          use-mobile
-  lib/            tags, formato, eventos y utilidades
+  lib/            tags, formato, eventos, preferencias y utilidades
   styles/         tokens Instrument Glass, base y resaltado
   test/           setup de Vitest y fixtures
 DESIGN.md         contrato visual y capa de componentes
@@ -54,43 +52,50 @@ docs/product/     análisis de paridad, mapeo de componentes y arquitectura
 
 La UI usa **shadcn/ui (Radix + Tailwind v4)**. El tema de shadcn se alimenta de
 `src/styles/tokens.css`; no se usa el tema neutro por defecto. `highlight.js` resuelve el
-resaltado del fuente HTML.
+resaltado del fuente HTML y se carga bajo demanda.
 
-## Baseline técnico
+## Baseline implementado
 
-El baseline S0–S7b está implementado:
+El plan S0–S11 está implementado y verificado:
 
-- TypeScript estricto, Vitest + Testing Library y bootstrap de tema antes del paint.
-- Tipos generados desde el OpenAPI de Mailpit v1.34.1.
-- Capa `src/api/*` con fetch tipado, errores y URLs.
+- TypeScript estricto, Vitest + Testing Library y bootstrap de tema/densidad/movimiento antes del paint.
+- Tipos generados desde el OpenAPI de Mailpit v1.34.1; capa `src/api/*` con fetch tipado, errores y URLs.
 - Router con estado de bandeja en la URL (`tag`, `q`, `page`, `pageSize`, `id`) y deep links.
 - TanStack Query, invalidación por WebSocket, polling solo como fallback y mutaciones optimistas.
 - `useCapabilities()` como fuente única de relay, spam, chaos, duplicados y `hideDeleteAllButton`.
 - `ErrorState` compartido y error boundary de ruta.
-- Ajustes con navegación por sección y preferencias locales; Mailpit, Entrega y Acerca de en
-  modo de solo lectura.
+- Preferencias locales: tema sistema/claro/oscuro, densidad, movimiento reducido, filas por página,
+  zona horaria y marcar leído al abrir.
 
-S7a añade las superficies de mensaje:
+Superficies de mensaje:
 
 - Adjuntos con miniatura para imágenes, menú por fila y sheet de preview de 640 px con checksums
   MD5/SHA1/SHA256, visor de solo lectura y descarga.
-- Fuente con modos Renderizado, HTML fuente, Texto y Raw. Texto y Raw se piden bajo demanda y
-  conservan el modo al cambiar de mensaje; un fallo muestra error con reintento.
-- `List-Unsubscribe` en el inspector, con enlaces `mailto:`/`http(s):` y errores de validación;
-  la cabecera solo muestra un badge cuando hay error.
+- Fuente con modos Renderizado, HTML fuente, Texto y Raw. Texto y Raw se piden bajo demanda.
+- `List-Unsubscribe` en el inspector, con enlaces `mailto:`/`http(s):` y errores de validación.
 - Imágenes remotas bloqueadas por defecto, con carga explícita por mensaje. El proxy amplía
   `img-src` solo cuando la petición de `/view/` lleva `allowremote=1`.
+- Checks: HTML con score, barra apilada, plataformas y warnings; enlaces con ejecución manual y
+  estados 2xx/3xx/4xx/timeout; spam condicional a SpamAssassin/Rspamd.
 
-S7b añade la tab Checks:
+Acciones:
 
-- HTML check con score, barra apilada y desglose textual. Las plataformas de Mailpit se
-  activan o desactivan en cliente; el score se recalcula sobre los resultados filtrados.
-- Link check explícito, nunca automático. El switch de redirecciones invalida el resultado y
-  exige una nueva ejecución. La tabla muestra URL, código, PASS/INFO/FAIL/WARNING y acciones.
-- Spam solo aparece si Mailpit publica SpamAssassin o Rspamd; con ambos servicios hay selector.
-  La barra de score marca el umbral y las reglas se ordenan por contribución.
+- Composer “Crear mensaje” con destinatarios, Texto/HTML, proyecto, tags, headers personalizados y
+  adjuntos base64/inline. Se guarda directamente en Mailpit; no pasa por SMTP ni por chaos.
+- Editor de tags por mensaje y reasignación de proyecto con diff y Undo.
+- Administración global de tags en Ajustes, con rename de no-proyecto y borrado con confirmación
+  tipada para proyectos.
+- Release a SMTP real con validación de destinatarios, resumen del relay y bloque “Qué cambia”.
+  El máximo estado verificable es “Aceptado”; nunca “Entregado”.
+- Chaos con tres triggers, código 400–599, probabilidad 0–100, banner hazard persistente y
+  “Desactivar todo”. Sin switch maestro, auditoría ni auto-desactivación inventadas.
 
-Composer, tags, release y chaos (S8–S11) siguen pendientes.
+## Rendimiento
+
+El bundle inicial quedó en ~856 kB (260 kB gzip). Composer, Ajustes, Checks y `SourcePanel`
+(incluido `highlight.js`) se cargan en chunks lazy; el composer se precarga al hacer hover/focus o
+pulsar `⌘N`/`Ctrl+N`. Vite mantiene el aviso de chunk inicial >500 kB; es la deuda de rendimiento
+pendiente junto con las fuentes self-hosted.
 
 ## Diseño
 
@@ -103,9 +108,6 @@ texto de Mailpit y raw, copiar y descargar el `.eml`; los headers se muestran en
 copia. Los adjuntos abren un sheet sólido de 640 px con pozo oscuro, checksums y descarga.
 
 ## Documentación de producto
-
-Cuatro documentos de planteamiento de producto. El baseline técnico ya está implementado; las
-superficies de producto que describen siguen pendientes.
 
 - [`docs/product/parity-analysis.md`](docs/product/parity-analysis.md): qué expone Mailpit, qué falta,
   dónde vive cada capacidad y cómo se relacionan.
@@ -120,10 +122,12 @@ superficies de producto que describen siguen pendientes.
 
 - Las acciones destructivas siempre confirman; el borrado masivo se limita al tag o búsqueda activa.
 - “Marcar todo leído” y “Eliminar todo” respetan el alcance actual, nunca el buzón completo cuando hay un tag.
-- Marcar como no leído está deshabilitado con Mailpit v1.34.1: la API acepta `Read:false` con IDs pero no lo persiste. El toast de leído no ofrece Deshacer por la misma razón.
+- Marcar como no leído está deshabilitado con Mailpit v1.34.1: la API acepta `Read:false` con IDs pero
+  no lo persiste. El toast de leído no ofrece Deshacer por la misma razón.
 - Un check no disponible es SKIP con razón, nunca PASS.
-- El máximo estado de release es `accepted`; no se usa "delivered".
-- El preview de correo es un iframe en sandbox con recursos remotos bloqueados por CSP.
+- El máximo estado de release es `accepted`; no se usa “delivered”.
+- El preview de correo es un iframe en sandbox; las imágenes remotas se cargan solo con acción explícita.
+- Los tags de proyecto no se editan como texto libre: se reasignan desde el mensaje.
 - El copy de UI va en español neutro; los términos técnicos conservan su nombre real.
-- Fuera de este corte: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos,
-  release, auth, CORS/TLS y edición de tags.
+- Fuera de este corte: proyectos CRUD, plantillas, escenarios, runs, auth, CORS/TLS,
+  internacionalización y fuentes self-hosted.
