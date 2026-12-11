@@ -454,6 +454,11 @@ En las recomendaciones rechazadas, `Archivos` queda en `—` porque la decisión
 | C11 | Service worker o cola de escritura offline | El workbench es local; si Mailpit no está, no hay backend que reciba la escritura; una cola promete algo que no se puede cumplir | Menos complejidad | 0 | — | El usuario ve errores claros al escribir sin conexión | Se soporta un modo demo con backend propio |
 | C12 | Migración a Prettier/Biome | Hoy no hay formatter y el código es consistente; añadir otro tool genera un diff masivo | Se evita churn | 0 | — | Formato dependiente del editor | El equipo crece o aparecen diferencias sistemáticas |
 
+> Actualización 2026-12-11: la segunda locale real ya existe (inglés para distribución
+> upstream/comunitaria). **C4 queda superado** y se activa i18n según **E1** del
+> [`decision-log.md`](./decision-log.md). Ver el plan en
+> [`upstream-contribution.md`](./upstream-contribution.md) §4.1.
+
 ---
 
 ## 4. Arquitectura objetivo del workbench (sin backend)
@@ -832,7 +837,7 @@ Cada slice debe dejar `pnpm check` verde (lint + typecheck + build), `pnpm test`
 - **Backend propio, base de datos o persistencia remota.** El workbench sigue siendo un cliente de Mailpit.
 - **Autenticación, multiusuario, workspaces o permisos.** No hay backend que los sostenga.
 - **SSR/Next.js.** La app es una SPA local; el router debe funcionar con fallback estático.
-- **Internacionalización.** Una sola locale, español neutro; no se añade i18n hasta que exista una segunda locale real.
+- **Internacionalización.** Una sola locale, español neutro; no se añade i18n hasta que exista una segunda locale real. Actualización 2026-12-11: la segunda locale real existe; se activa según E1 del `decision-log.md`.
 - **DDD, containers, repositories o SDK publicado.** Un solo consumidor y un solo backend.
 - **Store global.** Query + URL + estado local.
 - **Editor de correo enriquecido.** El composer es texto/HTML plano, no un editor WYSIWYG.
