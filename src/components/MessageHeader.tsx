@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/StatusBadge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +57,7 @@ export function MessageHeader({
   const tags = detail?.Tags ?? summary?.Tags ?? []
   const tag = projectTag(tags)
   const otherTags = tags.filter((item) => item !== tag)
+  const unsubscribeError = detail?.ListUnsubscribe.Errors.trim() ?? ''
 
   return (
     <header className="flex shrink-0 items-start gap-2 border-b border-border px-3 py-2.5">
@@ -102,6 +104,24 @@ export function MessageHeader({
               {item}
             </Badge>
           ))}
+          {unsubscribeError ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  tabIndex={0}
+                  aria-label={`Suscripción con errores: ${unsubscribeError}`}
+                  className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <StatusBadge tone="warning" icon="warning">
+                    Suscripción
+                  </StatusBadge>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-xs">
+                {unsubscribeError}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
         </div>
       </div>
 

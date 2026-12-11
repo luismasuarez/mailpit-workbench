@@ -1,4 +1,13 @@
-import { File, MailOpen, Monitor, Paperclip, RefreshCw, Smartphone, Tablet } from 'lucide-react'
+import { useState } from 'react'
+import {
+  ImageOff,
+  MailOpen,
+  Monitor,
+  RefreshCw,
+  Smartphone,
+  Tablet,
+} from 'lucide-react'
+import { AttachmentsPanel } from '@/components/AttachmentsPanel'
 import { ErrorState } from '@/components/ErrorState'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,17 +30,15 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HeadersPanel } from '@/components/HeadersPanel'
 import { MessageHeader } from '@/components/MessageHeader'
 import { SourcePanel } from '@/components/SourcePanel'
-import { attachmentUrl, previewUrl, rawUrl } from '@/api/urls'
+import { mailpitMessageUrl, previewUrl, rawUrl } from '@/api/urls'
 import type {
-  MailpitAttachment,
   MailpitHeaders,
   MailpitMessageDetail,
   MailpitMessageSummary,
 } from '@/api/types'
-import { formatSize } from '@/lib/format'
 
 export type DetailTab = 'preview' | 'headers' | 'attachments'
-export type SourceMode = 'rendered' | 'html' | 'text'
+export type SourceMode = 'rendered' | 'html' | 'text' | 'raw'
 export type Device = 'desktop' | 'tablet' | 'mobile'
 
 export interface MessagePreviewProps {
@@ -45,6 +52,9 @@ export interface MessagePreviewProps {
   tab: DetailTab
   source: SourceMode
   device: Device
+  sourceCode: string | null
+  sourceLoading: boolean
+  sourceError: string | null
   onTabChange: (tab: DetailTab) => void
   onSourceChange: (source: SourceMode) => void
   onDeviceChange: (device: Device) => void
@@ -56,30 +66,16 @@ export interface MessagePreviewProps {
   onBackToMailbox?: () => void
   onRefresh: () => void
   onRetry: () => void
+  onRetrySource: () => void
 }
 
-function AttachmentRow({
-  attachment,
-  messageId,
-}: {
-  attachment: MailpitAttachment
-  messageId: string
-}) {
+function SourceSkeleton() {
   return (
-    <li className="flex items-center gap-2 border-b border-border px-3 py-2 last:border-0">
-      <File className="size-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm">{attachment.FileName || 'Adjunto'}</span>
-        <span className="block font-mono text-[11px] text-muted-foreground">
-          {attachment.ContentType} · {formatSize(attachment.Size)}
-        </span>
-      </span>
-      <Button asChild variant="outline" size="xs">
-        <a href={attachmentUrl(messageId, attachment.PartID)} download>
-          Descargar
-        </a>
-      </Button>
-    </li>
+    <div className="space-y-2 p-4" role="status" aria-label="Cargando fuente">
+      <Skeleton className="h-3 w-1/2" />
+      <Skeleton className="h-3 w-2/3" />
+      <Skeleton className="h-40 w-full" />
+    </div>
   )
 }
 
@@ -94,6 +90,9 @@ export function MessagePreview({
   tab,
   source,
   device,
+  sourceCode,
+  sourceLoading,
+  sourceError,
   onTabChange,
   onSourceChange,
   onDeviceChange,
@@ -105,10 +104,17 @@ export function MessagePreview({
   onBackToMailbox,
   onRefresh,
   onRetry,
+  onRetrySource,
 }: MessagePreviewProps) {
   const messageId = detail?.ID ?? summary?.ID ?? null
   const subject = detail?.Subject ?? summary?.Subject ?? '(sin asunto)'
   const attachments = detail?.Attachments ?? []
+  const resetKey = `${messageId ?? 'none'}:${previewKey}`
+  const [allowedImages, setAllowedImages] = useState<{
+    key: string
+    value: boolean
+  } | null>(null)
+  const allowRemote = Boolean(messageId) && allowedImages?.key === resetKey && allowedImages.value
 
   if (error) {
     return (
@@ -155,6 +161,54 @@ export function MessagePreview({
     )
   }
 
+  const isRaw = source === 'raw'
+  const sourcePanel =
+    source === 'html' ? (
+      <SourcePanel
+        code={detail?.HTML ?? ''}
+        language="xml"
+        label="HTML fuente"
+        downloadHref={rawUrl(messageId)}
+        downloadLabel="Descargar .eml"
+      />
+    ) : source === 'text' || source === 'raw' ? (
+      sourceError && sourceCode === null ? (
+        <ErrorState
+          className="flex-1"
+          title="No se pudo cargar la fuente"
+          message={sourceError}
+          onRetry={onRetrySource}
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {sourceError ? (
+            <div
+              role="alert"
+              className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-xs"
+            >
+              <span className="truncate" title={sourceError}>
+                {sourceError}
+              </span>
+              <Button variant="ghost" size="xs" onClick={onRetrySource}>
+                Reintentar
+              </Button>
+            </div>
+          ) : null}
+          {sourceLoading && sourceCode === null ? (
+            <SourceSkeleton />
+          ) : (
+            <SourcePanel
+              code={sourceCode ?? ''}
+              language="plaintext"
+              label={isRaw ? 'Raw' : 'Texto'}
+              downloadHref={isRaw ? rawUrl(messageId) : undefined}
+              downloadLabel={isRaw ? 'Descargar .eml' : undefined}
+            />
+          )}
+        </div>
+      )
+    ) : null
+
   return (
     <section
       className="wb-panel wb-preview flex h-full min-h-0 flex-col"
@@ -198,6 +252,7 @@ export function MessagePreview({
                   <SelectItem value="rendered">Renderizado</SelectItem>
                   <SelectItem value="html">HTML fuente</SelectItem>
                   <SelectItem value="text">Texto</SelectItem>
+                  <SelectItem value="raw">Raw</SelectItem>
                 </SelectContent>
               </Select>
             ) : null}
@@ -240,6 +295,46 @@ export function MessagePreview({
           </div>
         </div>
 
+        {tab === 'preview' && source === 'rendered' ? (
+          <div
+            role="status"
+            className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5"
+          >
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ImageOff className="size-3.5" />
+              {allowRemote ? 'Imágenes remotas cargadas' : 'Imágenes remotas bloqueadas'}
+            </span>
+            <span className="flex items-center gap-1">
+              {allowRemote ? (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setAllowedImages({ key: resetKey, value: false })}
+                >
+                  Volver a bloquear
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setAllowedImages({ key: resetKey, value: true })}
+                >
+                  Cargar imágenes
+                </Button>
+              )}
+              <Button asChild variant="ghost" size="xs">
+                <a
+                  href={mailpitMessageUrl(messageId)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir en Mailpit
+                </a>
+              </Button>
+            </span>
+          </div>
+        ) : null}
+
         <TabsContent
           value="preview"
           className="mt-0 flex min-h-0 flex-1 flex-col data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
@@ -247,28 +342,21 @@ export function MessagePreview({
           {source === 'rendered' ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <p className="shrink-0 px-3 py-1.5 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
-                Preview en sandbox · recursos remotos bloqueados
+                Preview en sandbox ·{' '}
+                {allowRemote ? 'imágenes remotas permitidas' : 'recursos remotos bloqueados'}
               </p>
               <div className="wb-mail-shell min-h-0 flex-1" data-device={device}>
                 <iframe
-                  key={`${messageId}-${previewKey}`}
+                  key={`${messageId}-${previewKey}-${allowRemote ? 'remote' : 'blocked'}`}
                   className="wb-mail-frame animate-in fade-in-0 duration-[var(--wb-motion-overlay)]"
                   title={`Vista previa del correo ${subject}`}
-                  src={previewUrl(messageId)}
+                  src={previewUrl(messageId, allowRemote)}
                   sandbox="allow-popups"
                 />
               </div>
             </div>
-          ) : source === 'html' ? (
-            <SourcePanel
-              code={detail?.HTML ?? ''}
-              language="xml"
-              label="HTML fuente"
-              downloadHref={rawUrl(messageId)}
-              downloadLabel="Descargar .eml"
-            />
           ) : (
-            <SourcePanel code={detail?.Text ?? ''} language="plaintext" label="Texto" />
+            sourcePanel
           )}
         </TabsContent>
 
@@ -283,29 +371,7 @@ export function MessagePreview({
           value="attachments"
           className="mt-0 min-h-0 flex-1 overflow-hidden data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
         >
-          {attachments.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center p-4">
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Paperclip />
-                  </EmptyMedia>
-                  <EmptyTitle>Sin adjuntos</EmptyTitle>
-                  <EmptyDescription>Este mensaje no incluye archivos adjuntos.</EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </div>
-          ) : (
-            <ul className="max-h-full overflow-y-auto">
-              {attachments.map((attachment) => (
-                <AttachmentRow
-                  key={attachment.PartID}
-                  attachment={attachment}
-                  messageId={messageId}
-                />
-              ))}
-            </ul>
-          )}
+          <AttachmentsPanel messageId={messageId} attachments={attachments} />
         </TabsContent>
       </Tabs>
     </section>

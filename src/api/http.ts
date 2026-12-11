@@ -21,6 +21,14 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
+export async function requestText(path: string, init?: RequestInit): Promise<string> {
+  const response = await fetch(path, init)
+  if (!response.ok) {
+    throw new MailpitError(response.status, await readError(response))
+  }
+  return response.text()
+}
+
 export async function requestVoid(path: string, init?: RequestInit): Promise<void> {
   const response = await fetch(path, init)
   if (!response.ok) {

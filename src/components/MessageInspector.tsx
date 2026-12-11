@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { usePreferences } from '@/app/preferences-context'
+import { UnsubscribeSection } from '@/components/UnsubscribeSection'
 import { addressLine, addressName, formatFullDate, formatSize, pluralize } from '@/lib/format'
 import { attachmentUrl } from '@/api/urls'
 import type {
@@ -145,6 +146,13 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
               ))}
             </div>
           </section>
+
+          {detail?.ListUnsubscribe.Header ? (
+            <>
+              <Separator />
+              <UnsubscribeSection data={detail.ListUnsubscribe} />
+            </>
+          ) : null}
 
           <Separator />
 

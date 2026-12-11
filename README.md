@@ -4,11 +4,11 @@ UI de escritorio para probar correo transaccional en local sobre [Mailpit](https
 Mailpit sigue siendo el motor (SMTP, API, tags y preview); este workbench añade una bandeja
 legible con filtros por tag, lectura de HTML/fuente/headers y acciones seguras.
 
-Estado actual: **inbox-first**. No hay registro de proyectos, autenticación ni configuración de
-Mailpit desde la UI. Los tags `wb.project.*` de Mailpit son los proyectos: la barra lateral los
-detecta y los usa como filtro. Para separar correos, la app que envía añade
-`X-Tags: wb.project.<slug>`. La ruta `/ajustes` existe como placeholder de navegación, sin
-formularios todavía.
+Estado actual: **inbox-first**. No hay registro de proyectos ni autenticación. Los tags
+`wb.project.*` de Mailpit son los proyectos: la barra lateral los detecta y los usa como filtro.
+Para separar correos, la app que envía añade `X-Tags: wb.project.<slug>`. La ruta `/ajustes`
+incluye Apariencia, Bandeja, Mailpit, Entrega y Acerca de. Las tabs de mensaje cubren vista
+previa, headers y adjuntos; Checks, composer, tags, release y chaos siguen pendientes.
 
 ## Requisitos
 
@@ -58,7 +58,7 @@ resaltado del fuente HTML.
 
 ## Baseline técnico
 
-El baseline S0–S4 está implementado:
+El baseline S0–S6 está implementado:
 
 - TypeScript estricto, Vitest + Testing Library y bootstrap de tema antes del paint.
 - Tipos generados desde el OpenAPI de Mailpit v1.34.1.
@@ -67,9 +67,21 @@ El baseline S0–S4 está implementado:
 - TanStack Query, invalidación por WebSocket, polling solo como fallback y mutaciones optimistas.
 - `useCapabilities()` como fuente única de relay, spam, chaos, duplicados y `hideDeleteAllButton`.
 - `ErrorState` compartido y error boundary de ruta.
+- Ajustes con navegación por sección y preferencias locales; Mailpit, Entrega y Acerca de en
+  modo de solo lectura.
 
-El siguiente corte de producto es S5: Ajustes shell y preferencias. Las secciones de Mailpit,
-Entrega, Checks, Tags, Chaos y las superficies de mensaje siguen pendientes.
+S7a añade las superficies de mensaje:
+
+- Adjuntos con miniatura para imágenes, menú por fila y sheet de preview de 640 px con checksums
+  MD5/SHA1/SHA256, visor de solo lectura y descarga.
+- Fuente con modos Renderizado, HTML fuente, Texto y Raw. Texto y Raw se piden bajo demanda y
+  conservan el modo al cambiar de mensaje; un fallo muestra error con reintento.
+- `List-Unsubscribe` en el inspector, con enlaces `mailto:`/`http(s):` y errores de validación;
+  la cabecera solo muestra un badge cuando hay error.
+- Imágenes remotas bloqueadas por defecto, con carga explícita por mensaje. El proxy amplía
+  `img-src` solo cuando la petición de `/view/` lleva `allowremote=1`.
+
+S7b (tab Checks), composer, tags, release y chaos siguen pendientes.
 
 ## Diseño
 
@@ -78,7 +90,8 @@ datos en superficies sólidas y un único acento violeta. Los tokens viven en `s
 y se derivan de `DESIGN.md`.
 
 El correo se lee en un iframe sandbox con fondo blanco. La vista de fuente permite HTML resaltado,
-texto plano, copiar y descargar el `.eml`; los headers se muestran en tabla con filtro y copia.
+texto de Mailpit y raw, copiar y descargar el `.eml`; los headers se muestran en tabla con filtro y
+copia. Los adjuntos abren un sheet sólido de 640 px con pozo oscuro, checksums y descarga.
 
 ## Documentación de producto
 

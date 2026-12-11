@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { jsonBody, MailpitError, request, requestVoid } from './http'
+import { jsonBody, MailpitError, request, requestText, requestVoid } from './http'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -66,5 +66,43 @@ describe('request', () => {
       headers: { 'content-type': 'application/json' },
       body: '{"IDs":["abc"],"Read":true}',
     })
+  })
+})
+
+describe('requestText', () => {
+  it('returns the response body as text on success', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('From: from@test.local\nSubject: Hola\n', { status: 200 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(requestText('/api/v1/message/msg-1/raw')).resolves.toBe(
+      'From: from@test.local\nSubject: Hola\n',
+    )
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/message/msg-1/raw', undefined)
+  })
+
+  it('throws MailpitError with the trimmed body on an HTTP error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response('  no encontrado  ', { status: 404, statusText: 'Not Found' }),
+      ),
+    )
+
+    const error = await requestText('/api/v1/message/missing/raw').catch(
+      (reason: unknown) => reason,
+    )
+
+    expect(error).toBeInstanceOf(MailpitError)
+    expect((error as MailpitError).status).toBe(404)
+    expect((error as MailpitError).message).toBe('no encontrado')
+  })
+
+  it('propagates network errors from fetch without wrapping them', async () => {
+    const networkError = new TypeError('Failed to fetch')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(networkError))
+
+    await expect(requestText('/api/v1/message/msg-1/raw')).rejects.toBe(networkError)
   })
 })
