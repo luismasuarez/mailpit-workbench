@@ -106,3 +106,7 @@ export type MailpitRspamdCheck = Omit<
 > & {
   Rules: MailpitRspamdRule[]
 }
+
+export type MailpitSendRequest = Schemas['SendRequest']
+
+export type MailpitSendResponse = Schemas['SendResponse']
