@@ -1,4 +1,5 @@
 import type {
+  MailpitAttachment,
   MailpitHeaders,
   MailpitInfo,
   MailpitListResponse,
@@ -62,6 +63,20 @@ export function makeInfo(overrides: Partial<MailpitInfo> = {}): MailpitInfo {
       SMTPRejected: 0,
       SMTPIgnored: 0,
     },
+    ...overrides,
+  }
+}
+
+export function makeAttachment(
+  overrides: Partial<MailpitAttachment> = {},
+): MailpitAttachment {
+  return {
+    PartID: '2',
+    FileName: 'foto.png',
+    ContentType: 'image/png',
+    ContentID: '',
+    Size: 2048,
+    Checksums: { MD5: '', SHA1: '', SHA256: '' },
     ...overrides,
   }
 }

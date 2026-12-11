@@ -15,6 +15,7 @@ import { InboxToolbar } from './components/InboxToolbar'
 import { useMailbox } from './hooks/useMailbox'
 import { useMessageActions } from './hooks/useMessageActions'
 import { useMessageDetail } from './hooks/useMessageDetail'
+import { useMessageSource } from './hooks/useMessageSource'
 import { canOfferBulkDelete } from './lib/bulkDelete'
 import { shouldMarkReadOnOpen } from './lib/markReadOnOpen'
 import { describeMailpitError } from '@/api/errors'
@@ -107,6 +108,7 @@ export function MailboxPage() {
   const [detailTab, setDetailTab] = useState<DetailTab>('preview')
   const [sourceMode, setSourceMode] = useState<SourceMode>('rendered')
   const [device, setDevice] = useState<Device>('desktop')
+  const sourceQuery = useMessageSource(selectedId, sourceMode)
 
   const searchRef = useRef<HTMLInputElement>(null)
   const openedRef = useRef<string | null>(null)
@@ -398,6 +400,11 @@ export function MailboxPage() {
       tab={detailTab}
       source={sourceMode}
       device={device}
+      sourceCode={sourceQuery.data ?? null}
+      sourceLoading={sourceQuery.isFetching}
+      sourceError={
+        sourceQuery.error ? describeMailpitError(sourceQuery.error) : null
+      }
       onTabChange={setDetailTab}
       onSourceChange={setSourceMode}
       onDeviceChange={setDevice}
@@ -409,6 +416,7 @@ export function MailboxPage() {
       onBackToMailbox={handleBack}
       onRefresh={handleRefreshDetail}
       onRetry={handleRefreshDetail}
+      onRetrySource={() => void sourceQuery.refetch()}
     />
   )
 

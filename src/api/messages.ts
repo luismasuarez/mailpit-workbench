@@ -1,5 +1,5 @@
 import type { components } from './types.gen'
-import { jsonBody, request, requestVoid } from './http'
+import { jsonBody, request, requestText, requestVoid } from './http'
 import type {
   MailpitAddress,
   MailpitAttachment,
@@ -25,6 +25,11 @@ function toAttachment(raw: Schemas['Attachment']): MailpitAttachment {
     ContentType: raw.ContentType ?? '',
     ContentID: raw.ContentID ?? '',
     Size: raw.Size ?? 0,
+    Checksums: {
+      MD5: raw.Checksums?.MD5 ?? '',
+      SHA1: raw.Checksums?.SHA1 ?? '',
+      SHA256: raw.Checksums?.SHA256 ?? '',
+    },
   }
 }
 
@@ -123,6 +128,21 @@ export function getMessage(id: string, signal?: AbortSignal): Promise<MailpitMes
 export function getHeaders(id: string, signal?: AbortSignal): Promise<MailpitHeaders> {
   return request<MailpitHeaders>(
     `/api/v1/message/${encodeURIComponent(id)}/headers`,
+    signal ? { signal } : undefined,
+  )
+}
+
+export function getRawMessage(id: string, signal?: AbortSignal): Promise<string> {
+  return requestText(
+    `/api/v1/message/${encodeURIComponent(id)}/raw`,
+    signal ? { signal } : undefined,
+  )
+}
+
+/** Text body as rendered by Mailpit, not the raw MIME text part. */
+export function getMessageText(id: string, signal?: AbortSignal): Promise<string> {
+  return requestText(
+    `/view/${encodeURIComponent(id)}.txt`,
     signal ? { signal } : undefined,
   )
 }

@@ -4,9 +4,13 @@ type Schemas = components['schemas']
 
 export type MailpitAddress = Required<Schemas['Address']>
 
+export type MailpitAttachmentChecksums = Required<Schemas['AttachmentChecksums']>
+
 export type MailpitAttachment = Required<
   Pick<Schemas['Attachment'], 'PartID' | 'FileName' | 'ContentType' | 'ContentID' | 'Size'>
->
+> & {
+  Checksums: MailpitAttachmentChecksums
+}
 
 export type MailpitMessageSummary = Omit<
   Required<Schemas['MessageSummary']>,

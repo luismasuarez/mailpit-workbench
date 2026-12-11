@@ -10,5 +10,7 @@ export const keys = {
   messages: (scope: MessagesScope) => ['messages', scope] as const,
   allMessages: ['messages'] as const,
   message: (id: string) => ['message', id] as const,
+  messageSource: (id: string, mode: 'text' | 'raw') =>
+    ['message', id, 'source', mode] as const,
   allMessageDetails: ['message'] as const,
 }

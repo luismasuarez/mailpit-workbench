@@ -12,8 +12,10 @@ export const MAILPIT_SMTP_ADDRESS =
     ? configuredSmtp
     : '127.0.0.1:1025'
 
-export function previewUrl(id: string): string {
-  return `/view/${encodeURIComponent(id)}.html?embed=1`
+export function previewUrl(id: string, allowRemote = false): string {
+  const params = new URLSearchParams({ embed: '1' })
+  if (allowRemote) params.set('allowremote', '1')
+  return `/view/${encodeURIComponent(id)}.html?${params.toString()}`
 }
 
 export function rawUrl(id: string): string {
@@ -22,6 +24,10 @@ export function rawUrl(id: string): string {
 
 export function attachmentUrl(id: string, partID: string): string {
   return `/api/v1/message/${encodeURIComponent(id)}/part/${encodeURIComponent(partID)}`
+}
+
+export function attachmentThumbUrl(id: string, partID: string): string {
+  return `${attachmentUrl(id, partID)}/thumb`
 }
 
 export function mailpitMessageUrl(id: string): string {
