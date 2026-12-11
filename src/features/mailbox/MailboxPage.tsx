@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCheck, ChevronDown, RefreshCw, Trash2 } from 'lucide-react'
+import { CheckCheck, ChevronDown, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePreferences } from '@/app/preferences-context'
 import { MessageInspector } from '@/components/MessageInspector'
@@ -19,6 +19,7 @@ import { useMessageSource } from './hooks/useMessageSource'
 import { canOfferBulkDelete } from './lib/bulkDelete'
 import { shouldMarkReadOnOpen } from './lib/markReadOnOpen'
 import { describeMailpitError } from '@/api/errors'
+import { CreateMessageSheet } from '@/features/composer/CreateMessageSheet'
 import { useCapabilities } from '@/features/instance/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
@@ -40,7 +41,7 @@ import {
 } from '@/components/ui/sheet'
 import { MAILPIT_SMTP_ADDRESS } from '@/api/urls'
 import { formatRelative, pluralize } from '@/lib/format'
-import { tagLabel, UNASSIGNED } from '@/lib/tags'
+import { isProjectTag, tagLabel, UNASSIGNED } from '@/lib/tags'
 import './inbox.css'
 
 type ConfirmState =
@@ -101,6 +102,7 @@ export function MailboxPage() {
   const isMobile = useIsMobile()
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [busy, setBusy] = useState(false)
+  const [composerOpen, setComposerOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [previewKey, setPreviewKey] = useState(0)
   // Kept above the message preview so comparing headers/source across
@@ -177,6 +179,7 @@ export function MailboxPage() {
     refresh()
   }, [refresh])
 
+  const defaultProjectTag = tag && isProjectTag(tag) ? tag : null
   const scopeName =
     tag === UNASSIGNED
       ? 'Sin proyecto'
@@ -274,6 +277,11 @@ export function MailboxPage() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         searchRef.current?.focus()
+        return
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
+        event.preventDefault()
+        setComposerOpen(true)
         return
       }
       if (event.metaKey || event.ctrlKey) return
@@ -431,6 +439,11 @@ export function MailboxPage() {
         </div>
 
         <div className="wb-page__actions">
+          <Button size="sm" onClick={() => setComposerOpen(true)}>
+            <Plus aria-hidden="true" />
+            Crear mensaje
+          </Button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
@@ -512,6 +525,12 @@ export function MailboxPage() {
           ) : null}
         </SheetContent>
       </Sheet>
+
+      <CreateMessageSheet
+        open={composerOpen}
+        onOpenChange={setComposerOpen}
+        defaultProjectTag={defaultProjectTag}
+      />
 
       {confirm ? (
         <ConfirmDialog
