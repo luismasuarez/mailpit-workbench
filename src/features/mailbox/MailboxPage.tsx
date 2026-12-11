@@ -20,6 +20,7 @@ import { canOfferBulkDelete } from './lib/bulkDelete'
 import { shouldMarkReadOnOpen } from './lib/markReadOnOpen'
 import { describeMailpitError } from '@/api/errors'
 import { CreateMessageSheet } from '@/features/composer/CreateMessageSheet'
+import { ReleaseDialog } from '@/features/message/components/ReleaseDialog'
 import { useCapabilities } from '@/features/instance/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
@@ -103,6 +104,7 @@ export function MailboxPage() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [busy, setBusy] = useState(false)
   const [composerOpen, setComposerOpen] = useState(false)
+  const [releaseTarget, setReleaseTarget] = useState<string | null>(null)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [previewKey, setPreviewKey] = useState(0)
   // Kept above the message preview so comparing headers/source across
@@ -160,6 +162,7 @@ export function MailboxPage() {
   const handleSelect = useCallback(
     (id: string) => {
       setInspectorOpen(false)
+      setReleaseTarget(null)
       select(id)
     },
     [select],
@@ -167,6 +170,7 @@ export function MailboxPage() {
 
   const handleBack = useCallback(() => {
     setInspectorOpen(false)
+    setReleaseTarget(null)
     closeMessage()
   }, [closeMessage])
 
@@ -285,7 +289,7 @@ export function MailboxPage() {
         return
       }
       if (event.metaKey || event.ctrlKey) return
-      if (confirm) return
+      if (confirm || releaseTarget) return
 
       const target = event.target as HTMLElement
       if (
@@ -351,6 +355,7 @@ export function MailboxPage() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [
     confirm,
+    releaseTarget,
     inspectorOpen,
     selectedId,
     selectedSummary,
@@ -421,6 +426,8 @@ export function MailboxPage() {
       onOpenInspector={() => setInspectorOpen(true)}
       inspectorOpen={inspectorOpen}
       onBack={isMobile ? handleBack : undefined}
+      relayEnabled={capabilities.relayEnabled}
+      onRelease={setReleaseTarget}
       onBackToMailbox={handleBack}
       onRefresh={handleRefreshDetail}
       onRetry={handleRefreshDetail}
@@ -531,6 +538,18 @@ export function MailboxPage() {
         onOpenChange={setComposerOpen}
         defaultProjectTag={defaultProjectTag}
       />
+
+      {releaseTarget && releaseTarget === selectedId ? (
+        <ReleaseDialog
+          key={releaseTarget}
+          open
+          messageId={releaseTarget}
+          relay={capabilities}
+          onOpenChange={(next) => {
+            if (!next) setReleaseTarget(null)
+          }}
+        />
+      ) : null}
 
       {confirm ? (
         <ConfirmDialog

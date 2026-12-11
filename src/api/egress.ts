@@ -1,4 +1,4 @@
-import { jsonBody, request } from './http'
+import { jsonBody, request, requestVoid } from './http'
 import type { MailpitSendRequest, MailpitSendResponse } from './types'
 
 export interface SendMessageResult {
@@ -17,4 +17,22 @@ export async function sendMessage(
   })
 
   return { ID: response.ID ?? '' }
+}
+
+/**
+ * Relays a stored message through Mailpit's configured SMTP server. Mailpit
+ * returns plain text `ok`; the maximum verifiable state is "accepted", never
+ * "delivered". The operation is not idempotent and must not be retried
+ * automatically.
+ */
+export async function releaseMessage(
+  id: string,
+  to: string[],
+  signal?: AbortSignal,
+): Promise<void> {
+  await requestVoid(`/api/v1/message/${encodeURIComponent(id)}/release`, {
+    method: 'POST',
+    ...jsonBody({ To: to }),
+    ...(signal ? { signal } : {}),
+  })
 }

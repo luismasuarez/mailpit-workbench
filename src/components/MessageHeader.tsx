@@ -6,6 +6,7 @@ import {
   MailOpen,
   MoreHorizontal,
   PanelRight,
+  Send,
   Trash2,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -24,6 +25,7 @@ import { addressName, formatFullDate, formatSize } from '@/lib/format'
 import { mailpitMessageUrl, rawUrl } from '@/api/urls'
 import type { MailpitMessageDetail, MailpitMessageSummary } from '@/api/types'
 import { projectTag, tagColor, tagLabel } from '@/lib/tags'
+import { RELAY_DISABLED_REASON } from '@/lib/releaseCopy'
 
 export interface MessageHeaderProps {
   summary: MailpitMessageSummary | null
@@ -34,6 +36,8 @@ export interface MessageHeaderProps {
   onOpenInspector: () => void
   inspectorOpen: boolean
   onBack?: () => void
+  relayEnabled?: boolean
+  onRelease?: (id: string) => void
 }
 
 export function MessageHeader({
@@ -45,6 +49,8 @@ export function MessageHeader({
   onOpenInspector,
   inspectorOpen,
   onBack,
+  relayEnabled = false,
+  onRelease,
 }: MessageHeaderProps) {
   const { preferences } = usePreferences()
   const messageId = detail?.ID ?? summary?.ID
@@ -182,6 +188,19 @@ export function MessageHeader({
               </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <div
+              role="none"
+              title={relayEnabled ? undefined : RELAY_DISABLED_REASON}
+            >
+              <DropdownMenuItem
+                disabled={!relayEnabled}
+                title={relayEnabled ? undefined : RELAY_DISABLED_REASON}
+                onSelect={() => onRelease?.(messageId)}
+              >
+                <Send />
+                Reenviar a SMTP…
+              </DropdownMenuItem>
+            </div>
             <DropdownMenuItem
               aria-pressed={inspectorOpen}
               onSelect={onOpenInspector}

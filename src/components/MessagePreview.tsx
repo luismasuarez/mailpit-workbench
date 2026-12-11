@@ -68,6 +68,8 @@ export interface MessagePreviewProps {
   onOpenInspector: () => void
   inspectorOpen: boolean
   onBack?: () => void
+  relayEnabled?: boolean
+  onRelease?: (id: string) => void
   onBackToMailbox?: () => void
   onRefresh: () => void
   onRetry: () => void
@@ -106,6 +108,8 @@ export function MessagePreview({
   onOpenInspector,
   inspectorOpen,
   onBack,
+  relayEnabled = false,
+  onRelease,
   onBackToMailbox,
   onRefresh,
   onRetry,
@@ -228,6 +232,8 @@ export function MessagePreview({
         onOpenInspector={onOpenInspector}
         inspectorOpen={inspectorOpen}
         onBack={onBack}
+        relayEnabled={relayEnabled}
+        onRelease={onRelease}
       />
 
       <Tabs
