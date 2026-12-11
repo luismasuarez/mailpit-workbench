@@ -110,3 +110,13 @@ export type MailpitRspamdCheck = Omit<
 export type MailpitSendRequest = Schemas['SendRequest']
 
 export type MailpitSendResponse = Schemas['SendResponse']
+
+/**
+ * Normalized Chaos trigger. Mailpit always serializes `ErrorCode` and
+ * `Probability`; `Required` keeps that contract explicit on our side.
+ */
+export type ChaosTrigger = Required<Schemas['ChaosTrigger']>
+
+export type ChaosTriggers = Required<
+  Pick<Schemas['ChaosTriggers'], 'Sender' | 'Recipient' | 'Authentication'>
+>

@@ -9,6 +9,7 @@ export interface MessagesScope {
 export const keys = {
   info: ['info'] as const,
   webui: ['webui'] as const,
+  chaos: ['chaos'] as const,
   messages: (scope: MessagesScope) => ['messages', scope] as const,
   allMessages: ['messages'] as const,
   message: (id: string) => ['message', id] as const,

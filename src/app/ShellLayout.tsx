@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { MAILPIT_SMTP_ADDRESS } from '@/api/urls'
 import { Toaster } from '@/components/ui/sonner'
+import { ChaosBanner } from '@/features/chaos/components/ChaosBanner'
 import { useInfo } from '@/features/instance/queries'
 import { useActiveTag } from '@/features/mailbox/hooks/useActiveTag'
 import { useMailboxParams } from '@/features/mailbox/hooks/useMailboxParams'
@@ -60,6 +61,7 @@ export function ShellLayout() {
         }
         status={status}
         breadcrumbs={breadcrumbs}
+        banner={<ChaosBanner />}
       />
       <Toaster theme={resolvedTheme} />
     </div>

@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { SettingsSection } from './components/SettingsSection'
 import { AboutSection } from './sections/AboutSection'
 import { AppearanceSection } from './sections/AppearanceSection'
+import { ChaosSection } from './sections/ChaosSection'
 import { DeliverySection } from './sections/DeliverySection'
 import { MailboxSection } from './sections/MailboxSection'
 import { MailpitSection } from './sections/MailpitSection'
@@ -98,6 +99,8 @@ export function SettingsPage() {
               <DeliverySection />
             ) : section === 'tags' ? (
               <TagsSection />
+            ) : section === 'chaos' ? (
+              <ChaosSection />
             ) : section === 'acerca-de' ? (
               <AboutSection />
             ) : (

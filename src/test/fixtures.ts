@@ -1,4 +1,5 @@
 import type {
+  ChaosTriggers,
   MailpitAttachment,
   MailpitHeaders,
   MailpitHtmlCheck,
@@ -136,6 +137,17 @@ export function makeWebUi(
       OverrideFrom: '',
       PreserveMessageIDs: false,
     },
+    ...overrides,
+  }
+}
+
+export function makeChaos(
+  overrides: Partial<ChaosTriggers> = {},
+): ChaosTriggers {
+  return {
+    Sender: { ErrorCode: 451, Probability: 0 },
+    Recipient: { ErrorCode: 451, Probability: 0 },
+    Authentication: { ErrorCode: 535, Probability: 0 },
     ...overrides,
   }
 }
