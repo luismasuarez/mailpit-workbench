@@ -19,10 +19,13 @@ export function useWebUi() {
   })
 }
 
+export type ChaosStatus = 'loading' | 'enabled' | 'disabled' | 'unknown'
+
 /**
  * Single read path for Mailpit instance capabilities. Query is the source of
  * truth; no Context. If `/webui` fails, the flags stay false and the mailbox
- * keeps working.
+ * keeps working. `chaosStatus` keeps the third state: a failed `/webui` is
+ * "unknown", never "disabled".
  */
 export function useCapabilities() {
   const infoQuery = useInfo()
@@ -30,9 +33,18 @@ export function useCapabilities() {
   const info = infoQuery.data
   const webui = webuiQuery.data
   const ready = infoQuery.isSuccess && webuiQuery.isSuccess
+  const webuiError = webuiQuery.isError
+  const refetchWebUi = webuiQuery.refetch
 
   return useMemo(() => {
     const relay = webui?.MessageRelay
+    const chaosStatus: ChaosStatus = webui
+      ? webui.ChaosEnabled
+        ? 'enabled'
+        : 'disabled'
+      : webuiError
+        ? 'unknown'
+        : 'loading'
 
     return {
       version: info?.Version ?? null,
@@ -53,9 +65,11 @@ export function useCapabilities() {
       spamAssassin: webui?.SpamAssassin ?? false,
       rspamd: webui?.Rspamd ?? false,
       chaosEnabled: webui?.ChaosEnabled ?? false,
+      chaosStatus,
       duplicatesIgnored: webui?.DuplicatesIgnored ?? false,
       hideDeleteAllButton: webui?.HideDeleteAllButton ?? false,
       ready,
+      refetchWebUi,
     }
-  }, [info, webui, ready])
+  }, [info, webui, ready, webuiError, refetchWebUi])
 }

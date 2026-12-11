@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
 import { AppSidebar } from '@/components/app-sidebar'
@@ -36,6 +36,7 @@ export interface AppShellProps {
   status: ShellStatus
   onToggleTheme: () => void
   breadcrumbs: BreadcrumbEntry[]
+  banner?: ReactNode
 }
 
 export function AppShell({
@@ -46,6 +47,7 @@ export function AppShell({
   status,
   onToggleTheme,
   breadcrumbs,
+  banner,
 }: AppShellProps) {
   return (
     <SidebarProvider
@@ -114,6 +116,8 @@ export function AppShell({
             </Button>
           </div>
         </header>
+
+        {banner}
 
         <div className="wb-main__content">
           <Outlet />
