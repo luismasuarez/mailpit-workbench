@@ -1,4 +1,4 @@
-import type { MailpitMessageSummary } from './mailpit'
+import type { MailpitMessageSummary } from '../api/types'
 
 /**
  * Mailpit broadcasts UI events over `/api/events`, an undocumented WebSocket

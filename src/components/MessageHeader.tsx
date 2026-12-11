@@ -19,7 +19,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { addressName, formatFullDate, formatSize } from '@/lib/format'
-import { mailpitMessageUrl, rawUrl, type MailpitMessageDetail, type MailpitMessageSummary } from '@/lib/mailpit'
+import { mailpitMessageUrl, rawUrl } from '@/api/urls'
+import type { MailpitMessageDetail, MailpitMessageSummary } from '@/api/types'
 import { projectTag, tagColor, tagLabel } from '@/lib/tags'
 
 export interface MessageHeaderProps {

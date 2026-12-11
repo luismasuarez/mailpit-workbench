@@ -20,8 +20,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { PAGE_SIZES } from '@/features/inbox/useInbox'
-import type { MailpitMessageSummary } from '@/lib/mailpit'
+import { ErrorState } from '@/components/ErrorState'
+import { PAGE_SIZES } from '../hooks/useMailboxParams'
+import type { MailpitMessageSummary } from '@/api/types'
 import { addressName, formatListDate, formatSize, pluralize } from '@/lib/format'
 import { projectTag, tagColor, tagLabel, UNASSIGNED } from '@/lib/tags'
 
@@ -39,6 +40,7 @@ export interface InboxListProps {
   canPrev: boolean
   canNext: boolean
   hasQuery: boolean
+  windowGuard: { shown: number; total: number } | null
   onSelect: (id: string) => void
   onPrev: () => void
   onNext: () => void
@@ -78,6 +80,7 @@ export function InboxList({
   canPrev,
   canNext,
   hasQuery,
+  windowGuard,
   onSelect,
   onPrev,
   onNext,
@@ -133,6 +136,12 @@ export function InboxList({
         </div>
       </header>
 
+      {windowGuard ? (
+        <p className="shrink-0 border-b border-border px-3 py-1.5 text-[10px] text-muted-foreground">
+          Viendo los {windowGuard.shown} más recientes de {windowGuard.total} mensajes
+        </p>
+      ) : null}
+
       {error && messages.length > 0 ? (
         <Alert className="m-2 shrink-0 py-2">
           <AlertTriangle className="size-3.5" />
@@ -171,22 +180,12 @@ export function InboxList({
           ) : null}
 
           {showError ? (
-            <div className="flex min-h-[280px] items-center justify-center p-4">
-              <Empty className="border-0">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <AlertTriangle />
-                  </EmptyMedia>
-                  <EmptyTitle>No se pudo conectar con Mailpit</EmptyTitle>
-                  <EmptyDescription>{error}</EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button variant="outline" size="sm" onClick={onRetry}>
-                    Reintentar
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            </div>
+            <ErrorState
+              className="min-h-[280px]"
+              title="No se pudo cargar la bandeja"
+              message={error}
+              onRetry={onRetry}
+            />
           ) : null}
 
           {messages.map((message, index) => {

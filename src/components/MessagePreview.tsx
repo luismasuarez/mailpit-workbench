@@ -1,4 +1,5 @@
-import { File, MailOpen, MailWarning, Monitor, Paperclip, RefreshCw, Smartphone, Tablet } from 'lucide-react'
+import { File, MailOpen, Monitor, Paperclip, RefreshCw, Smartphone, Tablet } from 'lucide-react'
+import { ErrorState } from '@/components/ErrorState'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -20,13 +21,13 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HeadersPanel } from '@/components/HeadersPanel'
 import { MessageHeader } from '@/components/MessageHeader'
 import { SourcePanel } from '@/components/SourcePanel'
-import { attachmentUrl, previewUrl, rawUrl } from '@/lib/mailpit'
+import { attachmentUrl, previewUrl, rawUrl } from '@/api/urls'
 import type {
   MailpitAttachment,
   MailpitHeaders,
   MailpitMessageDetail,
   MailpitMessageSummary,
-} from '@/lib/mailpit'
+} from '@/api/types'
 import { formatSize } from '@/lib/format'
 
 export type DetailTab = 'preview' | 'headers' | 'attachments'
@@ -52,6 +53,7 @@ export interface MessagePreviewProps {
   onOpenInspector: () => void
   inspectorOpen: boolean
   onBack?: () => void
+  onBackToMailbox?: () => void
   onRefresh: () => void
   onRetry: () => void
 }
@@ -100,6 +102,7 @@ export function MessagePreview({
   onOpenInspector,
   inspectorOpen,
   onBack,
+  onBackToMailbox,
   onRefresh,
   onRetry,
 }: MessagePreviewProps) {
@@ -107,25 +110,27 @@ export function MessagePreview({
   const subject = detail?.Subject ?? summary?.Subject ?? '(sin asunto)'
   const attachments = detail?.Attachments ?? []
 
+  if (error) {
+    return (
+      <section
+        className="wb-panel wb-preview flex h-full min-h-0 flex-col"
+        aria-label="Vista previa del mensaje"
+      >
+        <ErrorState
+          className="flex-1"
+          title="No se pudo abrir el mensaje"
+          message={error}
+          onRetry={onRetry}
+          onBack={onBackToMailbox}
+        />
+      </section>
+    )
+  }
+
   if (!messageId) {
     return (
       <section className="wb-panel wb-preview flex h-full min-h-0 flex-col" aria-label="Vista previa del mensaje">
-        {error ? (
-          <div className="flex flex-1 items-center justify-center p-4">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <MailWarning />
-                </EmptyMedia>
-                <EmptyTitle>No se pudo abrir el mensaje</EmptyTitle>
-                <EmptyDescription>{error}</EmptyDescription>
-              </EmptyHeader>
-              <Button variant="outline" size="sm" onClick={onRetry}>
-                Reintentar
-              </Button>
-            </Empty>
-          </div>
-        ) : loading ? (
+        {loading ? (
           <div className="space-y-3 p-6">
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />

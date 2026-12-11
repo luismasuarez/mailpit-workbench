@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { MailpitHeaders } from '@/lib/mailpit'
+import type { MailpitHeaders } from '@/api/types'
 
 const priority = [
   'From',

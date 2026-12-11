@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Check, CircleHelp, Copy, ExternalLink, Inbox, MailOpen, Server, Tag } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Check, CircleHelp, Copy, ExternalLink, Inbox, MailOpen, Server, Settings, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Sidebar,
@@ -13,9 +14,10 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import type { ShellStatus } from '@/app/AppShell'
-import { MAILPIT_UI_URL } from '@/lib/mailpit'
+import { MAILPIT_UI_URL } from '@/api/urls'
 import { projectTagsFromCounts, tagColor, tagLabel, UNASSIGNED } from '@/lib/tags'
 
 export interface AppSidebarProps {
@@ -28,6 +30,19 @@ export interface AppSidebarProps {
 export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarProps) {
   const projectTags = projectTagsFromCounts(tags)
   const [copiedSmtp, setCopiedSmtp] = useState(false)
+  const location = useLocation()
+  const settingsActive = location.pathname.startsWith('/ajustes')
+  const { setOpenMobile } = useSidebar()
+
+  // The mobile sidebar is a drawer: close it whenever the route changes.
+  useEffect(() => {
+    setOpenMobile(false)
+  }, [location.pathname, location.search, setOpenMobile])
+
+  const selectTag = (tag: string | null) => {
+    setOpenMobile(false)
+    onSelectTag(tag)
+  }
 
   const copySmtpAddress = async () => {
     await navigator.clipboard.writeText(status.smtpAddress)
@@ -41,7 +56,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Mailpit Workbench">
-              <a href="/">
+              <Link to="/">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <MailOpen className="size-4" />
                 </span>
@@ -49,7 +64,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
                   <span className="truncate font-medium">Mailpit Workbench</span>
                   <span className="truncate text-xs text-muted-foreground">local mail</span>
                 </span>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -63,7 +78,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
               <SidebarMenuButton
                 isActive={activeTag === null}
                 tooltip="Todos los mensajes"
-                onClick={() => onSelectTag(null)}
+                onClick={() => selectTag(null)}
               >
                 <Inbox />
                 <span>Todos</span>
@@ -76,7 +91,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
                 <SidebarMenuButton
                   isActive={activeTag === tag}
                   tooltip={tagLabel(tag)}
-                  onClick={() => onSelectTag(tag)}
+                  onClick={() => selectTag(tag)}
                 >
                   <Tag style={{ color: tagColor(tag) }} />
                   <span>{tagLabel(tag)}</span>
@@ -89,7 +104,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
               <SidebarMenuButton
                 isActive={activeTag === UNASSIGNED}
                 tooltip="Mensajes sin tag de proyecto"
-                onClick={() => onSelectTag(UNASSIGNED)}
+                onClick={() => selectTag(UNASSIGNED)}
               >
                 <CircleHelp />
                 <span>Sin proyecto</span>
@@ -100,6 +115,17 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
       </SidebarContent>
 
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={settingsActive} tooltip="Ajustes">
+              <Link to="/ajustes/apariencia" onClick={() => setOpenMobile(false)}>
+                <Settings />
+                <span>Ajustes</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+
         <div className="flex flex-col gap-2 rounded-lg border border-sidebar-border p-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
           <span className="flex items-center gap-2">
             <span
