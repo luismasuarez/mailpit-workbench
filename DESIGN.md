@@ -513,3 +513,44 @@ UI en español neutro. Copy de desarrollador: directo, específico, sin marketin
 Ejemplos: “12 mensajes · 3 sin leer”; “Envía un correo a 127.0.0.1:1025 con el tag wb.project.franka”; “Sin proyecto: los correos sin tag de proyecto aparecen aquí”; “Preview en sandbox · recursos remotos bloqueados”.
 
 No usar signos de admiración, emojis, “¡Genial!”, “New ✨” ni lenguaje de landing.
+
+## Decisiones de UI/UX (iteración reciente)
+
+Notas de las decisiones tomadas en la iteración de UX/motion de la bandeja. Cada punto refleja un problema reportado y la solución adoptada.
+
+### Shell y layout
+- **Altura definitiva del shell**: `.wb-main` usa `height: 100svh` con `overflow: hidden`. Antes la altura era por contenido, así que una tabla larga (Headers) estiraba la página hasta el navbar. Ahora la lista, el preview y los tabs scrollean por dentro.
+- **Aire en el split**: 8 px a cada lado del divisor redimensionable. `react-resizable-panels` fuerza `padding/margin: 0` inline, así que el espacio se aplica como `margin-inline` al `.wb-panel` interno de cada lado.
+- **Buscador**: el anillo de foco se dibuja `inset` (`focus-visible:ring-inset`) para no cortarse contra el `overflow: hidden` de `.wb-page`.
+
+### Bandeja (lista)
+- **Jerarquía de color de la fila**: asunto dominante (14 px, peso 500, `--wb-on-surface` en no leído / `--wb-text-muted` en leído); remitente secundario; meta en `--wb-text-disabled`; snippet en `--wb-text-disabled`. El tag de proyecto sigue en `--wb-tertiary` y el punto de no leído en `--wb-primary`. Antes todos los textos compartían el mismo gris.
+- **Paginación**: el footer envuelve en dos líneas cuando el panel es estrecho; el rango no se parte a mitad de palabra (`whitespace-nowrap`) y el selector se ensanchó a 118 px para mostrar “50 por página” completo.
+- **Entrada de filas**: solo las 10 primeras animan (160 ms, stagger de 8 × 16 ms); el polling de 4 s no las re-anima porque la `key` es el ID del mensaje.
+- **Aviso de mensaje nuevo**: tinte violeta al 8 % que se desvanece en 700 ms, solo cuando llegan 1–3 mensajes (evita flash masivo en la primera carga o en cambios de página).
+- **Navegación por teclado (`j`/`k`)**: solo navega si ya hay un mensaje seleccionado. Antes, con ninguna selección, `j` seleccionaba el primer mensaje (que podía ser un correo recién llegado) y lo marcaba como leído. Ahora no auto-selecciona.
+- **Press de fila**: `:active` con fondo raised y barra inset.
+
+### Detalle del mensaje
+- **Tabs**: indicador activo en color de acento (`--wb-primary`); el contenido de cada tab entra con fade + 4 px (180 ms). Se eliminó el anillo/caja de foco que hacía que la tab pareciera un botón pulsado; el foco de teclado reutiliza el subrayado.
+- **Headers**: cabecera sticky con fondo sólido (`bg-card`) y línea inferior, para que las filas no se vean por debajo. Los valores de header ya no tienen scroll anidado; la fila crece y la tabla scrollea entera.
+- **Estados vacíos**: icono de 48 px en círculo con borde y color de acento; iconos por caso (`MailOpen`, `Paperclip`, `MailWarning`) en lugar de `File`.
+- **Carga**: skeleton con barrido por `transform` (más barato que `background-position`); el icono de refresh gira mientras carga.
+- **Copiado**: gesto unificado (icono entra con zoom en 140 ms) en headers, fuente y dirección SMTP.
+
+### Sidebar
+- **Dirección SMTP**: etiquetada con icono `Server` y label `SMTP`, tooltip explicativo y botón de copiar con feedback.
+
+### Fechas
+- Formato largo de 12 horas: `10 de diciembre de 2026, 3:21 p. m.` en la cabecera del mensaje y en el inspector; la lista usa hora de 12 h.
+
+### Motion
+- Escala de motion: fast 120 ms, row 100 ms, overlay 180 ms, screen 220 ms, page 240 ms; easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+- Vista móvil lista ↔ detalle: 220 ms, fade y 12 px direccional, sin animación de salida.
+- `prefers-reduced-motion`: guarda global que pone a 0 ms y una sola iteración las animaciones, transiciones y pulsos (incluidos los delays), además de los tokens.
+- Sin animaciones ornamentales: no page transitions fullscreen, scroll reveal, text reveal, tilt/magnetic, carousels ni gráficos decorativos. El movimiento comunica progreso, cambio de vista o foco.
+
+### Accesibilidad
+- El foco del buscador no se corta por el `overflow: hidden` del contenedor (ring inset).
+- El inspector y los overlays respetan reduced motion.
+- Los cambios de estado (copiado, nuevo mensaje) no dependen solo del color: icono + texto.
