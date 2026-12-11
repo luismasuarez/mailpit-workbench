@@ -1,0 +1,92 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { keys } from '@/api/keys'
+import type { MailpitInfo } from '@/api/types'
+import { subscribeMailpitEvents } from '@/lib/mailpitEvents'
+
+const INVALIDATE_DEBOUNCE_MS = 350
+const POLLING_INTERVAL_MS = 15_000
+
+/**
+ * Bridges Mailpit WebSocket events into the Query cache. The socket is the
+ * primary refresh path; polling only runs while it is closed.
+ */
+export function useRealtime() {
+  const queryClient = useQueryClient()
+  const [live, setLive] = useState(false)
+  const hasConnected = useRef(false)
+  const invalidateTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    const invalidateMessagesAndInfo = () => {
+      if (invalidateTimer.current !== null) window.clearTimeout(invalidateTimer.current)
+      invalidateTimer.current = window.setTimeout(() => {
+        invalidateTimer.current = null
+        void queryClient.invalidateQueries({ queryKey: keys.allMessages })
+        void queryClient.invalidateQueries({ queryKey: keys.info })
+      }, INVALIDATE_DEBOUNCE_MS)
+    }
+
+    const unsubscribe = subscribeMailpitEvents({
+      onOpen: () => {
+        setLive(true)
+        if (hasConnected.current) void queryClient.invalidateQueries()
+        else hasConnected.current = true
+      },
+      onClose: () => setLive(false),
+      onEvent: (event) => {
+        switch (event.Type) {
+          case 'stats':
+            queryClient.setQueryData<MailpitInfo>(keys.info, (current) =>
+              current
+                ? {
+                    ...current,
+                    Version: event.Data.Version,
+                    Messages: event.Data.Total,
+                    Unread: event.Data.Unread,
+                  }
+                : current,
+            )
+            return
+          case 'new':
+            invalidateMessagesAndInfo()
+            return
+          case 'update':
+          case 'delete':
+            void queryClient.invalidateQueries({ queryKey: keys.message(event.Data.ID) })
+            invalidateMessagesAndInfo()
+            return
+          case 'prune':
+          case 'truncate':
+            void queryClient.invalidateQueries({ queryKey: keys.allMessageDetails })
+            invalidateMessagesAndInfo()
+            return
+          default:
+            return
+        }
+      },
+    })
+
+    return () => {
+      unsubscribe()
+      if (invalidateTimer.current !== null) {
+        window.clearTimeout(invalidateTimer.current)
+        invalidateTimer.current = null
+      }
+    }
+  }, [queryClient])
+
+  useEffect(() => {
+    if (live) return
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void queryClient.invalidateQueries({ queryKey: keys.allMessages })
+      void queryClient.invalidateQueries({ queryKey: keys.info })
+    }, POLLING_INTERVAL_MS)
+
+    return () => window.clearInterval(interval)
+  }, [live, queryClient])
+
+  return { live }
+}

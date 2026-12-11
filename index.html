@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101f22" />
+    <script>
+      ;(() => {
+        const stored = window.localStorage.getItem('wb.theme')
+        document.documentElement.dataset.theme =
+          stored === 'light' || stored === 'dark'
+            ? stored
+            : window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'light'
+              : 'dark'
+      })()
+    </script>
     <meta
       name="description"
       content="Mailpit Workbench: banco de pruebas de correo transaccional por proyecto."

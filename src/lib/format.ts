@@ -1,4 +1,7 @@
-import type { MailpitAddress } from './mailpit'
+interface AddressLike {
+  Name: string
+  Address: string
+}
 
 const timeFormat = new Intl.DateTimeFormat('es', {
   hour: 'numeric',
@@ -67,12 +70,12 @@ export function formatSize(bytes: number | null | undefined): string {
   return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`
 }
 
-export function addressName(address: MailpitAddress | null | undefined): string {
+export function addressName(address: AddressLike | null | undefined): string {
   if (!address) return '—'
   return address.Name.trim() || address.Address || '—'
 }
 
-export function addressLine(addresses: MailpitAddress[] | null | undefined): string {
+export function addressLine(addresses: AddressLike[] | null | undefined): string {
   if (!addresses || addresses.length === 0) return '—'
   return addresses
     .map((address) => {

@@ -1,9 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 import { Moon, Sun } from 'lucide-react'
+import { Link, Outlet } from 'react-router-dom'
 import { AppSidebar } from '@/components/app-sidebar'
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
@@ -11,8 +13,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { tagLabel, UNASSIGNED } from '@/lib/tags'
 import './shell.css'
 
 export interface ShellStatus {
@@ -23,6 +23,11 @@ export interface ShellStatus {
   smtpAddress: string
 }
 
+export interface BreadcrumbEntry {
+  label: string
+  to?: string
+}
+
 export interface AppShellProps {
   tags: Record<string, number>
   activeTag: string | null
@@ -30,7 +35,7 @@ export interface AppShellProps {
   theme: 'dark' | 'light'
   status: ShellStatus
   onToggleTheme: () => void
-  children: ReactNode
+  breadcrumbs: BreadcrumbEntry[]
 }
 
 export function AppShell({
@@ -40,42 +45,50 @@ export function AppShell({
   theme,
   status,
   onToggleTheme,
-  children,
+  breadcrumbs,
 }: AppShellProps) {
-  const activeLabel =
-    activeTag === UNASSIGNED
-      ? 'Sin proyecto'
-      : activeTag
-        ? tagLabel(activeTag)
-        : 'Todos los mensajes'
-
   return (
-    <TooltipProvider delayDuration={200}>
-      <SidebarProvider
-        style={
-          {
-            '--sidebar-width': 'var(--wb-sidebar-width)',
-            '--sidebar-width-icon': 'var(--wb-sidebar-collapsed)',
-          } as CSSProperties
-        }
-      >
-        <AppSidebar
-          tags={tags}
-          activeTag={activeTag}
-          onSelectTag={onSelectTag}
-          status={status}
-        />
-        <SidebarInset className="wb-main wb-glass">
+    <SidebarProvider
+      style={
+        {
+          '--sidebar-width': 'var(--wb-sidebar-width)',
+          '--sidebar-width-icon': 'var(--wb-sidebar-collapsed)',
+        } as CSSProperties
+      }
+    >
+      <AppSidebar
+        tags={tags}
+        activeTag={activeTag}
+        onSelectTag={onSelectTag}
+        status={status}
+      />
+      <SidebarInset className="wb-main wb-glass">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/60 px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
           <Breadcrumb>
             <BreadcrumbList>
-              <BreadcrumbItem className="hidden md:block">Mailpit</BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden md:block" />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{activeLabel}</BreadcrumbPage>
-              </BreadcrumbItem>
+              {breadcrumbs.map((entry, index) => {
+                const isLast = index === breadcrumbs.length - 1
+                return (
+                  <Fragment key={`${entry.label}-${index}`}>
+                    {index > 0 ? (
+                      <BreadcrumbSeparator className="hidden md:block" />
+                    ) : null}
+                    <BreadcrumbItem className={index === 0 ? 'hidden md:block' : undefined}>
+                      {isLast ? (
+                        <BreadcrumbPage>{entry.label}</BreadcrumbPage>
+                      ) : entry.to ? (
+                        <BreadcrumbLink asChild>
+                          <Link to={entry.to}>{entry.label}</Link>
+                        </BreadcrumbLink>
+                      ) : (
+                        <span>{entry.label}</span>
+                      )}
+                    </BreadcrumbItem>
+                  </Fragment>
+                )
+              })}
             </BreadcrumbList>
           </Breadcrumb>
 
@@ -102,9 +115,10 @@ export function AppShell({
           </div>
         </header>
 
-        <div className="wb-main__content">{children}</div>
+        <div className="wb-main__content">
+          <Outlet />
+        </div>
       </SidebarInset>
-      </SidebarProvider>
-    </TooltipProvider>
+    </SidebarProvider>
   )
 }

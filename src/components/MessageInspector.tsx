@@ -10,7 +10,12 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { addressLine, addressName, formatFullDate, formatSize, pluralize } from '@/lib/format'
-import { attachmentUrl, type MailpitAttachment, type MailpitMessageDetail, type MailpitMessageSummary } from '@/lib/mailpit'
+import { attachmentUrl } from '@/api/urls'
+import type {
+  MailpitAttachment,
+  MailpitMessageDetail,
+  MailpitMessageSummary,
+} from '@/api/types'
 import { projectTag, tagColor, tagLabel } from '@/lib/tags'
 
 export interface MessageInspectorProps {

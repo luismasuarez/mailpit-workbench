@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCheck, ChevronDown, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { InboxList } from '@/components/InboxList'
 import { MessageInspector } from '@/components/MessageInspector'
 import {
   MessagePreview,
@@ -10,8 +9,14 @@ import {
   type SourceMode,
 } from '@/components/MessagePreview'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { InboxToolbar } from '@/features/inbox/InboxToolbar'
-import { useInbox } from '@/features/inbox/useInbox'
+import { InboxList } from './components/InboxList'
+import { InboxToolbar } from './components/InboxToolbar'
+import { useMailbox } from './hooks/useMailbox'
+import { useMessageActions } from './hooks/useMessageActions'
+import { useMessageDetail } from './hooks/useMessageDetail'
+import { canOfferBulkDelete } from './lib/bulkDelete'
+import { describeMailpitError } from '@/api/errors'
+import { useCapabilities } from '@/features/instance/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
 import {
@@ -30,28 +35,19 @@ import {
   Sheet,
   SheetContent,
 } from '@/components/ui/sheet'
-import {
-  deleteAllMessages,
-  deleteMessages,
-  deleteMessagesBySearch,
-  markAllRead,
-} from '@/lib/mailpit'
+import { MAILPIT_SMTP_ADDRESS } from '@/api/urls'
 import { formatRelative, pluralize } from '@/lib/format'
 import { tagLabel, UNASSIGNED } from '@/lib/tags'
-import '../features/inbox/inbox.css'
-
-export interface InboxPageProps {
-  tagFilter: string | null
-  projectTags: string[]
-  smtpAddress: string
-}
+import './inbox.css'
 
 type ConfirmState =
   | { kind: 'message'; id: string; subject: string }
   | { kind: 'bulk'; count: number; unread: number; scope: string }
 
-export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProps) {
-  const inbox = useInbox(tagFilter, projectTags)
+export function MailboxPage() {
+  const mailbox = useMailbox()
+  const { markRead, deleteMessages, deleteAllMessages, deleteMessagesBySearch, markAllRead } =
+    useMessageActions()
   const {
     messages,
     visible,
@@ -75,15 +71,28 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
     selectedId,
     select,
     clearSelection,
+    closeMessage,
     selectedSummary,
-    detail,
-    headers,
-    detailLoading,
-    detailError,
-    markRead,
     clearSearch,
     refresh,
-  } = inbox
+    tag,
+    windowGuard,
+  } = mailbox
+
+  const detailQuery = useMessageDetail(selectedId)
+  const detail = detailQuery.data?.message ?? null
+  const headers = detailQuery.data?.headers ?? null
+  const detailLoading = detailQuery.isFetching
+  const detailError = detailQuery.error
+    ? describeMailpitError(detailQuery.error, 'message')
+    : null
+
+  const capabilities = useCapabilities()
+  const canBulkDelete = canOfferBulkDelete({
+    hideDeleteAllButton: capabilities.hideDeleteAllButton,
+    searchQuery,
+    matchingCount,
+  })
 
   const isMobile = useIsMobile()
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
@@ -99,14 +108,7 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
   const searchRef = useRef<HTMLInputElement>(null)
   const openedRef = useRef<string | null>(null)
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') refresh()
-    }, 4000)
-    return () => window.clearInterval(interval)
-  }, [refresh])
-
-  // Opening an unread message marks it read and offers undo.
+  // Opening an unread message marks it read.
   useEffect(() => {
     if (!selectedId) {
       openedRef.current = null
@@ -120,7 +122,7 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
     openedRef.current = selectedId
     if (target.Read) return
 
-    markRead(selectedId, true)
+    markRead({ id: selectedId, read: true })
     toast('Marcado como leído', {
       // One toast per message. Mailpit v1.34.1 does not persist Read:false
       // with IDs, so there is no reliable undo for this transition.
@@ -134,7 +136,7 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
     // the UI only offers the transition it can keep: unread -> read.
     if (!selectedSummary || selectedSummary.Read) return
     openedRef.current = selectedSummary.ID
-    markRead(selectedSummary.ID, true)
+    markRead({ id: selectedSummary.ID, read: true })
     toast('Marcado como leído', {
       id: `read-toggle-${selectedSummary.ID}`,
       description: 'Mailpit v1.34.1 no permite volver a no leído.',
@@ -151,8 +153,8 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
 
   const handleBack = useCallback(() => {
     setInspectorOpen(false)
-    clearSelection()
-  }, [clearSelection])
+    closeMessage()
+  }, [closeMessage])
 
   const handleClearSearch = useCallback(() => {
     clearSearch()
@@ -164,10 +166,10 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
   }, [refresh])
 
   const scopeName =
-    tagFilter === UNASSIGNED
+    tag === UNASSIGNED
       ? 'Sin proyecto'
-      : tagFilter
-        ? tagLabel(tagFilter)
+      : tag
+        ? tagLabel(tag)
         : 'Todos los mensajes'
   const scopeLabel = query.trim()
     ? `${scopeName} · búsqueda: “${query.trim()}”`
@@ -178,23 +180,20 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
 
     setBusy(true)
     try {
-      await markAllRead(true, searchQuery || undefined)
+      await markAllRead({ read: true, search: searchQuery || undefined })
       setInspectorOpen(false)
       clearSelection()
-      refresh()
       toast(
         unread === 1
           ? '1 mensaje marcado como leído'
           : `${unread} mensajes marcados como leídos`,
       )
     } catch (cause) {
-      toast.error(
-        cause instanceof Error ? cause.message : 'No se pudieron marcar los mensajes.',
-      )
+      toast.error(describeMailpitError(cause))
     } finally {
       setBusy(false)
     }
-  }, [busy, unread, searchQuery, clearSelection, refresh])
+  }, [busy, unread, searchQuery, clearSelection, markAllRead])
 
   const openBulkDelete = useCallback(() => {
     if (busy || matchingCount === 0) return
@@ -240,13 +239,20 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
       setInspectorOpen(false)
       clearSelection()
       setConfirm(null)
-      refresh()
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'No se pudo eliminar.')
+      toast.error(describeMailpitError(cause))
     } finally {
       setBusy(false)
     }
-  }, [confirm, busy, searchQuery, clearSelection, refresh])
+  }, [
+    confirm,
+    busy,
+    searchQuery,
+    clearSelection,
+    deleteMessages,
+    deleteMessagesBySearch,
+    deleteAllMessages,
+  ])
 
   // Keyboard shortcuts: j/k, u, r, /, ⌘K/Ctrl+K and Escape.
   useEffect(() => {
@@ -351,14 +357,15 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
       selectedId={selectedId}
       loading={loading}
       error={error}
-      activeTag={tagFilter}
-      smtpAddress={smtpAddress}
+      activeTag={tag}
+      smtpAddress={MAILPIT_SMTP_ADDRESS}
       pageSize={pageSize}
       rangeStart={rangeStart}
       rangeEnd={rangeEnd}
       canPrev={canPrev}
       canNext={canNext}
       hasQuery={hasQuery}
+      windowGuard={windowGuard}
       onSelect={handleSelect}
       onPrev={() => setPage(Math.max(0, page - 1))}
       onNext={() => setPage(page + 1)}
@@ -389,6 +396,7 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
       onOpenInspector={() => setInspectorOpen(true)}
       inspectorOpen={inspectorOpen}
       onBack={isMobile ? handleBack : undefined}
+      onBackToMailbox={handleBack}
       onRefresh={handleRefreshDetail}
       onRetry={handleRefreshDetail}
     />
@@ -420,16 +428,20 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
                 <CheckCheck />
                 Marcar todo como leído
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={busy || matchingCount === 0}
-                onSelect={openBulkDelete}
-              >
-                <Trash2 />
-                Eliminar {matchingCount > 0 ? matchingCount : ''} mensaje
-                {matchingCount === 1 ? '' : 's'}
-              </DropdownMenuItem>
+              {canBulkDelete ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={busy || matchingCount === 0}
+                    onSelect={openBulkDelete}
+                  >
+                    <Trash2 />
+                    Eliminar {matchingCount > 0 ? matchingCount : ''} mensaje
+                    {matchingCount === 1 ? '' : 's'}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
 
