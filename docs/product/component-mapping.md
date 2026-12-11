@@ -1,6 +1,6 @@
 # Mapeo de componentes — paridad Mailpit y Instrument Glass
 
-Estado: propuesta de diseño, sin implementación.
+Estado: propuesta de diseño aplicada en S0–S11. Las desviaciones aprobadas viven en `decision-log.md`.
 Fecha: 2026-12-10.
 Alcance: las 13 capacidades de paridad (F1–F13) y sus flujos derivados.
 Fuentes internas: `DESIGN.md`, `docs/product/parity-analysis.md`, inventario real de `src/components/ui/`, `InboxPage`, `MessagePreview`, `MessageInspector`, `MessageHeader` y `useInbox`.

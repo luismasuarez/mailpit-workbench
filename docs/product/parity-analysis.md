@@ -1,7 +1,8 @@
 # Paridad funcional con Mailpit — análisis y mapa de superficies
 
-Estado: análisis de producto. El baseline técnico S0–S7b está implementado; las superficies de producto
-que describe este documento siguen pendientes salvo mensaje, adjuntos y checks.
+Estado: análisis de producto. El plan S0–S11 está implementado. Este documento conserva el análisis de
+alcance, endpoints y relaciones; la representación visual se resolvió en `component-mapping.md` y las
+decisiones cruzadas en `decision-log.md`.
 Fecha: 2026-12-10.
 Referencia: Mailpit v1.34.1 (OpenAPI y código fuente).
 Alcance: todo lo que Mailpit expone y el workbench todavía no aprovecha, más la representación
