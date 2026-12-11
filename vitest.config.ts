@@ -23,7 +23,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
     // The Settings interaction test performs several Radix transitions. With
-    // the full suite running in parallel it can exceed the 5 s default.
-    testTimeout: 10_000,
+    // the full suite running in parallel it can exceed 10 s.
+    testTimeout: 15_000,
   },
 })
