@@ -1,8 +1,7 @@
 import { z } from 'zod'
 import type { MailpitSendRequest } from '@/api/types'
-import { isProjectTag } from '@/lib/tags'
+import { isProjectTag, MAX_MESSAGE_TAGS } from '@/lib/tags'
 
-export const MAX_MESSAGE_TAGS = 100
 export const EMAIL_ERROR = 'Introduce un email válido.'
 export const PROJECT_TAG_FIELD_ERROR =
   'Los tags de proyecto (wb.project.*) se eligen en el campo Proyecto.'

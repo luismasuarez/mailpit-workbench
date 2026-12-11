@@ -29,7 +29,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HeadersPanel } from '@/components/HeadersPanel'
 import { MessageHeader } from '@/components/MessageHeader'
-import { SourcePanel } from '@/components/SourcePanel'
 import { mailpitMessageUrl, previewUrl, rawUrl } from '@/api/urls'
 import type {
   MailpitHeaders,
@@ -40,6 +39,11 @@ import type {
 const ChecksTab = lazy(async () => {
   const module = await import('@/features/mailbox/components/ChecksTab')
   return { default: module.ChecksTab }
+})
+
+const SourcePanel = lazy(async () => {
+  const module = await import('@/components/SourcePanel')
+  return { default: module.SourcePanel }
 })
 
 export type DetailTab = 'preview' | 'headers' | 'checks' | 'attachments'
@@ -173,13 +177,15 @@ export function MessagePreview({
   const isRaw = source === 'raw'
   const sourcePanel =
     source === 'html' ? (
-      <SourcePanel
-        code={detail?.HTML ?? ''}
-        language="xml"
-        label="HTML fuente"
-        downloadHref={rawUrl(messageId)}
-        downloadLabel="Descargar .eml"
-      />
+      <Suspense fallback={<SourceSkeleton />}>
+        <SourcePanel
+          code={detail?.HTML ?? ''}
+          language="xml"
+          label="HTML fuente"
+          downloadHref={rawUrl(messageId)}
+          downloadLabel="Descargar .eml"
+        />
+      </Suspense>
     ) : source === 'text' || source === 'raw' ? (
       sourceError && sourceCode === null ? (
         <ErrorState
@@ -206,13 +212,15 @@ export function MessagePreview({
           {sourceLoading && sourceCode === null ? (
             <SourceSkeleton />
           ) : (
-            <SourcePanel
-              code={sourceCode ?? ''}
-              language="plaintext"
-              label={isRaw ? 'Raw' : 'Texto'}
-              downloadHref={isRaw ? rawUrl(messageId) : undefined}
-              downloadLabel={isRaw ? 'Descargar .eml' : undefined}
-            />
+            <Suspense fallback={<SourceSkeleton />}>
+              <SourcePanel
+                code={sourceCode ?? ''}
+                language="plaintext"
+                label={isRaw ? 'Raw' : 'Texto'}
+                downloadHref={isRaw ? rawUrl(messageId) : undefined}
+                downloadLabel={isRaw ? 'Descargar .eml' : undefined}
+              />
+            </Suspense>
           )}
         </div>
       )

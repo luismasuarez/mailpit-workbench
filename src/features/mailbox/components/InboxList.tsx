@@ -1,5 +1,5 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Paperclip, Search } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -93,15 +93,25 @@ export function InboxList({
   const showEmpty = !loading && messages.length === 0 && !error
   const showError = !loading && messages.length === 0 && error
 
-  const seenRef = useRef<Set<string>>(new Set())
-  const newIds = new Set(
-    messages.filter((message) => !seenRef.current.has(message.ID)).map((message) => message.ID),
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set())
+  const [knownMessages, setKnownMessages] = useState(messages)
+  const [newIds, setNewIds] = useState<ReadonlySet<string>>(
+    () => new Set(messages.map((message) => message.ID)),
   )
-  const bulk = newIds.size > 3 || newIds.size >= messages.length
 
-  useEffect(() => {
-    for (const message of messages) seenRef.current.add(message.ID)
-  }, [messages])
+  if (messages !== knownMessages) {
+    const nextNewIds = new Set(
+      messages.filter((message) => !seen.has(message.ID)).map((message) => message.ID),
+    )
+    const nextSeen = new Set(seen)
+    for (const message of messages) nextSeen.add(message.ID)
+
+    setKnownMessages(messages)
+    setSeen(nextSeen)
+    setNewIds(nextNewIds)
+  }
+
+  const bulk = newIds.size > 3 || newIds.size >= messages.length
 
   const emptyTitle = hasQuery
     ? 'Sin resultados'

@@ -30,7 +30,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useInfo } from '@/features/instance/queries'
 import { formatSize } from '@/lib/format'
-import { isProjectTag, projectTagsFromCounts, tagLabel } from '@/lib/tags'
+import {
+  isProjectTag,
+  MAX_MESSAGE_TAGS,
+  projectTagsFromCounts,
+  tagLabel,
+} from '@/lib/tags'
 import { AttachmentsField } from './components/AttachmentsField'
 import { HeadersField } from './components/HeadersField'
 import { RecipientField } from './components/RecipientField'
@@ -40,7 +45,6 @@ import {
   buildSendRequest,
   createEmptyMessageForm,
   createMessageSchema,
-  MAX_MESSAGE_TAGS,
   totalAttachmentSize,
   type MessageFormValues,
 } from './schema'
