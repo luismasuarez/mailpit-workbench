@@ -1,6 +1,5 @@
 import { Paperclip } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -10,6 +9,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { usePreferences } from '@/app/preferences-context'
+import { TagEditor } from '@/features/taxonomy/components/TagEditor'
 import { UnsubscribeSection } from '@/components/UnsubscribeSection'
 import { addressLine, addressName, formatFullDate, formatSize, pluralize } from '@/lib/format'
 import { attachmentUrl } from '@/api/urls'
@@ -18,7 +18,6 @@ import type {
   MailpitMessageDetail,
   MailpitMessageSummary,
 } from '@/api/types'
-import { projectTag, tagColor, tagLabel } from '@/lib/tags'
 
 export interface MessageInspectorProps {
   summary: MailpitMessageSummary | null
@@ -67,8 +66,6 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
   const messageID = detail?.MessageID ?? summary?.MessageID ?? ''
   const attachments = detail?.Attachments ?? []
   const inline = detail?.Inline ?? []
-  const tag = projectTag(tags)
-  const otherTags = tags.filter((item) => item !== tag)
   const senderName = addressName(from)
 
   return (
@@ -121,31 +118,7 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
 
           <Separator />
 
-          <section>
-            <p className="mb-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-              Tags
-            </p>
-            <div className="flex flex-wrap gap-1">
-              {tag ? (
-                <Badge variant="outline" className="gap-1 font-mono text-[10px] font-normal">
-                  <span
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: tagColor(tag) }}
-                  />
-                  {tagLabel(tag)}
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
-                  Sin proyecto
-                </Badge>
-              )}
-              {otherTags.map((item) => (
-                <Badge key={item} variant="secondary" className="font-mono text-[10px] font-normal">
-                  {item}
-                </Badge>
-              ))}
-            </div>
-          </section>
+          <TagEditor key={messageId} messageId={messageId} tags={tags} />
 
           {detail?.ListUnsubscribe.Header ? (
             <>
