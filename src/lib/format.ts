@@ -136,6 +136,24 @@ export function formatSize(bytes: number | null | undefined): string {
   return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`
 }
 
+export function formatDuration(seconds: number | null | undefined): string {
+  if (
+    seconds === null ||
+    seconds === undefined ||
+    !Number.isFinite(seconds) ||
+    seconds < 0
+  ) {
+    return '—'
+  }
+
+  if (seconds < 60) return `${Math.floor(seconds)} s`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h`
+  return `${Math.floor(hours / 24)} d`
+}
+
 export function addressName(address: AddressLike | null | undefined): string {
   if (!address) return '—'
   return address.Name.trim() || address.Address || '—'

@@ -1,8 +1,12 @@
 import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { useInfo } from '@/features/instance/queries'
 import { cn } from '@/lib/utils'
 import { SettingsSection } from './components/SettingsSection'
+import { AboutSection } from './sections/AboutSection'
 import { AppearanceSection } from './sections/AppearanceSection'
+import { DeliverySection } from './sections/DeliverySection'
 import { MailboxSection } from './sections/MailboxSection'
+import { MailpitSection } from './sections/MailpitSection'
 import {
   isSettingsSection,
   SETTINGS_SECTIONS,
@@ -21,16 +25,27 @@ function PlaceholderSection({ label }: { label: string }) {
 
 export function SettingsPage() {
   const { section } = useParams<{ section: string }>()
+  const info = useInfo()
 
   if (!isSettingsSection(section)) {
     return <Navigate to="/ajustes/apariencia" replace />
   }
+
+  const version = info.data?.Version ?? '—'
+  const connection = info.isSuccess
+    ? 'Conectado'
+    : info.isError
+      ? 'Sin conexión'
+      : 'Conectando…'
 
   return (
     <div className="wb-page wb-page-enter">
       <header className="wb-page__head">
         <div className="wb-page__heading">
           <h1 className="wb-page__title">Ajustes</h1>
+          <p className="wb-page__meta" aria-live="polite">
+            Mailpit {version} · {connection}
+          </p>
         </div>
       </header>
 
@@ -76,6 +91,12 @@ export function SettingsPage() {
               <AppearanceSection />
             ) : section === 'bandeja' ? (
               <MailboxSection />
+            ) : section === 'mailpit' ? (
+              <MailpitSection />
+            ) : section === 'entrega' ? (
+              <DeliverySection />
+            ) : section === 'acerca-de' ? (
+              <AboutSection />
             ) : (
               <PlaceholderSection
                 label={settingsSectionLabel(section) ?? 'Ajustes'}
