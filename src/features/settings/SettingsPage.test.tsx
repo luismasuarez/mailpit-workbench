@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PREFS_STORAGE_KEY } from '@/lib/prefs'
+import { jsonResponse, makeInfo, makeWebUi } from '@/test/fixtures'
 import { createTestWrapper } from '@/test/render'
 import { SettingsPage } from './SettingsPage'
 
@@ -28,6 +29,22 @@ async function chooseOption(triggerName: string, optionName: string) {
   const option = await screen.findByRole('option', { name: optionName })
   fireEvent.click(option)
 }
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/api/v1/info')) return jsonResponse(makeInfo())
+      if (url.includes('/api/v1/webui')) return jsonResponse(makeWebUi())
+      return new Response('not found', { status: 404 })
+    }),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('SettingsPage', () => {
   it('renders the eight sections and persists local preferences', async () => {
@@ -133,6 +150,10 @@ describe('SettingsPage', () => {
       fireEvent.click(within(nav).getByRole('link', { name: label }))
       await screen.findByRole('heading', { name: label })
     }
+
+    const nav = screen.getByRole('navigation', { name: 'Secciones de ajustes' })
+    fireEvent.click(within(nav).getByRole('link', { name: 'Checks' }))
+    await screen.findByRole('heading', { name: 'Checks' })
 
     expect(
       screen.getByText('Sección pendiente. Se implementará en un gate posterior.'),

@@ -1,7 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type ProxyOptions } from 'vite'
+
+const packageVersion = (
+  JSON.parse(
+    readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+  ) as { version: string }
+).version
 
 // Mailpit only accepts requests whose Origin is its own origin.
 // The Vite proxy makes the browser call this app's origin, then rewrites
@@ -39,6 +46,9 @@ const mailpitProxy: ProxyOptions = {
 }
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(packageVersion),
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

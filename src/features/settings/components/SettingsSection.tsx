@@ -1,10 +1,11 @@
 import { useId, type ReactNode } from 'react'
-import { ProvenanceChip } from './ProvenanceChip'
+import { ProvenanceChip, type ProvenanceKind } from './ProvenanceChip'
 
 export interface SettingsSectionProps {
   title: string
   description?: string
   local?: boolean
+  provenance?: ProvenanceKind
   children: ReactNode
 }
 
@@ -12,9 +13,11 @@ export function SettingsSection({
   title,
   description,
   local = false,
+  provenance,
   children,
 }: SettingsSectionProps) {
   const headingId = useId()
+  const chipKind = provenance ?? (local ? 'local' : null)
 
   return (
     <section
@@ -32,7 +35,7 @@ export function SettingsSection({
             </p>
           ) : null}
         </div>
-        {local ? <ProvenanceChip kind="local" /> : null}
+        {chipKind ? <ProvenanceChip kind={chipKind} /> : null}
       </header>
 
       {local ? (
