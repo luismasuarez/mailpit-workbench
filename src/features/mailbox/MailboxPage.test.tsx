@@ -85,7 +85,7 @@ describe('MailboxPage composer entry points', () => {
   it.each([
     ['⌘N', { metaKey: true }],
     ['Ctrl+N', { ctrlKey: true }],
-  ])('opens the composer with %s', (_label, modifier) => {
+  ])('opens the composer with %s', async (_label, modifier) => {
     installFetchMock()
     render(<MailboxPage />, { wrapper: createTestWrapper() })
 
@@ -93,19 +93,19 @@ describe('MailboxPage composer entry points', () => {
 
     fireEvent.keyDown(window, { key: 'n', ...modifier })
 
-    expect(screen.getByTestId('composer-open')).toBeInTheDocument()
+    expect(await screen.findByTestId('composer-open')).toBeInTheDocument()
   })
 
-  it('opens the composer from the primary header button', () => {
+  it('opens the composer from the primary header button', async () => {
     installFetchMock()
     render(<MailboxPage />, { wrapper: createTestWrapper() })
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear mensaje' }))
 
-    expect(screen.getByTestId('composer-open')).toBeInTheDocument()
+    expect(await screen.findByTestId('composer-open')).toBeInTheDocument()
   })
 
-  it('passes the active project tag to the composer', () => {
+  it('passes the active project tag to the composer', async () => {
     installFetchMock({ 'wb.project.alfa': 2 })
     render(<MailboxPage />, {
       wrapper: createTestWrapper({ route: '/?tag=wb.project.alfa' }),
@@ -113,7 +113,7 @@ describe('MailboxPage composer entry points', () => {
 
     fireEvent.keyDown(window, { key: 'n', metaKey: true })
 
-    expect(screen.getByTestId('composer-open')).toHaveAttribute(
+    expect(await screen.findByTestId('composer-open')).toHaveAttribute(
       'data-project',
       'wb.project.alfa',
     )

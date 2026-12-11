@@ -140,12 +140,12 @@ describe('MessagePreview source modes', () => {
     expect(onRetrySource).toHaveBeenCalledTimes(1)
   })
 
-  it('renders raw source with its .eml download', () => {
+  it('renders raw source with its .eml download', async () => {
     renderPreview({ source: 'raw', sourceCode: 'From: from@test.local\nSubject: Hola' })
 
+    expect(await screen.findByText(/From: from@test.local/)).toBeInTheDocument()
     expect(screen.getAllByText('Raw').length).toBeGreaterThan(0)
-    expect(screen.getByText(/From: from@test.local/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Descargar .eml' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Descargar .eml' })).toHaveAttribute(
       'href',
       '/api/v1/message/msg-1/raw',
     )

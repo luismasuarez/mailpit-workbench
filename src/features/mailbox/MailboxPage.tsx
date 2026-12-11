@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCheck, ChevronDown, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePreferences } from '@/app/preferences-context'
@@ -19,11 +19,11 @@ import { useMessageSource } from './hooks/useMessageSource'
 import { canOfferBulkDelete } from './lib/bulkDelete'
 import { shouldMarkReadOnOpen } from './lib/markReadOnOpen'
 import { describeMailpitError } from '@/api/errors'
-import { CreateMessageSheet } from '@/features/composer/CreateMessageSheet'
 import { ReleaseDialog } from '@/features/message/components/ReleaseDialog'
 import { useCapabilities } from '@/features/instance/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +44,39 @@ import { MAILPIT_SMTP_ADDRESS } from '@/api/urls'
 import { formatRelative, pluralize } from '@/lib/format'
 import { isProjectTag, tagLabel, UNASSIGNED } from '@/lib/tags'
 import './inbox.css'
+
+const loadComposer = () => import('@/features/composer/CreateMessageSheet')
+
+const CreateMessageSheet = lazy(async () => {
+  const module = await loadComposer()
+  return { default: module.CreateMessageSheet }
+})
+
+function preloadComposer() {
+  void loadComposer()
+}
+
+function ComposerFallback() {
+  return (
+    <div
+      role="status"
+      aria-label="Cargando composer"
+      className="fixed inset-0 z-50 flex justify-end bg-black/20"
+    >
+      <div className="flex h-full w-full flex-col gap-6 border-l border-border bg-background p-6 shadow-xl sm:max-w-[720px]">
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-3 w-72 max-w-full" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 type ConfirmState =
   | { kind: 'message'; id: string; subject: string }
@@ -104,6 +137,7 @@ export function MailboxPage() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [busy, setBusy] = useState(false)
   const [composerOpen, setComposerOpen] = useState(false)
+  const [composerMounted, setComposerMounted] = useState(false)
   const [releaseTarget, setReleaseTarget] = useState<string | null>(null)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [previewKey, setPreviewKey] = useState(0)
@@ -116,6 +150,11 @@ export function MailboxPage() {
 
   const searchRef = useRef<HTMLInputElement>(null)
   const openedRef = useRef<string | null>(null)
+
+  const openComposer = useCallback(() => {
+    setComposerMounted(true)
+    setComposerOpen(true)
+  }, [])
 
   // Opening an unread message marks it read unless the preference disables it.
   useEffect(() => {
@@ -285,7 +324,8 @@ export function MailboxPage() {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
         event.preventDefault()
-        setComposerOpen(true)
+        preloadComposer()
+        openComposer()
         return
       }
       if (event.metaKey || event.ctrlKey) return
@@ -364,6 +404,7 @@ export function MailboxPage() {
     handleBack,
     handleToggleRead,
     refresh,
+    openComposer,
   ])
 
   // The hook keeps the previous detail while the next one loads; never render
@@ -446,7 +487,12 @@ export function MailboxPage() {
         </div>
 
         <div className="wb-page__actions">
-          <Button size="sm" onClick={() => setComposerOpen(true)}>
+          <Button
+            size="sm"
+            onClick={openComposer}
+            onPointerEnter={preloadComposer}
+            onFocus={preloadComposer}
+          >
             <Plus aria-hidden="true" />
             Crear mensaje
           </Button>
@@ -533,11 +579,15 @@ export function MailboxPage() {
         </SheetContent>
       </Sheet>
 
-      <CreateMessageSheet
-        open={composerOpen}
-        onOpenChange={setComposerOpen}
-        defaultProjectTag={defaultProjectTag}
-      />
+      {composerMounted ? (
+        <Suspense fallback={<ComposerFallback />}>
+          <CreateMessageSheet
+            open={composerOpen}
+            onOpenChange={setComposerOpen}
+            defaultProjectTag={defaultProjectTag}
+          />
+        </Suspense>
+      ) : null}
 
       {releaseTarget && releaseTarget === selectedId ? (
         <ReleaseDialog

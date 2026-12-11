@@ -3,11 +3,8 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { isProjectTag } from '@/lib/tags'
-import {
-  MAX_MESSAGE_TAGS,
-  PROJECT_TAG_FIELD_ERROR,
-} from '../schema'
+import { isProjectTag, MAX_MESSAGE_TAGS } from '@/lib/tags'
+import { PROJECT_TAG_FIELD_ERROR } from '../schema'
 
 interface TagFieldProps {
   id: string

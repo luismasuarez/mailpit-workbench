@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_MESSAGE_TAGS } from '@/lib/tags'
 import {
   buildSendRequest,
   createEmptyMessageForm,
@@ -7,7 +8,6 @@ import {
   HEADER_KEY_INVALID,
   HEADER_VALUE_REQUIRED,
   CONTENT_ID_REQUIRED,
-  MAX_MESSAGE_TAGS,
   restrictedHeaderMessage,
   type ComposerAttachment,
   type MessageFormValues,
