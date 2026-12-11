@@ -135,3 +135,11 @@ Se aplican cuando se apruebe la siguiente fase, no ahora.
 
 El baseline S0–S7b está implementado y verificado. Las superficies de producto no se consideran
 implementadas hasta que exista código, tests y documentación actualizada.
+
+---
+
+## 7. Enmiendas posteriores
+
+| ID | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| **E1** | 2026-12-11 | Se activa i18n (`en` + `es`) y se retira el rechazo de i18n de **A13**. La condición de **C4** de la revisión de arquitectura (“hay una segunda locale real”) ya se cumple. | El objetivo de contribución upstream/public exige una segunda locale real. Se adopta una capa propia, sin dependencia, con locale `system` por defecto, catálogos `en`/`es`, `Intl` para formato y migración por superficies. Ver [`upstream-contribution.md`](./upstream-contribution.md) §4.1. |
