@@ -326,7 +326,7 @@
   justify-content: space-between;
   gap: 2px;
   width: 100%;
-  min-height: 68px;
+  min-height: var(--wb-mail-row-height);
   padding: var(--wb-space-md);
   border: 0;
   border-bottom: 1px solid var(--wb-border-soft);
@@ -453,10 +453,6 @@
 }
 
 @media (min-width: 900px) {
-  .wb-message-row {
-    min-height: 76px;
-  }
-
   .wb-message-row__snippet {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -586,7 +582,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--wb-space-sm);
-  min-height: 68px;
+  min-height: var(--wb-mail-row-height);
   padding: var(--wb-space-md);
   border-bottom: 1px solid var(--wb-border-soft);
 }
@@ -1400,7 +1396,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wb-skeleton-line {
+  html:not([data-reduced-motion='false']) .wb-skeleton-line {
     animation: none;
   }
 }

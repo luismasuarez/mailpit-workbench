@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { usePreferences } from '@/app/preferences-context'
 import { keys } from '@/api/keys'
 import { describeMailpitError } from '@/api/errors'
 import { listMessages, searchMessages } from '@/api/messages'
@@ -28,6 +29,7 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 export function useMailbox() {
   const { tag, info } = useActiveTag()
   const params = useMailboxParams()
+  const { preferences } = usePreferences()
   const queryClient = useQueryClient()
 
   const {
@@ -55,13 +57,16 @@ export function useMailbox() {
         : ''
   const searchQuery = [scopeQuery, debouncedQuery].filter(Boolean).join(' ')
   const hasQuery = rawQuery.trim().length > 0
-  const scope = useMemo(() => ({ tag, q: debouncedQuery }), [tag, debouncedQuery])
+  const scope = useMemo(
+    () => ({ tag, q: debouncedQuery, timeZone: preferences.timeZone }),
+    [tag, debouncedQuery, preferences.timeZone],
+  )
 
   const listQuery = useQuery({
     queryKey: keys.messages(scope),
     queryFn: ({ signal }) =>
       searchQuery
-        ? searchMessages(searchQuery, LOAD_LIMIT, signal)
+        ? searchMessages(searchQuery, LOAD_LIMIT, preferences.timeZone, signal)
         : listMessages(LOAD_LIMIT, signal),
     placeholderData: keepPreviousData,
     enabled: tag !== UNASSIGNED || info.isFetched,

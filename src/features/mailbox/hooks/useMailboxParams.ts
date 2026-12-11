@@ -1,8 +1,14 @@
 import { useCallback, useEffect } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { usePreferences } from '@/app/preferences-context'
+import {
+  PAGE_SIZE_DEFAULT as DEFAULT_PAGE_SIZE,
+  PAGE_SIZE_OPTIONS,
+  type PageSize,
+} from '@/lib/prefs'
 
-export const PAGE_SIZES = [50, 100, 200] as const
-export const PAGE_SIZE_DEFAULT = 50
+export const PAGE_SIZES = PAGE_SIZE_OPTIONS
+export const PAGE_SIZE_DEFAULT = DEFAULT_PAGE_SIZE
 
 export interface MailboxParamPatch {
   tag?: string | null
@@ -17,10 +23,11 @@ function setOrDelete(params: URLSearchParams, key: string, value: string | null 
   else params.delete(key)
 }
 
-/** Applies a mailbox patch and omits defaults (`page=1`, `pageSize=50`, empty values). */
+/** Applies a mailbox patch and omits defaults (`page=1`, the preferred pageSize, empty values). */
 export function applyMailboxPatch(
   current: URLSearchParams,
   patch: MailboxParamPatch,
+  defaultPageSize: PageSize = PAGE_SIZE_DEFAULT,
 ): URLSearchParams {
   const next = new URLSearchParams(current)
 
@@ -34,7 +41,7 @@ export function applyMailboxPatch(
   }
 
   if ('pageSize' in patch) {
-    if (patch.pageSize && patch.pageSize !== PAGE_SIZE_DEFAULT) {
+    if (patch.pageSize && patch.pageSize !== defaultPageSize) {
       next.set('pageSize', String(patch.pageSize))
     } else {
       next.delete('pageSize')
@@ -44,9 +51,14 @@ export function applyMailboxPatch(
   return next
 }
 
-export function readPageSize(params: URLSearchParams): number {
+export function readPageSize(
+  params: URLSearchParams,
+  defaultPageSize: PageSize = PAGE_SIZE_DEFAULT,
+): PageSize {
   const value = Number(params.get('pageSize'))
-  return (PAGE_SIZES as readonly number[]).includes(value) ? value : PAGE_SIZE_DEFAULT
+  return PAGE_SIZE_OPTIONS.includes(value as PageSize)
+    ? (value as PageSize)
+    : defaultPageSize
 }
 
 /** URL pages are 1-based; the hook works with a 0-based index. */
@@ -56,7 +68,10 @@ export function readPageIndex(params: URLSearchParams): number {
 }
 
 /** Removes empty values and explicit defaults from an externally supplied URL. */
-export function canonicalizeMailboxParams(current: URLSearchParams): URLSearchParams | null {
+export function canonicalizeMailboxParams(
+  current: URLSearchParams,
+  defaultPageSize: PageSize = PAGE_SIZE_DEFAULT,
+): URLSearchParams | null {
   const next = new URLSearchParams(current)
   let changed = false
 
@@ -72,7 +87,10 @@ export function canonicalizeMailboxParams(current: URLSearchParams): URLSearchPa
   const pageSize = next.get('pageSize')
   if (pageSize !== null) {
     const value = Number(pageSize)
-    if (value === PAGE_SIZE_DEFAULT || !(PAGE_SIZES as readonly number[]).includes(value)) {
+    if (
+      value === defaultPageSize ||
+      !PAGE_SIZE_OPTIONS.includes(value as PageSize)
+    ) {
       next.delete('pageSize')
       changed = true
     }
@@ -92,17 +110,21 @@ export function useMailboxParams() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const { preferences } = usePreferences()
+  const defaultPageSize = preferences.pageSize
 
   useEffect(() => {
-    const canonical = canonicalizeMailboxParams(params)
+    const canonical = canonicalizeMailboxParams(params, defaultPageSize)
     if (canonical) setParams(canonical, { replace: true })
-  }, [params, setParams])
+  }, [params, setParams, defaultPageSize])
 
   const update = useCallback(
     (patch: MailboxParamPatch, replace = true) => {
-      setParams((current) => applyMailboxPatch(current, patch), { replace })
+      setParams((current) => applyMailboxPatch(current, patch, defaultPageSize), {
+        replace,
+      })
     },
-    [setParams],
+    [setParams, defaultPageSize],
   )
 
   const setQuery = useCallback(
@@ -131,11 +153,15 @@ export function useMailboxParams() {
 
   const selectTag = useCallback(
     (tag: string | null) => {
-      const next = applyMailboxPatch(new URLSearchParams(location.search), {
-        tag,
-        page: 1,
-        id: null,
-      })
+      const next = applyMailboxPatch(
+        new URLSearchParams(location.search),
+        {
+          tag,
+          page: 1,
+          id: null,
+        },
+        defaultPageSize,
+      )
       const search = next.toString()
 
       if (location.pathname === '/') {
@@ -144,13 +170,13 @@ export function useMailboxParams() {
         navigate({ pathname: '/', search: search ? `?${search}` : '' })
       }
     },
-    [location.pathname, location.search, navigate, setParams],
+    [location.pathname, location.search, navigate, setParams, defaultPageSize],
   )
 
   return {
     params,
     page: readPageIndex(params),
-    pageSize: readPageSize(params),
+    pageSize: readPageSize(params, defaultPageSize),
     query: params.get('q') ?? '',
     selectedId: params.get('id'),
     tag: params.get('tag'),

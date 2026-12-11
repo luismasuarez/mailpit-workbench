@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { usePreferences } from '@/app/preferences-context'
 import { keys } from '@/api/keys'
 import {
   deleteAllMessages as requestDeleteAllMessages,
@@ -22,6 +23,8 @@ function invalidateMessageState(queryClient: QueryClient) {
 /** Mailpit mutations that keep the mailbox list and instance info in sync. */
 export function useMessageActions() {
   const queryClient = useQueryClient()
+  const { preferences } = usePreferences()
+  const timeZone = preferences.timeZone
 
   const markReadMutation = useMutation({
     mutationFn: ({ id, read }: MarkReadVariables) => setRead([id], read),
@@ -65,13 +68,13 @@ export function useMessageActions() {
   })
 
   const deleteMessagesBySearchMutation = useMutation({
-    mutationFn: requestDeleteMessagesBySearch,
+    mutationFn: (query: string) => requestDeleteMessagesBySearch(query, timeZone),
     onSettled: () => invalidateMessageState(queryClient),
   })
 
   const markAllReadMutation = useMutation({
     mutationFn: ({ read, search }: { read: boolean; search?: string }) =>
-      requestMarkAllRead(read, search),
+      requestMarkAllRead(read, search, timeZone),
     onSettled: () => invalidateMessageState(queryClient),
   })
 

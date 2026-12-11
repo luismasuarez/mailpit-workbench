@@ -1,6 +1,7 @@
 export interface MessagesScope {
   tag: string | null
   q: string
+  timeZone: string
 }
 
 export const keys = {

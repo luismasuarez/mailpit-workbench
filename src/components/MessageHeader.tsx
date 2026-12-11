@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { usePreferences } from '@/app/preferences-context'
 import { addressName, formatFullDate, formatSize } from '@/lib/format'
 import { mailpitMessageUrl, rawUrl } from '@/api/urls'
 import type { MailpitMessageDetail, MailpitMessageSummary } from '@/api/types'
@@ -44,6 +45,7 @@ export function MessageHeader({
   inspectorOpen,
   onBack,
 }: MessageHeaderProps) {
+  const { preferences } = usePreferences()
   const messageId = detail?.ID ?? summary?.ID
   if (!messageId) return null
 
@@ -75,7 +77,7 @@ export function MessageHeader({
           {subject}
         </h2>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {addressName(from)} · {formatFullDate(date)} · {formatSize(size)}
+          {addressName(from)} · {formatFullDate(date, preferences.timeZone)} · {formatSize(size)}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
           {tag ? (

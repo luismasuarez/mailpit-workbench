@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { usePreferences } from '@/app/preferences-context'
 import { addressLine, addressName, formatFullDate, formatSize, pluralize } from '@/lib/format'
 import { attachmentUrl } from '@/api/urls'
 import type {
@@ -52,6 +53,7 @@ function AttachmentItem({
 }
 
 export function MessageInspector({ summary, detail }: MessageInspectorProps) {
+  const { preferences } = usePreferences()
   const messageId = detail?.ID ?? summary?.ID
   if (!messageId) return null
 
@@ -105,7 +107,7 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
               </>
             ) : null}
             <dt className="text-muted-foreground">Fecha</dt>
-            <dd>{formatFullDate(date)}</dd>
+            <dd>{formatFullDate(date, preferences.timeZone)}</dd>
             <dt className="text-muted-foreground">Tamaño</dt>
             <dd className="font-mono">{formatSize(size)}</dd>
             <dt className="text-muted-foreground">Message-ID</dt>

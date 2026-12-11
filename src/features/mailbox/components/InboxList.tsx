@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ErrorState'
+import { usePreferences } from '@/app/preferences-context'
 import { PAGE_SIZES } from '../hooks/useMailboxParams'
 import type { MailpitMessageSummary } from '@/api/types'
 import { addressName, formatListDate, formatSize, pluralize } from '@/lib/format'
@@ -88,6 +89,7 @@ export function InboxList({
   onRetry,
   onClearSearch,
 }: InboxListProps) {
+  const { preferences } = usePreferences()
   const showEmpty = !loading && messages.length === 0 && !error
   const showError = !loading && messages.length === 0 && error
 
@@ -226,7 +228,7 @@ export function InboxList({
                       />
                     ) : null}
                     <span>{formatSize(message.Size)}</span>
-                    <span>{formatListDate(message.Created)}</span>
+                    <span>{formatListDate(message.Created, preferences.timeZone)}</span>
                   </span>
                 </span>
 
