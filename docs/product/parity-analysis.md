@@ -1,7 +1,7 @@
 # Paridad funcional con Mailpit — análisis y mapa de superficies
 
-Estado: análisis de producto. El baseline técnico S0–S4 está implementado; las superficies de producto
-que describe este documento siguen pendientes.
+Estado: análisis de producto. El baseline técnico S0–S7b está implementado; las superficies de producto
+que describe este documento siguen pendientes salvo mensaje, adjuntos y checks.
 Fecha: 2026-12-10.
 Referencia: Mailpit v1.34.1 (OpenAPI y código fuente).
 Alcance: todo lo que Mailpit expone y el workbench todavía no aprovecha, más la representación
@@ -224,9 +224,10 @@ y estado, más el total de errores. Incluye imágenes y CSS remoto.
 barato y el más accionable.
 
 **Límites.** Lo ejecuta el servidor de Mailpit, no el navegador. Puede tardar; no debe lanzarse
-automáticamente al abrir el mensaje. Seguir redirecciones es opt-in. Ignora enlaces a `localhost` y
-`127.0.0.1`, así que un enlace local no aparecerá en la tabla: conviene explicarlo en el estado vacío.
-Un timeout no es FAIL del mensaje: es evidencia.
+automáticamente al abrir el mensaje. Seguir redirecciones es opt-in. Bloquea direcciones privadas o
+reservadas (por ejemplo `localhost` o `127.0.0.1`) con un `451`, así que un enlace local aparece como
+FAIL bloqueado, no como comprobado; conviene explicarlo en la tabla. Un timeout no es FAIL del
+mensaje: es evidencia.
 
 **Superficie y forma.** Segunda pestaña de Checks, con estado inicial vacío ("Aún no se han comprobado
 los enlaces"), botón "Comprobar enlaces", switch "Seguir redirecciones" y tabla de 40 px con URL,

@@ -1,0 +1,39 @@
+/* Checks tab motion: disclosure height + fade, score bar width. */
+
+.wb-check-disclosure[data-state='open'] {
+  animation: wb-check-disclosure-in var(--wb-motion-overlay) var(--wb-ease);
+}
+
+.wb-check-disclosure[data-state='closed'] {
+  animation: wb-check-disclosure-out var(--wb-motion-overlay) var(--wb-ease);
+}
+
+@keyframes wb-check-disclosure-in {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes wb-check-disclosure-out {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+.wb-score-segment {
+  transition: width 220ms var(--wb-ease);
+}
+
+.wb-score-marker {
+  transition: left 220ms var(--wb-ease);
+}

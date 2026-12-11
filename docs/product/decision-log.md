@@ -1,7 +1,7 @@
 # Registro de decisiones — paridad con Mailpit
 
-Estado: baseline técnico S0–S4 implementado (2026-12-10). Las decisiones de producto D1–D20 y las
-superficies S5+ siguen pendientes de aprobación.
+Estado: baseline técnico S0–S7b implementado (2026-12-10). Las decisiones de producto D1–D20 y las
+superficies S8+ siguen pendientes de aprobación.
 Fecha: 2026-12-10.
 Propósito: resolver las contradicciones entre el análisis funcional, el mapeo de componentes y la
 revisión de arquitectura, y dejar una sola lista de decisiones accionables.
@@ -128,10 +128,10 @@ Se aplican cuando se apruebe la siguiente fase, no ahora.
 
 1. **Aprobar o corregir D1–D20 y A1–A13.** Este registro es la fuente de verdad.
 2. **Actualizar `DESIGN.md`** con las decisiones aprobadas. Sin código.
-3. **S0–S4 ya están implementados y verificados:** strict, tests, tema, tipos generados, API,
-   router/URL, Query/WebSocket, errores y capacidades.
-4. **Continuar por S5–S10**, con `pnpm check` verde y tests en cada slice.
+3. **S0–S7b ya están implementados y verificados:** strict, tests, tema, tipos generados, API,
+   router/URL, Query/WebSocket, errores, capacidades, ajustes y superficies de mensaje/checks.
+4. **Continuar por S8–S10**, con `pnpm check` verde y tests en cada slice.
 5. **Después**, abrir las superficies de producto en el orden P1–P7 del análisis de paridad.
 
-El baseline S0–S4 está implementado y verificado. Las superficies de producto no se consideran
+El baseline S0–S7b está implementado y verificado. Las superficies de producto no se consideran
 implementadas hasta que exista código, tests y documentación actualizada.
