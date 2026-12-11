@@ -7,6 +7,7 @@ import { AppearanceSection } from './sections/AppearanceSection'
 import { DeliverySection } from './sections/DeliverySection'
 import { MailboxSection } from './sections/MailboxSection'
 import { MailpitSection } from './sections/MailpitSection'
+import { TagsSection } from './sections/TagsSection'
 import {
   isSettingsSection,
   SETTINGS_SECTIONS,
@@ -95,6 +96,8 @@ export function SettingsPage() {
               <MailpitSection />
             ) : section === 'entrega' ? (
               <DeliverySection />
+            ) : section === 'tags' ? (
+              <TagsSection />
             ) : section === 'acerca-de' ? (
               <AboutSection />
             ) : (
