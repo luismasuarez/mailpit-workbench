@@ -1,22 +1,80 @@
+import { getBrowserTimeZone } from './prefs'
+
 interface AddressLike {
   Name: string
   Address: string
 }
 
-const timeFormat = new Intl.DateTimeFormat('es', {
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-})
+const timeFormatters = new Map<string, Intl.DateTimeFormat>()
+const shortDateFormatters = new Map<string, Intl.DateTimeFormat>()
+const longDateFormatters = new Map<string, Intl.DateTimeFormat>()
+const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>()
+const yearFormatters = new Map<string, Intl.DateTimeFormat>()
 
-const shortDateFormat = new Intl.DateTimeFormat('es', {
-  day: '2-digit',
-  month: 'short',
-})
+function timeFormat(timeZone: string): Intl.DateTimeFormat {
+  let formatter = timeFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('es', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone,
+    })
+    timeFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
 
-const longDateFormat = new Intl.DateTimeFormat('es', {
-  dateStyle: 'long',
-})
+function shortDateFormat(timeZone: string): Intl.DateTimeFormat {
+  let formatter = shortDateFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('es', {
+      day: '2-digit',
+      month: 'short',
+      timeZone,
+    })
+    shortDateFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function longDateFormat(timeZone: string): Intl.DateTimeFormat {
+  let formatter = longDateFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('es', {
+      dateStyle: 'long',
+      timeZone,
+    })
+    longDateFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function dayKeyFormat(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dayKeyFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone,
+    })
+    dayKeyFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function yearFormat(timeZone: string): Intl.DateTimeFormat {
+  let formatter = yearFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en', {
+      year: 'numeric',
+      timeZone,
+    })
+    yearFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
 
 const relativeFormat = new Intl.RelativeTimeFormat('es', {
   numeric: 'auto',
@@ -29,23 +87,31 @@ function parseDate(value: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function formatListDate(value: string | null | undefined): string {
+export function formatListDate(
+  value: string | null | undefined,
+  timeZone = getBrowserTimeZone(),
+): string {
   const date = parseDate(value)
   if (!date) return ''
   const now = new Date()
-  const sameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate()
+  const dayKey = dayKeyFormat(timeZone)
+  const sameDay = dayKey.format(date) === dayKey.format(now)
+  const year = yearFormat(timeZone)
+  const sameYear = year.format(date) === year.format(now)
 
-  if (sameDay) return timeFormat.format(date)
-  if (date.getFullYear() === now.getFullYear()) return shortDateFormat.format(date)
-  return `${shortDateFormat.format(date)} ${date.getFullYear()}`
+  if (sameDay) return timeFormat(timeZone).format(date)
+  if (sameYear) return shortDateFormat(timeZone).format(date)
+  return `${shortDateFormat(timeZone).format(date)} ${year.format(date)}`
 }
 
-export function formatFullDate(value: string | null | undefined): string {
+export function formatFullDate(
+  value: string | null | undefined,
+  timeZone = getBrowserTimeZone(),
+): string {
   const date = parseDate(value)
-  return date ? `${longDateFormat.format(date)}, ${timeFormat.format(date)}` : '—'
+  return date
+    ? `${longDateFormat(timeZone).format(date)}, ${timeFormat(timeZone).format(date)}`
+    : '—'
 }
 
 export function formatRelative(value: string | null | undefined): string {

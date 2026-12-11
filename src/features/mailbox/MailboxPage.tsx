@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCheck, ChevronDown, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { usePreferences } from '@/app/preferences-context'
 import { MessageInspector } from '@/components/MessageInspector'
 import {
   MessagePreview,
@@ -15,6 +16,7 @@ import { useMailbox } from './hooks/useMailbox'
 import { useMessageActions } from './hooks/useMessageActions'
 import { useMessageDetail } from './hooks/useMessageDetail'
 import { canOfferBulkDelete } from './lib/bulkDelete'
+import { shouldMarkReadOnOpen } from './lib/markReadOnOpen'
 import { describeMailpitError } from '@/api/errors'
 import { useCapabilities } from '@/features/instance/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -46,6 +48,7 @@ type ConfirmState =
 
 export function MailboxPage() {
   const mailbox = useMailbox()
+  const { preferences } = usePreferences()
   const { markRead, deleteMessages, deleteAllMessages, deleteMessagesBySearch, markAllRead } =
     useMessageActions()
   const {
@@ -108,7 +111,7 @@ export function MailboxPage() {
   const searchRef = useRef<HTMLInputElement>(null)
   const openedRef = useRef<string | null>(null)
 
-  // Opening an unread message marks it read.
+  // Opening an unread message marks it read unless the preference disables it.
   useEffect(() => {
     if (!selectedId) {
       openedRef.current = null
@@ -120,7 +123,14 @@ export function MailboxPage() {
     if (!target) return
 
     openedRef.current = selectedId
-    if (target.Read) return
+    if (
+      !shouldMarkReadOnOpen({
+        markReadOnOpen: preferences.markReadOnOpen,
+        read: target.Read,
+      })
+    ) {
+      return
+    }
 
     markRead({ id: selectedId, read: true })
     toast('Marcado como leído', {
@@ -129,7 +139,7 @@ export function MailboxPage() {
       id: `read-${selectedId}`,
       description: 'Mailpit v1.34.1 no permite volver a no leído.',
     })
-  }, [selectedId, messages, markRead])
+  }, [selectedId, messages, markRead, preferences.markReadOnOpen])
 
   const handleToggleRead = useCallback(() => {
     // Mailpit v1.34.1 accepts Read:false with IDs but does not persist it, so

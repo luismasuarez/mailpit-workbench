@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  DEFAULT_PREFERENCES,
+  getTimeZoneOptions,
+  loadPreferences,
+  parsePreferences,
+  PREFS_STORAGE_KEY,
+  resolveReducedMotion,
+  resolveTheme,
+  savePreferences,
+  type Preferences,
+} from './prefs'
+
+const base: Preferences = { ...DEFAULT_PREFERENCES, timeZone: 'UTC' }
+
+afterEach(() => {
+  window.localStorage.clear()
+})
+
+describe('preferences', () => {
+  it('returns the documented defaults when storage is empty', () => {
+    const preferences = parsePreferences(null, null, base)
+
+    expect(preferences).toEqual({
+      theme: 'system',
+      density: 'compact',
+      reduceMotion: 'system',
+      pageSize: 50,
+      timeZone: 'UTC',
+      markReadOnOpen: true,
+    })
+  })
+
+  it('falls back field by field for invalid values', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      theme: 'blue',
+      density: 'huge',
+      reduceMotion: 'sometimes',
+      pageSize: 75,
+      timeZone: 'Mars/Olympus',
+      markReadOnOpen: 'yes',
+    })
+
+    expect(parsePreferences(raw, null, base)).toEqual(base)
+  })
+
+  it('migrates the legacy wb.theme value when no theme preference exists', () => {
+    expect(parsePreferences(null, 'light', base).theme).toBe('light')
+    expect(parsePreferences(null, 'dark', base).theme).toBe('dark')
+    expect(parsePreferences(null, 'sepia', base).theme).toBe('system')
+  })
+
+  it('prefers the explicit theme over the legacy value', () => {
+    const raw = JSON.stringify({ version: 1, theme: 'dark' })
+
+    expect(parsePreferences(raw, 'light', base).theme).toBe('dark')
+  })
+
+  it('loads legacy storage and migrates it to wb.prefs on save', () => {
+    window.localStorage.setItem('wb.theme', 'light')
+
+    const loaded = loadPreferences()
+    expect(loaded.theme).toBe('light')
+
+    savePreferences(loaded)
+    expect(window.localStorage.getItem('wb.theme')).toBeNull()
+
+    const stored = JSON.parse(window.localStorage.getItem(PREFS_STORAGE_KEY) ?? '{}')
+    expect(stored).toMatchObject({ version: 1, theme: 'light' })
+  })
+
+  it('resolves system and explicit themes', () => {
+    expect(resolveTheme('system', 'dark')).toBe('dark')
+    expect(resolveTheme('system', 'light')).toBe('light')
+    expect(resolveTheme('light', 'dark')).toBe('light')
+    expect(resolveTheme('dark', 'light')).toBe('dark')
+  })
+
+  it('resolves system, reduce and none motion preferences', () => {
+    expect(resolveReducedMotion('system', true)).toBe(true)
+    expect(resolveReducedMotion('system', false)).toBe(false)
+    expect(resolveReducedMotion('reduce', false)).toBe(true)
+    expect(resolveReducedMotion('none', true)).toBe(false)
+  })
+
+  it('keeps the current timezone in the IANA options', () => {
+    const options = getTimeZoneOptions('Europe/Madrid')
+    expect(options).toContain('Europe/Madrid')
+    expect(options).toContain('UTC')
+    expect(options).toEqual([...options].sort((a, b) => a.localeCompare(b)))
+  })
+})

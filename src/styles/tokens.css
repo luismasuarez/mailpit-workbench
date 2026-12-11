@@ -139,6 +139,11 @@
   --wb-z-toast: 60;
 }
 
+html[data-density='comfortable'] {
+  --wb-row-height: 44px;
+  --wb-mail-row-height: 76px;
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -187,7 +192,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-reduced-motion='false']) {
     --wb-motion-fast: 0ms;
     --wb-motion-row: 0ms;
     --wb-motion-glass: 0ms;
@@ -195,4 +200,13 @@
     --wb-motion-screen: 0ms;
     --wb-motion-page: 0ms;
   }
+}
+
+html[data-reduced-motion='true'] {
+  --wb-motion-fast: 0ms;
+  --wb-motion-row: 0ms;
+  --wb-motion-glass: 0ms;
+  --wb-motion-overlay: 0ms;
+  --wb-motion-screen: 0ms;
+  --wb-motion-page: 0ms;
 }

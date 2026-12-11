@@ -34,6 +34,54 @@ describe('useMailboxParams', () => {
     expect(canonicalizeMailboxParams(new URLSearchParams('page=2&pageSize=100&q=hola'))).toBeNull()
   })
 
+  it('treats the preferred pageSize as the URL default', async () => {
+    function PageSizeHarness() {
+      const { pageSize } = useMailboxParams()
+      const location = useLocation()
+      return (
+        <output data-testid="state">
+          {pageSize}|{location.search}
+        </output>
+      )
+    }
+
+    render(<PageSizeHarness />, {
+      wrapper: createTestWrapper({
+        route: '/?pageSize=100',
+        preferences: { pageSize: 100 },
+      }),
+    })
+
+    await waitFor(() =>
+      expect(screen.getByTestId('state').textContent).toBe('100|'),
+    )
+  })
+
+  it('keeps an explicit pageSize that differs from the preference', async () => {
+    function PageSizeHarness() {
+      const { pageSize } = useMailboxParams()
+      const location = useLocation()
+      return (
+        <output data-testid="state">
+          {pageSize}|{location.search}
+        </output>
+      )
+    }
+
+    render(<PageSizeHarness />, {
+      wrapper: createTestWrapper({
+        route: '/?pageSize=200',
+        preferences: { pageSize: 100 },
+      }),
+    })
+
+    await waitFor(() =>
+      expect(screen.getByTestId('state').textContent).toBe(
+        '200|?pageSize=200',
+      ),
+    )
+  })
+
   it('clears id and page when the tag changes, keeping q and pageSize', async () => {
     render(<NavigationHarness />, {
       wrapper: createTestWrapper({

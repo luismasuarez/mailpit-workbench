@@ -1,14 +1,23 @@
-import { Settings2 } from 'lucide-react'
 import { Navigate, NavLink, useParams } from 'react-router-dom'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/ui/empty'
 import { cn } from '@/lib/utils'
-import { isSettingsSection, SETTINGS_SECTIONS } from './sections'
+import { SettingsSection } from './components/SettingsSection'
+import { AppearanceSection } from './sections/AppearanceSection'
+import { MailboxSection } from './sections/MailboxSection'
+import {
+  isSettingsSection,
+  SETTINGS_SECTIONS,
+  settingsSectionLabel,
+} from './sections'
+
+function PlaceholderSection({ label }: { label: string }) {
+  return (
+    <SettingsSection title={label}>
+      <p className="py-4 text-sm text-muted-foreground">
+        Sección pendiente. Se implementará en un gate posterior.
+      </p>
+    </SettingsSection>
+  )
+}
 
 export function SettingsPage() {
   const { section } = useParams<{ section: string }>()
@@ -25,10 +34,10 @@ export function SettingsPage() {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-8">
         <nav
           aria-label="Secciones de ajustes"
-          className="flex shrink-0 gap-1 overflow-x-auto lg:w-56 lg:flex-col lg:overflow-visible"
+          className="flex shrink-0 gap-1 overflow-x-auto pb-1 lg:w-[220px] lg:flex-col lg:overflow-visible lg:pb-0"
         >
           {SETTINGS_SECTIONS.map((item) => (
             <NavLink
@@ -36,29 +45,44 @@ export function SettingsPage() {
               to={`/ajustes/${item.id}`}
               className={({ isActive }) =>
                 cn(
-                  'shrink-0 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-                  isActive && 'bg-muted font-medium text-foreground',
+                  'relative flex h-9 shrink-0 items-center rounded-md px-3 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                  isActive
+                    ? 'bg-accent font-medium text-foreground'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                 )
               }
             >
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-primary"
+                    />
+                  ) : null}
+                  {item.label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        <section className="min-h-0 flex-1" aria-label="Contenido de ajustes">
-          <Empty className="h-full border-0">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Settings2 />
-              </EmptyMedia>
-              <EmptyTitle>Sección pendiente</EmptyTitle>
-              <EmptyDescription>
-                Esta sección se implementará en un gate posterior del baseline.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </section>
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <div
+            key={section}
+            className="w-full max-w-[760px] pb-8 animate-in fade-in-0 duration-[var(--wb-motion-overlay)]"
+          >
+            {section === 'apariencia' ? (
+              <AppearanceSection />
+            ) : section === 'bandeja' ? (
+              <MailboxSection />
+            ) : (
+              <PlaceholderSection
+                label={settingsSectionLabel(section) ?? 'Ajustes'}
+              />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

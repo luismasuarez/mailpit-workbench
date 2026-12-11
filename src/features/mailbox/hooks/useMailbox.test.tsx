@@ -36,7 +36,7 @@ describe('useMailbox', () => {
     expect(urls.some((url) => url.includes('/api/v1/search'))).toBe(false)
   })
 
-  it('uses the search endpoint with the tag scope and tz=UTC', async () => {
+  it('uses the search endpoint with the tag scope and the preferred timezone', async () => {
     const fetchMock = installFetchMock((url) => {
       if (url.includes('/api/v1/info')) {
         return jsonResponse(makeInfo({ Tags: { 'wb.project.alfa': 1 } }))
@@ -48,7 +48,10 @@ describe('useMailbox', () => {
     })
 
     const { result } = renderHook(() => useMailbox(), {
-      wrapper: createTestWrapper({ route: '/?tag=wb.project.alfa' }),
+      wrapper: createTestWrapper({
+        route: '/?tag=wb.project.alfa',
+        preferences: { timeZone: 'Europe/Madrid' },
+      }),
     })
 
     await waitFor(() => expect(result.current.messages).toHaveLength(1))
@@ -58,7 +61,7 @@ describe('useMailbox', () => {
       .find((url) => url.pathname === '/api/v1/search')
 
     expect(searchUrl?.searchParams.get('query')).toBe('tag:wb.project.alfa')
-    expect(searchUrl?.searchParams.get('tz')).toBe('UTC')
+    expect(searchUrl?.searchParams.get('tz')).toBe('Europe/Madrid')
   })
 
   it('opens the detail selected by ?id on a cold load', async () => {

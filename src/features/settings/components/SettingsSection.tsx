@@ -1,0 +1,47 @@
+import { useId, type ReactNode } from 'react'
+import { ProvenanceChip } from './ProvenanceChip'
+
+export interface SettingsSectionProps {
+  title: string
+  description?: string
+  local?: boolean
+  children: ReactNode
+}
+
+export function SettingsSection({
+  title,
+  description,
+  local = false,
+  children,
+}: SettingsSectionProps) {
+  const headingId = useId()
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="border-b border-border-soft pb-8 last:border-0"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={headingId} className="text-base font-semibold text-foreground">
+            {title}
+          </h2>
+          {description ? (
+            <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {local ? <ProvenanceChip kind="local" /> : null}
+      </header>
+
+      {local ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Se guarda en este navegador
+        </p>
+      ) : null}
+
+      <div className="mt-2">{children}</div>
+    </section>
+  )
+}

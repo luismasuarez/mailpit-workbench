@@ -7,13 +7,41 @@
     <meta name="theme-color" content="#101f22" />
     <script>
       ;(() => {
-        const stored = window.localStorage.getItem('wb.theme')
-        document.documentElement.dataset.theme =
-          stored === 'light' || stored === 'dark'
-            ? stored
-            : window.matchMedia('(prefers-color-scheme: light)').matches
-              ? 'light'
-              : 'dark'
+        const root = document.documentElement
+        let prefs = null
+        let legacyTheme = null
+        try {
+          prefs = JSON.parse(window.localStorage.getItem('wb.prefs') || 'null')
+          legacyTheme = window.localStorage.getItem('wb.theme')
+        } catch {
+          prefs = null
+        }
+
+        const themePref =
+          prefs &&
+          (prefs.theme === 'system' || prefs.theme === 'light' || prefs.theme === 'dark')
+            ? prefs.theme
+            : legacyTheme === 'light' || legacyTheme === 'dark'
+              ? legacyTheme
+              : 'system'
+        const density = prefs && prefs.density === 'comfortable' ? 'comfortable' : 'compact'
+        const motionPref =
+          prefs &&
+          (prefs.reduceMotion === 'system' ||
+            prefs.reduceMotion === 'reduce' ||
+            prefs.reduceMotion === 'none')
+            ? prefs.reduceMotion
+            : 'system'
+
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const reduce =
+          motionPref === 'reduce' || (motionPref === 'system' && systemReduced)
+
+        root.dataset.theme =
+          themePref === 'system' ? (systemDark ? 'dark' : 'light') : themePref
+        root.dataset.density = density
+        root.dataset.reducedMotion = reduce ? 'true' : 'false'
       })()
     </script>
     <meta

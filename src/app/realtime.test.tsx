@@ -35,7 +35,7 @@ afterEach(() => {
 describe('useRealtime', () => {
   it('patches info from stats and invalidates message lists after new events', () => {
     const queryClient = createTestQueryClient({ gcTime: Infinity })
-    const scope = { tag: null, q: '' }
+    const scope = { tag: null, q: '', timeZone: 'UTC' }
     queryClient.setQueryData(keys.info, makeInfo())
     queryClient.setQueryData(keys.messages(scope), makeList())
 
