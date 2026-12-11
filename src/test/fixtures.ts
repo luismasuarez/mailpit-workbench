@@ -1,10 +1,14 @@
 import type {
   MailpitAttachment,
   MailpitHeaders,
+  MailpitHtmlCheck,
   MailpitInfo,
+  MailpitLinkCheck,
   MailpitListResponse,
   MailpitMessageDetail,
   MailpitMessageSummary,
+  MailpitRspamdCheck,
+  MailpitSpamCheck,
   MailpitWebUiConfig,
 } from '@/api/types'
 
@@ -132,6 +136,126 @@ export function makeWebUi(
       OverrideFrom: '',
       PreserveMessageIDs: false,
     },
+    ...overrides,
+  }
+}
+
+export function makeHtmlCheck(
+  overrides: Partial<MailpitHtmlCheck> = {},
+): MailpitHtmlCheck {
+  return {
+    Platforms: {
+      windows: ['outlook'],
+      macos: ['apple-mail'],
+    },
+    Total: {
+      Tests: 10,
+      Nodes: 2,
+      Supported: 50,
+      Partial: 25,
+      Unsupported: 25,
+    },
+    Warnings: [
+      {
+        Slug: 'css-color',
+        Title: 'CSS color',
+        Description: 'Color support in email clients.',
+        URL: 'https://www.caniemail.com/features/css-color/',
+        Category: 'css',
+        Tags: [],
+        Keywords: '',
+        NotesByNumber: {},
+        Score: {
+          Found: 2,
+          Supported: 50,
+          Partial: 0,
+          Unsupported: 50,
+        },
+        Results: [
+          {
+            Name: 'Outlook Windows',
+            Platform: 'windows',
+            Family: 'outlook',
+            Version: '2019',
+            Support: 'yes',
+            NoteNumber: '',
+          },
+          {
+            Name: 'Apple Mail macOS',
+            Platform: 'macos',
+            Family: 'apple-mail',
+            Version: '15',
+            Support: 'no',
+            NoteNumber: '',
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  }
+}
+
+export function makeLinkCheck(
+  overrides: Partial<MailpitLinkCheck> = {},
+): MailpitLinkCheck {
+  return {
+    Errors: 2,
+    Links: [
+      {
+        URL: 'https://ok.test/',
+        StatusCode: 200,
+        Status: 'OK',
+      },
+      {
+        URL: 'https://redirect.test/',
+        StatusCode: 301,
+        Status: 'Moved Permanently',
+      },
+      {
+        URL: 'https://missing.test/',
+        StatusCode: 404,
+        Status: 'Not Found',
+      },
+      {
+        URL: 'https://slow.test/',
+        StatusCode: 0,
+        Status: 'context deadline exceeded',
+      },
+    ],
+    ...overrides,
+  }
+}
+
+export function makeSpamCheck(
+  overrides: Partial<MailpitSpamCheck> = {},
+): MailpitSpamCheck {
+  return {
+    Error: '',
+    IsSpam: true,
+    Score: 7.2,
+    Threshold: 5,
+    Rules: [
+      { Name: 'LOW_SCORE', Score: 1.2, Description: 'Minor signal.' },
+      { Name: 'SPAM_SUBJECT', Score: 4.5, Description: 'Spammy subject.' },
+      { Name: 'HAM_RULE', Score: -1, Description: 'Reduces the score.' },
+    ],
+    ...overrides,
+  }
+}
+
+export function makeRspamdCheck(
+  overrides: Partial<MailpitRspamdCheck> = {},
+): MailpitRspamdCheck {
+  return {
+    Error: '',
+    IsSpam: true,
+    Score: 6.5,
+    Threshold: 5,
+    Action: 'add header',
+    Rules: [
+      { Name: 'RSPAMD_SUBJECT', Score: 4, Description: 'Spammy subject.' },
+      { Name: 'RSPAMD_LINK', Score: 2.5, Description: 'Suspicious link.' },
+    ],
     ...overrides,
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   ImageOff,
   MailOpen,
@@ -37,7 +37,12 @@ import type {
   MailpitMessageSummary,
 } from '@/api/types'
 
-export type DetailTab = 'preview' | 'headers' | 'attachments'
+const ChecksTab = lazy(async () => {
+  const module = await import('@/features/mailbox/components/ChecksTab')
+  return { default: module.ChecksTab }
+})
+
+export type DetailTab = 'preview' | 'headers' | 'checks' | 'attachments'
 export type SourceMode = 'rendered' | 'html' | 'text' | 'raw'
 export type Device = 'desktop' | 'tablet' | 'mobile'
 
@@ -234,6 +239,7 @@ export function MessagePreview({
           <TabsList variant="line" className="h-8">
             <TabsTrigger value="preview">Vista previa</TabsTrigger>
             <TabsTrigger value="headers">Headers</TabsTrigger>
+            <TabsTrigger value="checks">Checks</TabsTrigger>
             <TabsTrigger value="attachments">
               Adjuntos
               {attachments.length > 0 ? (
@@ -365,6 +371,28 @@ export function MessagePreview({
           className="mt-0 min-h-0 flex-1 overflow-hidden data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
         >
           <HeadersPanel headers={headers} />
+        </TabsContent>
+
+        <TabsContent
+          value="checks"
+          className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-1 data-active:duration-[var(--wb-motion-overlay)]"
+        >
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="p-4 font-mono text-[10px] tracking-[0.12em] uppercase text-muted-foreground"
+              >
+                Cargando checks…
+              </div>
+            }
+          >
+            <ChecksTab
+              messageId={messageId}
+              detail={detail}
+              loading={loading}
+            />
+          </Suspense>
         </TabsContent>
 
         <TabsContent

@@ -58,7 +58,7 @@ resaltado del fuente HTML.
 
 ## Baseline técnico
 
-El baseline S0–S6 está implementado:
+El baseline S0–S7b está implementado:
 
 - TypeScript estricto, Vitest + Testing Library y bootstrap de tema antes del paint.
 - Tipos generados desde el OpenAPI de Mailpit v1.34.1.
@@ -81,7 +81,16 @@ S7a añade las superficies de mensaje:
 - Imágenes remotas bloqueadas por defecto, con carga explícita por mensaje. El proxy amplía
   `img-src` solo cuando la petición de `/view/` lleva `allowremote=1`.
 
-S7b (tab Checks), composer, tags, release y chaos siguen pendientes.
+S7b añade la tab Checks:
+
+- HTML check con score, barra apilada y desglose textual. Las plataformas de Mailpit se
+  activan o desactivan en cliente; el score se recalcula sobre los resultados filtrados.
+- Link check explícito, nunca automático. El switch de redirecciones invalida el resultado y
+  exige una nueva ejecución. La tabla muestra URL, código, PASS/INFO/FAIL/WARNING y acciones.
+- Spam solo aparece si Mailpit publica SpamAssassin o Rspamd; con ambos servicios hay selector.
+  La barra de score marca el umbral y las reglas se ordenan por contribución.
+
+Composer, tags, release y chaos (S8–S11) siguen pendientes.
 
 ## Diseño
 

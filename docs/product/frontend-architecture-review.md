@@ -1,6 +1,6 @@
 # Revisión de arquitectura frontend: `portal_cloud/apps/console` como referencia para Mailpit Workbench
 
-- **Estado:** revisión aplicada parcialmente. S0–S4 implementados en el workbench; S5–S11 pendientes.
+- **Estado:** revisión aplicada parcialmente. S0–S7b implementados en el workbench; S8–S11 pendientes.
   `portal_cloud/apps/console` no se modificó.
 - **Fecha:** 2026-12-10.
 - **Alcance:** arquitectura de `portal_cloud/apps/console` y paquetes del monorepo que consume; arquitectura actual del workbench y expansión descrita en `docs/product/parity-analysis.md`.
@@ -615,9 +615,9 @@ new QueryClient({
 | `messages.text(id)` | `/view/{id}.txt` | 5 min | Bajo demanda |
 | `tags.list` | `/api/v1/tags` | 30 s | Mutaciones de tags; rename/delete |
 | `chaos` | `/api/v1/chaos` | 0 | Entrada a Ajustes y guardado; sin WS |
-| `checks.html(id)` | `/api/v1/message/{id}/html-check` | Infinita en sesión | Solo al pulsar “Comprobar”; las plataformas se recalculan en cliente; `retry: 0` |
-| `checks.links(id, follow)` | `/api/v1/message/{id}/link-check` | Infinita en sesión | Solo al pulsar; `retry: 0` |
-| `checks.spam(id, kind)` | `/api/v1/message/{id}/sa-check` o `/rspamd-check` | Infinita en sesión | Solo al pulsar; `retry: 0` |
+| `checks.html(id)` | `/api/v1/message/{id}/html-check` | 0 | Al entrar en la sub-tab HTML; “Recalcular” fuerza un snapshot; plataformas en cliente; `retry: 0` |
+| `checks.links(id, follow)` | `/api/v1/message/{id}/link-check` | Infinita en sesión | Solo al pulsar; cambiar `follow` invalida el resultado; `retry: 0` |
+| `checks.spam(id, kind)` | `/api/v1/message/{id}/sa-check` o `/rspamd-check` | Infinita en sesión | Al entrar en la sub-tab Spam si hay servicio; selector SA/Rspamd; `retry: 0` |
 | `egress.send` | `POST /api/v1/send` | — | Mutación; invalida `messages` e `instance.info` |
 | `egress.release` | `POST /api/v1/message/{id}/release` | — | Mutación; no invalida; solo toast “Aceptado” |
 
@@ -802,7 +802,7 @@ Cada slice debe dejar `pnpm check` verde (lint + typecheck + build), `pnpm test`
 | **S4. Capacidades y errores** | `useInfo`, `useWebUi`, `useCapabilities`, `ErrorState`, `describeMailpitError`, gates | Un solo `/webui`; relay/chaos/delete-all deshabilitados con razón; 404/413/503 con copy propio | Test de gates + error |
 | **S5. Ajustes shell + preferencias** | `/ajustes/:section`, `navigation.ts`, `PreferencesProvider`, Apariencia y Bandeja | 8 secciones navegables; prefs persisten; sin botón Guardar global; móvil con tabs; origen `Local` visible | Test de settings + smoke |
 | **S6. Ajustes instancia** | Mailpit, Entrega, Acerca de; solo lectura; estados offline/stale | Chips de origen; sin controles de escritura falsos; datos de `/info` y `/webui`; enlace a docs | Smoke + test de estados |
-| **S7. Mensaje y checks** | Adjuntos enriquecidos, raw, texto, unsubscribe; tab Checks lazy; HTML/links/spam | Checks no se ejecutan al abrir; SKIP con razón; 413/404; fetch por tab; sin auto-run | Test de checks + smoke |
+| **S7. Mensaje y checks** | Adjuntos enriquecidos, raw, texto, unsubscribe; tab Checks lazy; HTML/links/spam | Los checks no se ejecutan al abrir el mensaje; HTML y Spam se piden al entrar en su sub-tab; enlaces solo con acción explícita; SKIP con razón; 413/404; sin auto-run de enlaces | Test de checks + smoke |
 | **S8. Composer** | RHF + Zod + `FormField`; sheet; adjuntos; tags; headers | Validación inline; 413/503; tag de proyecto preseleccionado; mensaje nuevo aparece y se selecciona; copy “no pasa por SMTP” | Test de composer + smoke |
 | **S9. Tags** | Editor por mensaje, reasignación, Ajustes › Tags | `PUT` envía lista completa; undo; proyecto desconocido con reparación; rename invalida filtro | Test de mutaciones + smoke |
 | **S10. Release y chaos** | Diálogo de release; formularios de chaos; banner | Release solo con relay; “Aceptado”; sin retry; chaos guarda y actualiza banner; gates correctos | Test de gates + smoke |

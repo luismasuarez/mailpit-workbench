@@ -100,6 +100,16 @@ describe('MessagePreview remote images', () => {
   })
 })
 
+describe('MessagePreview detail tabs', () => {
+  it('always shows Checks in the message tab order, even without HTML', () => {
+    renderPreview({ detail: makeDetail({ HTML: '' }) })
+
+    expect(
+      screen.getAllByRole('tab').map((tab) => tab.textContent),
+    ).toEqual(['Vista previa', 'Headers', 'Checks', 'Adjuntos'])
+  })
+})
+
 describe('MessagePreview source modes', () => {
   it('offers Renderizado, HTML fuente, Texto and Raw', async () => {
     renderPreview()
