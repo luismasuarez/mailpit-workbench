@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCheck, ChevronDown, ExternalLink, RefreshCw, Trash2 } from 'lucide-react'
+import { CheckCheck, ChevronDown, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { InboxList } from '@/components/InboxList'
 import { MessageInspector } from '@/components/MessageInspector'
@@ -35,7 +35,6 @@ import {
   deleteMessages,
   deleteMessagesBySearch,
   markAllRead,
-  MAILPIT_UI_URL,
 } from '@/lib/mailpit'
 import { formatRelative, pluralize } from '@/lib/format'
 import { tagLabel, UNASSIGNED } from '@/lib/tags'
@@ -287,14 +286,13 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
         event.preventDefault()
         if (visible.length === 0) return
         const index = visible.findIndex((message) => message.ID === selectedId)
+        if (index === -1) return
         const nextId =
-          index === -1
-            ? visible[0].ID
-            : visible[
-                event.key === 'j'
-                  ? Math.min(index + 1, visible.length - 1)
-                  : Math.max(index - 1, 0)
-              ].ID
+          visible[
+            event.key === 'j'
+              ? Math.min(index + 1, visible.length - 1)
+              : Math.max(index - 1, 0)
+          ].ID
         select(nextId)
         window.requestAnimationFrame(() => {
           const rows = document.querySelectorAll<HTMLElement>('.wb-message-row')
@@ -407,13 +405,6 @@ export function InboxPage({ tagFilter, projectTags, smtpAddress }: InboxPageProp
         </div>
 
         <div className="wb-page__actions">
-          <Button asChild variant="outline" size="sm">
-            <a href={MAILPIT_UI_URL} target="_blank" rel="noreferrer">
-              <ExternalLink className="size-3.5" />
-              Abrir Mailpit
-            </a>
-          </Button>
-
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">

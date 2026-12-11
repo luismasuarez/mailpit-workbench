@@ -351,6 +351,14 @@
   border-bottom: 0;
 }
 
+.wb-message-row[data-read='false'] {
+  background: rgba(117, 97, 212, 0.035);
+}
+
+.wb-message-row[data-read='false']:hover {
+  background: rgba(117, 97, 212, 0.08);
+}
+
 .wb-message-row[data-selected='true'] {
   background: rgba(117, 97, 212, 0.1);
   box-shadow: inset 2px 0 0 var(--wb-primary);
@@ -384,10 +392,15 @@
 
 .wb-message-row__name {
   overflow: hidden;
-  color: var(--wb-on-surface);
-  font: 600 12px/1.4 var(--wb-font-ui);
+  color: var(--wb-text-muted);
+  font: 500 12px/1.4 var(--wb-font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.wb-message-row[data-read='false'] .wb-message-row__name {
+  color: var(--wb-on-surface);
+  font-weight: 600;
 }
 
 .wb-message-row[data-read='true'] .wb-message-row__name {
@@ -404,16 +417,21 @@
   font: var(--wb-text-mono-id);
 }
 
+.wb-message-row[data-read='true'] .wb-message-row__meta {
+  color: var(--wb-text-disabled);
+}
+
 .wb-message-row__subject {
   overflow: hidden;
   color: var(--wb-on-surface);
-  font: 500 13px/1.4 var(--wb-font-ui);
+  font: 600 14px/1.35 var(--wb-font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .wb-message-row[data-read='true'] .wb-message-row__subject {
   color: var(--wb-text-muted);
+  font-weight: 500;
 }
 
 .wb-message-row__bottom {
@@ -428,7 +446,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--wb-text-muted);
+  color: var(--wb-text-disabled);
   font: var(--wb-text-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
