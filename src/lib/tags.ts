@@ -1,5 +1,8 @@
 export const PROJECT_TAG_PREFIX = 'wb.project.'
 
+/** Mailpit rejects a message with more than 100 tags. */
+export const MAX_MESSAGE_TAGS = 100
+
 /** Virtual filter: messages without any known `wb.project.*` tag. */
 export const UNASSIGNED = '__unassigned__'
 
