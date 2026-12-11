@@ -7,7 +7,8 @@ legible con filtros por tag, lectura de HTML/fuente/headers y acciones seguras.
 Estado actual: **inbox-first**. No hay registro de proyectos, autenticación ni configuración de
 Mailpit desde la UI. Los tags `wb.project.*` de Mailpit son los proyectos: la barra lateral los
 detecta y los usa como filtro. Para separar correos, la app que envía añade
-`X-Tags: wb.project.<slug>`.
+`X-Tags: wb.project.<slug>`. La ruta `/ajustes` existe como placeholder de navegación, sin
+formularios todavía.
 
 ## Requisitos
 
@@ -21,8 +22,13 @@ pnpm install
 pnpm dev        # http://127.0.0.1:5173
 pnpm build      # tsc -b && vite build
 pnpm lint       # oxlint
+pnpm test       # Vitest + Testing Library
 pnpm check      # lint + typecheck + build
+pnpm gen:api    # regenera src/api/types.gen.ts desde el OpenAPI fijado
 ```
+
+Los tipos de Mailpit se generan desde `src/api/mailpit-openapi.json`, fijado a v1.34.1. El archivo
+generado se versiona; `pnpm gen:api` es determinista y no necesita el servidor en marcha.
 
 Si otro proyecto ocupa el 5173, Vite elige el siguiente puerto libre y lo imprime en consola.
 `MAILPIT_URL` permite apuntar a otra instancia (por defecto `http://127.0.0.1:8025`); el proxy de
@@ -34,19 +40,36 @@ Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos. El mismo proxy 
 
 ```
 src/
-  app/            shell con Sidebar de shadcn, estado y breadcrumb
-  components/     inbox, mensaje, headers, fuente y primitivas ui/ (shadcn)
-  features/inbox/ bandeja, búsqueda y alcance por tag
+  api/            cliente de Mailpit, tipos generados, keys y errores
+  app/            router, providers, shell, realtime y error boundary
+  components/     mensaje, headers, fuente y primitivas ui/ (shadcn)
+  features/       mailbox, instance y settings
   hooks/          use-mobile
-  pages/          InboxPage
-  lib/            adaptador de Mailpit, tags y formateo
+  lib/            tags, formato, eventos y utilidades
   styles/         tokens Instrument Glass, base y resaltado
+  test/           setup de Vitest y fixtures
 DESIGN.md         contrato visual y capa de componentes
+docs/product/     análisis de paridad, mapeo de componentes y arquitectura
 ```
 
 La UI usa **shadcn/ui (Radix + Tailwind v4)**. El tema de shadcn se alimenta de
 `src/styles/tokens.css`; no se usa el tema neutro por defecto. `highlight.js` resuelve el
 resaltado del fuente HTML.
+
+## Baseline técnico
+
+El baseline S0–S4 está implementado:
+
+- TypeScript estricto, Vitest + Testing Library y bootstrap de tema antes del paint.
+- Tipos generados desde el OpenAPI de Mailpit v1.34.1.
+- Capa `src/api/*` con fetch tipado, errores y URLs.
+- Router con estado de bandeja en la URL (`tag`, `q`, `page`, `pageSize`, `id`) y deep links.
+- TanStack Query, invalidación por WebSocket, polling solo como fallback y mutaciones optimistas.
+- `useCapabilities()` como fuente única de relay, spam, chaos, duplicados y `hideDeleteAllButton`.
+- `ErrorState` compartido y error boundary de ruta.
+
+El siguiente corte de producto es S5: Ajustes shell y preferencias. Las secciones de Mailpit,
+Entrega, Checks, Tags, Chaos y las superficies de mensaje siguen pendientes.
 
 ## Diseño
 
@@ -56,6 +79,20 @@ y se derivan de `DESIGN.md`.
 
 El correo se lee en un iframe sandbox con fondo blanco. La vista de fuente permite HTML resaltado,
 texto plano, copiar y descargar el `.eml`; los headers se muestran en tabla con filtro y copia.
+
+## Documentación de producto
+
+Cuatro documentos de planteamiento de producto. El baseline técnico ya está implementado; las
+superficies de producto que describen siguen pendientes.
+
+- [`docs/product/parity-analysis.md`](docs/product/parity-analysis.md): qué expone Mailpit, qué falta,
+  dónde vive cada capacidad y cómo se relacionan.
+- [`docs/product/component-mapping.md`](docs/product/component-mapping.md): el mejor representante
+  visual para cada funcionalidad, con componentes, estados, densidad y movimiento.
+- [`docs/product/frontend-architecture-review.md`](docs/product/frontend-architecture-review.md):
+  revisión de `portal_cloud/apps/console` y arquitectura objetivo del workbench.
+- [`docs/product/decision-log.md`](docs/product/decision-log.md): resolución de contradicciones y
+  decisiones pendientes de aprobación. Es la fuente de verdad ante conflicto.
 
 ## Reglas de producto
 
