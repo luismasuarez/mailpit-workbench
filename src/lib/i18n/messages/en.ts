@@ -12,6 +12,12 @@ export const en = {
   'common.copiedNamed': '{label} copied',
   'common.copied': 'Copied',
   'common.newTab': ' (opens in a new tab)',
+  'common.binary': 'Binary',
+  'common.docker': 'Docker',
+
+  'code.copy': 'Copy command',
+  'code.copied': 'Command copied',
+  'code.variants': 'Command type',
 
   'errorBoundary.title': 'Could not load the application',
   'errorBoundary.unexpected':
@@ -235,6 +241,9 @@ export const en = {
   'settings.delivery.relayNotConfigured': 'Relay not configured',
   'settings.delivery.relayNotConfiguredDescription':
     'Configured when Mailpit starts. Release will not be available on this instance.',
+  'settings.delivery.commandHint': 'Start Mailpit with the relay configured:',
+  'settings.delivery.commandNote':
+    'The YAML needs at least the host field; the rest is optional.',
   'settings.delivery.smtpServer': 'SMTP server',
   'settings.delivery.returnPath': 'Return-Path',
   'settings.delivery.allowlist': 'Allowlist',
@@ -270,11 +279,9 @@ export const en = {
   'settings.chaos.loading': 'Loading Chaos configuration',
   'settings.chaos.disabledTitle': 'Chaos is not enabled in Mailpit',
   'settings.chaos.disabledBadge': 'Disabled',
-  'settings.chaos.disabledBefore':
-    'Chaos is enabled by starting Mailpit with',
-  'settings.chaos.disabledOr': 'or',
-  'settings.chaos.disabledAfter':
-    '). It cannot be enabled from this interface, so no controls are shown here.',
+  'settings.chaos.disabledDescription':
+    'Chaos is enabled by starting Mailpit. It cannot be enabled from this interface, so no controls are shown here.',
+  'settings.chaos.disabledHint': 'Start Mailpit with:',
   'settings.chaos.unknownTitle': 'Could not read the Mailpit configuration',
   'settings.chaos.unknownBadge': 'Unknown',
   'settings.chaos.unknownDescription':

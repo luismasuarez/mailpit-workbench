@@ -14,6 +14,12 @@ export const es: Record<MessageKey, string> = {
   'common.copiedNamed': '{label} copiado',
   'common.copied': 'Copiado',
   'common.newTab': ' (abre en una nueva pestaña)',
+  'common.binary': 'Binario',
+  'common.docker': 'Docker',
+
+  'code.copy': 'Copiar comando',
+  'code.copied': 'Comando copiado',
+  'code.variants': 'Tipo de comando',
 
   'errorBoundary.title': 'No se pudo cargar la aplicación',
   'errorBoundary.unexpected': 'La aplicación encontró un error inesperado.',
@@ -242,6 +248,9 @@ export const es: Record<MessageKey, string> = {
   'settings.delivery.relayNotConfigured': 'Relay no configurado',
   'settings.delivery.relayNotConfiguredDescription':
     'Se configura al arrancar Mailpit. Release no estará disponible en esta instancia.',
+  'settings.delivery.commandHint': 'Arranca Mailpit con el relay configurado:',
+  'settings.delivery.commandNote':
+    'El YAML necesita al menos el campo host; el resto es opcional.',
   'settings.delivery.smtpServer': 'Servidor SMTP',
   'settings.delivery.returnPath': 'Return-Path',
   'settings.delivery.allowlist': 'Allowlist',
@@ -280,11 +289,9 @@ export const es: Record<MessageKey, string> = {
   'settings.chaos.loading': 'Cargando configuración de Chaos',
   'settings.chaos.disabledTitle': 'Chaos no está habilitado en Mailpit',
   'settings.chaos.disabledBadge': 'Deshabilitado',
-  'settings.chaos.disabledBefore':
-    'Chaos se habilita al arrancar Mailpit con',
-  'settings.chaos.disabledOr': 'o',
-  'settings.chaos.disabledAfter':
-    '). No se puede activar desde esta interfaz; por eso aquí no se muestran controles.',
+  'settings.chaos.disabledDescription':
+    'Chaos se habilita al arrancar Mailpit. No se puede activar desde esta interfaz; por eso aquí no se muestran controles.',
+  'settings.chaos.disabledHint': 'Arranca Mailpit con:',
   'settings.chaos.unknownTitle': 'No se pudo leer la configuración de Mailpit',
   'settings.chaos.unknownBadge': 'Desconocido',
   'settings.chaos.unknownDescription':

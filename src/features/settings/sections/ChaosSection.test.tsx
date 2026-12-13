@@ -72,6 +72,11 @@ describe('ChaosSection gates', () => {
     expect(
       screen.getByText(/No se puede activar desde esta interfaz/),
     ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Binario' })).toBeInTheDocument()
+    expect(screen.getByText('mailpit --enable-chaos')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Copiar comando' }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Guardar cambios|Desactivar todo/ }),
     ).toBeNull()
@@ -285,6 +290,11 @@ describe('ChaosSection in English', () => {
     expect(screen.getByText('Disabled')).toBeInTheDocument()
     expect(
       screen.getByText(/It cannot be enabled from this interface/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Binary' })).toBeInTheDocument()
+    expect(screen.getByText('mailpit --enable-chaos')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Copy command' }),
     ).toBeInTheDocument()
   })
 

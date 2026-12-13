@@ -1,9 +1,21 @@
 import { ExternalLink, Info } from 'lucide-react'
 import { useI18n } from '@/app/i18n-context'
+import { CodeBlock } from '@/components/CodeBlock'
 import { useWebUi } from '@/features/instance/queries'
 import { DefinitionList } from '../components/DefinitionList'
 import { SettingsSection } from '../components/SettingsSection'
 import { MAILPIT_DOCS_URL } from '../links'
+
+const RELAY_COMMANDS = [
+  {
+    id: 'binary',
+    code: 'mailpit --smtp-relay-config ./relay.yaml',
+  },
+  {
+    id: 'docker',
+    code: 'docker run --rm -p 1025:1025 -p 8025:8025 -v "$PWD/relay.yaml:/relay.yaml" axllent/mailpit --smtp-relay-config /relay.yaml',
+  },
+] as const
 
 export function DeliverySection() {
   const { t } = useI18n()
@@ -11,6 +23,10 @@ export function DeliverySection() {
   const relay = webuiQuery.isSuccess ? webuiQuery.data.MessageRelay : null
   const relayEnabled = relay?.Enabled === true
   const relayValuesAvailable = relay !== null
+  const relayCommands = RELAY_COMMANDS.map((command) => ({
+    ...command,
+    label: command.id === 'binary' ? t('common.binary') : t('common.docker'),
+  }))
 
   return (
     <SettingsSection
@@ -39,7 +55,6 @@ export function DeliverySection() {
         </p>
       ) : relay && !relayEnabled ? (
         <div
-          role="status"
           className="mt-4 flex items-start gap-2 rounded-md border px-3 py-2"
           style={{
             borderColor: 'var(--wb-border-soft)',
@@ -51,12 +66,21 @@ export function DeliverySection() {
             style={{ color: 'var(--wb-info)' }}
             aria-hidden="true"
           />
-          <div>
-            <p className="text-sm font-medium">
-              {t('settings.delivery.relayNotConfigured')}
+          <div className="min-w-0 flex-1">
+            <div role="status">
+              <p className="text-sm font-medium">
+                {t('settings.delivery.relayNotConfigured')}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {t('settings.delivery.relayNotConfiguredDescription')}
+              </p>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {t('settings.delivery.commandHint')}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {t('settings.delivery.relayNotConfiguredDescription')}
+            <CodeBlock className="mt-1.5" variants={relayCommands} />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {t('settings.delivery.commandNote')}
             </p>
           </div>
         </div>
