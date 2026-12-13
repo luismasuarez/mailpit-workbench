@@ -1,3 +1,4 @@
+import type { Locale } from './i18n/locale'
 import { getBrowserTimeZone } from './prefs'
 
 interface AddressLike {
@@ -10,42 +11,50 @@ const shortDateFormatters = new Map<string, Intl.DateTimeFormat>()
 const longDateFormatters = new Map<string, Intl.DateTimeFormat>()
 const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>()
 const yearFormatters = new Map<string, Intl.DateTimeFormat>()
+const relativeFormatters = new Map<Locale, Intl.RelativeTimeFormat>()
 
-function timeFormat(timeZone: string): Intl.DateTimeFormat {
-  let formatter = timeFormatters.get(timeZone)
+function localeTimeZoneKey(locale: Locale, timeZone: string): string {
+  return `${locale}:${timeZone}`
+}
+
+function timeFormat(locale: Locale, timeZone: string): Intl.DateTimeFormat {
+  const key = localeTimeZoneKey(locale, timeZone)
+  let formatter = timeFormatters.get(key)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat('es', {
+    formatter = new Intl.DateTimeFormat(locale, {
       hour: 'numeric',
       minute: '2-digit',
       hour12: true,
       timeZone,
     })
-    timeFormatters.set(timeZone, formatter)
+    timeFormatters.set(key, formatter)
   }
   return formatter
 }
 
-function shortDateFormat(timeZone: string): Intl.DateTimeFormat {
-  let formatter = shortDateFormatters.get(timeZone)
+function shortDateFormat(locale: Locale, timeZone: string): Intl.DateTimeFormat {
+  const key = localeTimeZoneKey(locale, timeZone)
+  let formatter = shortDateFormatters.get(key)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat('es', {
+    formatter = new Intl.DateTimeFormat(locale, {
       day: '2-digit',
       month: 'short',
       timeZone,
     })
-    shortDateFormatters.set(timeZone, formatter)
+    shortDateFormatters.set(key, formatter)
   }
   return formatter
 }
 
-function longDateFormat(timeZone: string): Intl.DateTimeFormat {
-  let formatter = longDateFormatters.get(timeZone)
+function longDateFormat(locale: Locale, timeZone: string): Intl.DateTimeFormat {
+  const key = localeTimeZoneKey(locale, timeZone)
+  let formatter = longDateFormatters.get(key)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat('es', {
+    formatter = new Intl.DateTimeFormat(locale, {
       dateStyle: 'long',
       timeZone,
     })
-    longDateFormatters.set(timeZone, formatter)
+    longDateFormatters.set(key, formatter)
   }
   return formatter
 }
@@ -76,10 +85,17 @@ function yearFormat(timeZone: string): Intl.DateTimeFormat {
   return formatter
 }
 
-const relativeFormat = new Intl.RelativeTimeFormat('es', {
-  numeric: 'auto',
-  style: 'short',
-})
+function relativeFormatter(locale: Locale): Intl.RelativeTimeFormat {
+  let formatter = relativeFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.RelativeTimeFormat(locale, {
+      numeric: 'auto',
+      style: 'short',
+    })
+    relativeFormatters.set(locale, formatter)
+  }
+  return formatter
+}
 
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null
@@ -89,6 +105,7 @@ function parseDate(value: string | null | undefined): Date | null {
 
 export function formatListDate(
   value: string | null | undefined,
+  locale: Locale,
   timeZone = getBrowserTimeZone(),
 ): string {
   const date = parseDate(value)
@@ -99,25 +116,30 @@ export function formatListDate(
   const year = yearFormat(timeZone)
   const sameYear = year.format(date) === year.format(now)
 
-  if (sameDay) return timeFormat(timeZone).format(date)
-  if (sameYear) return shortDateFormat(timeZone).format(date)
-  return `${shortDateFormat(timeZone).format(date)} ${year.format(date)}`
+  if (sameDay) return timeFormat(locale, timeZone).format(date)
+  if (sameYear) return shortDateFormat(locale, timeZone).format(date)
+  return `${shortDateFormat(locale, timeZone).format(date)} ${year.format(date)}`
 }
 
 export function formatFullDate(
   value: string | null | undefined,
+  locale: Locale,
   timeZone = getBrowserTimeZone(),
 ): string {
   const date = parseDate(value)
   return date
-    ? `${longDateFormat(timeZone).format(date)}, ${timeFormat(timeZone).format(date)}`
+    ? `${longDateFormat(locale, timeZone).format(date)}, ${timeFormat(locale, timeZone).format(date)}`
     : '—'
 }
 
-export function formatRelative(value: string | null | undefined): string {
+export function formatRelative(
+  value: string | null | undefined,
+  locale: Locale,
+): string {
   const date = parseDate(value)
   if (!date) return ''
 
+  const relativeFormat = relativeFormatter(locale)
   const seconds = Math.round((date.getTime() - Date.now()) / 1000)
   const abs = Math.abs(seconds)
 

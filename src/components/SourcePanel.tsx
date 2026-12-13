@@ -5,6 +5,7 @@ import xml from 'highlight.js/lib/languages/xml'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useI18n } from '@/app/i18n-context'
 
 hljs.registerLanguage('xml', xml)
 hljs.registerLanguage('plaintext', plaintext)
@@ -24,8 +25,9 @@ export function SourcePanel({
   language,
   label,
   downloadHref,
-  downloadLabel = 'Descargar',
+  downloadLabel,
 }: SourcePanelProps) {
+  const { t } = useI18n()
   const [copied, setCopied] = useState(false)
   const highlighted = useMemo(
     () => hljs.highlight(code, { language, ignoreIllegals: true }).value,
@@ -48,13 +50,13 @@ export function SourcePanel({
           {downloadHref ? (
             <Button asChild variant="ghost" size="xs">
               <a href={downloadHref} download>
-                {downloadLabel}
+                {downloadLabel ?? t('message.source.download')}
               </a>
             </Button>
           ) : null}
           <Button variant="ghost" size="xs" onClick={() => void copy()}>
             {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-            {copied ? 'Copiado' : 'Copiar'}
+            {copied ? t('message.source.copied') : t('message.source.copy')}
           </Button>
         </div>
       </div>
@@ -67,7 +69,7 @@ export function SourcePanel({
             />
           </pre>
         ) : (
-          <p className="p-4 text-sm text-muted-foreground">Sin contenido.</p>
+          <p className="p-4 text-sm text-muted-foreground">{t('message.source.empty')}</p>
         )}
       </ScrollArea>
     </div>

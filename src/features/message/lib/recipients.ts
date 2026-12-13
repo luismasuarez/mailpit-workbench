@@ -1,8 +1,6 @@
 import { z } from 'zod'
 
-export const RECIPIENTS_REQUIRED_ERROR = 'Añade al menos un destinatario.'
-export const RECIPIENTS_INVALID_ERROR =
-  'Revisa los destinatarios: hay direcciones que no son emails válidos.'
+export type ReleaseRecipientsError = 'required' | 'invalid'
 
 const emailSchema = z.string().trim().pipe(z.email())
 
@@ -40,8 +38,8 @@ export function parseReleaseRecipients(raw: string): ParsedReleaseRecipients {
 
 export function validateReleaseRecipients(
   parsed: ParsedReleaseRecipients,
-): string | null {
-  if (parsed.recipients.length === 0) return RECIPIENTS_REQUIRED_ERROR
-  if (parsed.invalid.length > 0) return RECIPIENTS_INVALID_ERROR
+): ReleaseRecipientsError | null {
+  if (parsed.recipients.length === 0) return 'required'
+  if (parsed.invalid.length > 0) return 'invalid'
   return null
 }

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttachmentsPanel } from './AttachmentsPanel'
+import type { MailpitAttachment } from '@/api/types'
 import { makeAttachment } from '@/test/fixtures'
+import { createTestWrapper } from '@/test/render'
 
 const image = makeAttachment({
   PartID: '2',
@@ -31,6 +33,15 @@ const binary = makeAttachment({
 
 let writeText: ReturnType<typeof vi.fn>
 
+function renderPanel(
+  attachments: MailpitAttachment[],
+  locale?: 'en' | 'es',
+) {
+  render(<AttachmentsPanel messageId="msg-1" attachments={attachments} />, {
+    wrapper: createTestWrapper({ locale }),
+  })
+}
+
 beforeEach(() => {
   writeText = vi.fn().mockResolvedValue(undefined)
   Object.defineProperty(navigator, 'clipboard', {
@@ -49,7 +60,7 @@ afterEach(() => {
 
 describe('AttachmentsPanel', () => {
   it('renders 56px rows and a thumbnail only for images', () => {
-    render(<AttachmentsPanel messageId="msg-1" attachments={[image, pdf]} />)
+    renderPanel([image, pdf])
 
     expect(screen.getByText('foto.png')).toBeInTheDocument()
     expect(screen.getByText(/image\/png/)).toBeInTheDocument()
@@ -71,7 +82,7 @@ describe('AttachmentsPanel', () => {
   })
 
   it('opens the preview sheet with checksums and a download action', async () => {
-    render(<AttachmentsPanel messageId="msg-1" attachments={[image]} />)
+    renderPanel([image])
 
     fireEvent.click(screen.getByRole('button', { name: 'Previsualizar foto.png' }))
 
@@ -92,7 +103,7 @@ describe('AttachmentsPanel', () => {
   })
 
   it('copies a checksum from the sheet', async () => {
-    render(<AttachmentsPanel messageId="msg-1" attachments={[image]} />)
+    renderPanel([image])
 
     fireEvent.click(screen.getByRole('button', { name: 'Previsualizar foto.png' }))
     const dialog = await screen.findByRole('dialog')
@@ -103,7 +114,7 @@ describe('AttachmentsPanel', () => {
   })
 
   it('keeps the download accessible in the row and offers checksum copy in the menu', async () => {
-    render(<AttachmentsPanel messageId="msg-1" attachments={[image]} />)
+    renderPanel([image])
 
     expect(screen.getByRole('link', { name: 'Descargar foto.png' })).toHaveAttribute(
       'href',
@@ -132,9 +143,7 @@ describe('AttachmentsPanel', () => {
   })
 
   it('previews PDFs in a sandboxed iframe and explains unsupported types', async () => {
-    render(
-      <AttachmentsPanel messageId="msg-1" attachments={[pdf, binary]} />,
-    )
+    renderPanel([pdf, binary])
 
     fireEvent.click(screen.getByRole('button', { name: 'Previsualizar documento.pdf' }))
     const dialog = await screen.findByRole('dialog')
@@ -154,5 +163,30 @@ describe('AttachmentsPanel', () => {
     expect(
       within(binaryDialog).getByRole('link', { name: /Descargar binario\.bin/ }),
     ).toHaveAttribute('href', '/api/v1/message/msg-1/part/4')
+  })
+
+  it('renders the panel and the preview sheet in English', async () => {
+    renderPanel([image], 'en')
+
+    expect(
+      screen.getByRole('button', { name: 'Preview foto.png' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Download foto.png' }),
+    ).toHaveAttribute('href', '/api/v1/message/msg-1/part/2')
+    expect(
+      screen.getByRole('button', { name: 'Actions for foto.png' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview foto.png' }))
+    const dialog = await screen.findByRole('dialog')
+
+    expect(within(dialog).getByText('Integrity')).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('button', { name: 'Copy SHA256' }),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('link', { name: 'Download foto.png' }),
+    ).toHaveAttribute('href', '/api/v1/message/msg-1/part/2')
   })
 })

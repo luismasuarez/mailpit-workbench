@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   headersFixture,
@@ -116,6 +116,95 @@ describe('MailboxPage composer entry points', () => {
     expect(await screen.findByTestId('composer-open')).toHaveAttribute(
       'data-project',
       'wb.project.alfa',
+    )
+  })
+})
+
+describe('MailboxPage English locale', () => {
+  it('renders the mailbox chrome in English with pluralized meta', async () => {
+    installFetchMock(
+      {},
+      {
+        messages: [
+          makeSummary({ Created: '2026-12-10T10:00:00Z' }),
+          makeSummary({ ID: 'msg-2', Created: '2026-12-09T10:00:00Z' }),
+        ],
+      },
+    )
+    render(<MailboxPage />, { wrapper: createTestWrapper({ locale: 'en' }) })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Inbox' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'New message' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Actions' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Refresh inbox' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByPlaceholderText('Search in All messages…'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText(/2 messages · 0 unread/),
+    ).toBeInTheDocument()
+  })
+
+  it('uses the singular form for a single message', async () => {
+    installFetchMock({}, { messages: [makeSummary()] })
+    render(<MailboxPage />, { wrapper: createTestWrapper({ locale: 'en' }) })
+
+    expect(await screen.findByText(/1 message · 0 unread/)).toBeInTheDocument()
+  })
+
+  it('renders the empty inbox in English', async () => {
+    installFetchMock()
+    render(<MailboxPage />, { wrapper: createTestWrapper({ locale: 'en' }) })
+
+    expect(await screen.findByText('Inbox empty')).toBeInTheDocument()
+    expect(
+      screen.getByText('X-Tags: wb.project.<slug>'),
+    ).toBeInTheDocument()
+  })
+
+  it('confirms bulk deletion in English with pluralized copy', async () => {
+    installFetchMock(
+      {},
+      {
+        messages: [
+          makeSummary({ Created: '2026-12-10T10:00:00Z' }),
+          makeSummary({ ID: 'msg-2', Created: '2026-12-09T10:00:00Z' }),
+        ],
+      },
+    )
+    render(<MailboxPage />, { wrapper: createTestWrapper({ locale: 'en' }) })
+
+    await screen.findByText(/2 messages · 0 unread/)
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Actions' }), {
+      button: 0,
+      ctrlKey: false,
+      pointerType: 'mouse',
+    })
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Delete 2 messages' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Delete 2 messages')
+    expect(dialog).toHaveTextContent(
+      'These messages will be deleted from Mailpit.',
+    )
+    expect(dialog).toHaveTextContent('2 messages · 0 unread')
+    expect(dialog).toHaveTextContent('Type delete to confirm')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
   })
 })

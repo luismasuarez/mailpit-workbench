@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCheck, ChevronDown, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useI18n } from '@/app/i18n-context'
 import { usePreferences } from '@/app/preferences-context'
 import { MessageInspector } from '@/components/MessageInspector'
 import {
@@ -41,7 +42,7 @@ import {
   SheetContent,
 } from '@/components/ui/sheet'
 import { MAILPIT_SMTP_ADDRESS } from '@/api/urls'
-import { formatRelative, pluralize } from '@/lib/format'
+import { formatRelative } from '@/lib/format'
 import { isProjectTag, tagLabel, UNASSIGNED } from '@/lib/tags'
 import './inbox.css'
 
@@ -57,10 +58,12 @@ function preloadComposer() {
 }
 
 function ComposerFallback() {
+  const { t } = useI18n()
+
   return (
     <div
       role="status"
-      aria-label="Cargando composer"
+      aria-label={t('mailbox.composerLoading')}
       className="fixed inset-0 z-50 flex justify-end bg-black/20"
     >
       <div className="flex h-full w-full flex-col gap-6 border-l border-border bg-background p-6 shadow-xl sm:max-w-[720px]">
@@ -85,6 +88,7 @@ type ConfirmState =
 export function MailboxPage() {
   const mailbox = useMailbox()
   const { preferences } = usePreferences()
+  const { locale, plural, t } = useI18n()
   const { markRead, deleteMessages, deleteAllMessages, deleteMessagesBySearch, markAllRead } =
     useMessageActions()
   const {
@@ -123,7 +127,7 @@ export function MailboxPage() {
   const headers = detailQuery.data?.headers ?? null
   const detailLoading = detailQuery.isFetching
   const detailError = detailQuery.error
-    ? describeMailpitError(detailQuery.error, 'message')
+    ? describeMailpitError(detailQuery.error, 'message', t)
     : null
 
   const capabilities = useCapabilities()
@@ -178,13 +182,13 @@ export function MailboxPage() {
     }
 
     markRead({ id: selectedId, read: true })
-    toast('Marcado como leído', {
+    toast(t('mailbox.toast.markedRead'), {
       // One toast per message. Mailpit v1.34.1 does not persist Read:false
       // with IDs, so there is no reliable undo for this transition.
       id: `read-${selectedId}`,
-      description: 'Mailpit v1.34.1 no permite volver a no leído.',
+      description: t('mailbox.toast.markedReadDescription'),
     })
-  }, [selectedId, messages, markRead, preferences.markReadOnOpen])
+  }, [selectedId, messages, markRead, preferences.markReadOnOpen, t])
 
   const handleToggleRead = useCallback(() => {
     // Mailpit v1.34.1 accepts Read:false with IDs but does not persist it, so
@@ -192,11 +196,11 @@ export function MailboxPage() {
     if (!selectedSummary || selectedSummary.Read) return
     openedRef.current = selectedSummary.ID
     markRead({ id: selectedSummary.ID, read: true })
-    toast('Marcado como leído', {
+    toast(t('mailbox.toast.markedRead'), {
       id: `read-toggle-${selectedSummary.ID}`,
-      description: 'Mailpit v1.34.1 no permite volver a no leído.',
+      description: t('mailbox.toast.markedReadDescription'),
     })
-  }, [selectedSummary, markRead])
+  }, [selectedSummary, markRead, t])
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -225,12 +229,13 @@ export function MailboxPage() {
   const defaultProjectTag = tag && isProjectTag(tag) ? tag : null
   const scopeName =
     tag === UNASSIGNED
-      ? 'Sin proyecto'
+      ? t('mailbox.scope.unassigned')
       : tag
         ? tagLabel(tag)
-        : 'Todos los mensajes'
-  const scopeLabel = query.trim()
-    ? `${scopeName} · búsqueda: “${query.trim()}”`
+        : t('mailbox.scope.all')
+  const trimmedQuery = query.trim()
+  const scopeLabel = trimmedQuery
+    ? t('mailbox.scope.search', { scope: scopeName, query: trimmedQuery })
     : scopeName
 
   const handleMarkAllRead = useCallback(async () => {
@@ -241,17 +246,13 @@ export function MailboxPage() {
       await markAllRead({ read: true, search: searchQuery || undefined })
       setInspectorOpen(false)
       clearSelection()
-      toast(
-        unread === 1
-          ? '1 mensaje marcado como leído'
-          : `${unread} mensajes marcados como leídos`,
-      )
+      toast(plural('mailbox.markedRead', unread))
     } catch (cause) {
-      toast.error(describeMailpitError(cause))
+      toast.error(describeMailpitError(cause, undefined, t))
     } finally {
       setBusy(false)
     }
-  }, [busy, unread, searchQuery, clearSelection, markAllRead])
+  }, [busy, unread, searchQuery, clearSelection, markAllRead, plural, t])
 
   const openBulkDelete = useCallback(() => {
     if (busy || matchingCount === 0) return
@@ -268,9 +269,9 @@ export function MailboxPage() {
     setConfirm({
       kind: 'message',
       id: selectedSummary.ID,
-      subject: selectedSummary.Subject || '(sin asunto)',
+      subject: selectedSummary.Subject || t('mailbox.row.noSubject'),
     })
-  }, [selectedSummary])
+  }, [selectedSummary, t])
 
   const closeConfirm = useCallback(() => {
     if (!busy) setConfirm(null)
@@ -283,22 +284,18 @@ export function MailboxPage() {
     try {
       if (confirm.kind === 'message') {
         await deleteMessages([confirm.id])
-        toast.success('Mensaje eliminado.')
+        toast.success(t('mailbox.toast.messageDeleted'))
       } else {
         if (searchQuery) await deleteMessagesBySearch(searchQuery)
         else await deleteAllMessages()
-        toast.success(
-          confirm.count === 1
-            ? '1 mensaje eliminado.'
-            : `${confirm.count} mensajes eliminados.`,
-        )
+        toast.success(plural('mailbox.deleted', confirm.count))
       }
 
       setInspectorOpen(false)
       clearSelection()
       setConfirm(null)
     } catch (cause) {
-      toast.error(describeMailpitError(cause))
+      toast.error(describeMailpitError(cause, undefined, t))
     } finally {
       setBusy(false)
     }
@@ -310,6 +307,8 @@ export function MailboxPage() {
     deleteMessages,
     deleteMessagesBySearch,
     deleteAllMessages,
+    plural,
+    t,
   ])
 
   // Keyboard shortcuts: j/k, u, r, /, ⌘K/Ctrl+K and Escape.
@@ -412,9 +411,15 @@ export function MailboxPage() {
   const activeDetail = detail && detail.ID === selectedId ? detail : null
   const activeHeaders = activeDetail ? headers : null
 
-  const listMeta = `${matchingCount} ${pluralize(matchingCount, 'mensaje', 'mensajes')} · ${unread} sin leer${
-    lastReceived ? ` · último ${formatRelative(lastReceived)}` : ''
-  }`
+  const listMeta = [
+    plural('mailbox.messages', matchingCount),
+    plural('mailbox.unread', unread),
+    lastReceived
+      ? t('mailbox.meta.lastReceived', { relative: formatRelative(lastReceived, locale) })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const list = (
     <InboxList
@@ -457,7 +462,7 @@ export function MailboxPage() {
       sourceCode={sourceQuery.data ?? null}
       sourceLoading={sourceQuery.isFetching}
       sourceError={
-        sourceQuery.error ? describeMailpitError(sourceQuery.error) : null
+        sourceQuery.error ? describeMailpitError(sourceQuery.error, undefined, t) : null
       }
       onTabChange={setDetailTab}
       onSourceChange={setSourceMode}
@@ -480,7 +485,7 @@ export function MailboxPage() {
     <div className="wb-page wb-page-enter flex min-h-0 flex-1 flex-col">
       <header className="wb-page__head">
         <div className="wb-page__heading">
-          <h1 className="wb-page__title">Inbox</h1>
+          <h1 className="wb-page__title">{t('mailbox.title')}</h1>
           <p className="wb-page__meta" aria-live="polite">
             {scopeName} · {listMeta}
           </p>
@@ -494,13 +499,13 @@ export function MailboxPage() {
             onFocus={preloadComposer}
           >
             <Plus aria-hidden="true" />
-            Crear mensaje
+            {t('mailbox.action.compose')}
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
-                Acciones
+                {t('mailbox.action.actions')}
                 <ChevronDown className="size-3.5" />
               </Button>
             </DropdownMenuTrigger>
@@ -510,7 +515,7 @@ export function MailboxPage() {
                 onSelect={() => void handleMarkAllRead()}
               >
                 <CheckCheck />
-                Marcar todo como leído
+                {t('mailbox.action.markAllRead')}
               </DropdownMenuItem>
               {canBulkDelete ? (
                 <>
@@ -521,8 +526,7 @@ export function MailboxPage() {
                     onSelect={openBulkDelete}
                   >
                     <Trash2 />
-                    Eliminar {matchingCount > 0 ? matchingCount : ''} mensaje
-                    {matchingCount === 1 ? '' : 's'}
+                    {plural('mailbox.deleteMessages', matchingCount)}
                   </DropdownMenuItem>
                 </>
               ) : null}
@@ -532,8 +536,8 @@ export function MailboxPage() {
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Actualizar bandeja"
-            title="Actualizar bandeja"
+            aria-label={t('mailbox.action.refresh')}
+            title={t('mailbox.action.refresh')}
             disabled={loading}
             onClick={refresh}
           >
@@ -605,35 +609,34 @@ export function MailboxPage() {
         <ConfirmDialog
           title={
             confirm.kind === 'message'
-              ? 'Eliminar mensaje'
-              : `Eliminar ${confirm.count} ${pluralize(confirm.count, 'mensaje', 'mensajes')}`
+              ? t('mailbox.delete.title')
+              : plural('mailbox.deleteMessages', confirm.count)
           }
           confirmLabel={
             confirm.kind === 'message'
-              ? 'Eliminar'
-              : `Eliminar ${confirm.count} ${pluralize(confirm.count, 'mensaje', 'mensajes')}`
+              ? t('mailbox.delete.confirm')
+              : plural('mailbox.deleteMessages', confirm.count)
           }
           tone="destructive"
           busy={busy}
-          confirmPhrase={confirm.kind === 'bulk' ? 'eliminar' : undefined}
+          confirmPhrase={
+            confirm.kind === 'bulk' ? t('mailbox.delete.confirmPhrase') : undefined
+          }
           onClose={closeConfirm}
           onConfirm={() => void handleConfirmDelete()}
         >
           {confirm.kind === 'message' ? (
             <p>
-              Se eliminará <strong>{confirm.subject}</strong> de Mailpit. Esta acción no se puede
-              deshacer.
+              {t('mailbox.delete.messageBodyBefore')} <strong>{confirm.subject}</strong>{' '}
+              {t('mailbox.delete.messageBodyAfter')}
             </p>
           ) : (
             <div className="space-y-3">
-              <p>
-                Se eliminarán estos mensajes de Mailpit. Esta acción no se puede deshacer: también
-                se eliminarán los adjuntos y el .eml.
-              </p>
+              <p>{t('mailbox.delete.bulkBody')}</p>
               <p className="font-mono text-xs text-muted-foreground">{confirm.scope}</p>
               <p className="font-mono text-xs">
-                {confirm.count} {pluralize(confirm.count, 'mensaje', 'mensajes')} ·{' '}
-                {confirm.unread} sin leer
+                {plural('mailbox.messages', confirm.count)} ·{' '}
+                {plural('mailbox.unread', confirm.unread)}
               </p>
             </div>
           )}

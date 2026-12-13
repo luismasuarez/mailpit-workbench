@@ -5,11 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MailpitError } from '@/api/http'
 import { Toaster } from '@/components/ui/sonner'
 import { createTestWrapper } from '@/test/render'
-import { RELEASE_NO_UNDO_NOTE } from '@/lib/releaseCopy'
-import {
-  RECIPIENTS_INVALID_ERROR,
-  RECIPIENTS_REQUIRED_ERROR,
-} from '../lib/recipients'
+import { createTranslator } from '@/lib/i18n/translate'
 import type { ReleaseRelayConfig } from '../lib/releaseChanges'
 import { ReleaseDialog } from './ReleaseDialog'
 
@@ -53,8 +49,13 @@ function Harness({ relay }: { relay: ReleaseRelayConfig }) {
   )
 }
 
-function renderDialog(relay: ReleaseRelayConfig = relayEnabled) {
-  render(<Harness relay={relay} />, { wrapper: createTestWrapper() })
+function renderDialog(
+  relay: ReleaseRelayConfig = relayEnabled,
+  locale: 'en' | 'es' = 'es',
+) {
+  render(<Harness relay={relay} />, {
+    wrapper: createTestWrapper({ locale }),
+  })
 }
 
 function recipientsField() {
@@ -79,6 +80,8 @@ afterEach(() => {
 })
 
 describe('ReleaseDialog', () => {
+  const es = createTranslator('es')
+
   it('blocks release and links to settings when relay is disabled', () => {
     renderDialog(relayDisabled)
 
@@ -127,7 +130,7 @@ describe('ReleaseDialog', () => {
       screen.getByText('Se sustituye por override@test.local.'),
     ).toBeInTheDocument()
 
-    expect(screen.getByText(RELEASE_NO_UNDO_NOTE)).toBeInTheDocument()
+    expect(screen.getByText(es('message.release.noUndo'))).toBeInTheDocument()
     expect(
       screen.getByText(/Mailpit puede tener auto-relay activo/),
     ).toBeInTheDocument()
@@ -193,7 +196,7 @@ describe('ReleaseDialog', () => {
     submit()
 
     expect(
-      await screen.findByText(RECIPIENTS_REQUIRED_ERROR),
+      await screen.findByText(es('message.release.error.required')),
     ).toHaveAttribute('role', 'alert')
     expect(releaseMessage).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -206,7 +209,7 @@ describe('ReleaseDialog', () => {
     submit()
 
     expect(
-      await screen.findByText(RECIPIENTS_INVALID_ERROR),
+      await screen.findByText(es('message.release.error.invalid')),
     ).toHaveAttribute('role', 'alert')
     expect(recipientsField()).toHaveAttribute('aria-invalid', 'true')
     expect(releaseMessage).not.toHaveBeenCalled()
@@ -253,5 +256,34 @@ describe('ReleaseDialog', () => {
     submit()
 
     await waitFor(() => expect(releaseMessage).toHaveBeenCalledTimes(2))
+  })
+
+  it('renders the release flow in English', () => {
+    renderDialog(relayEnabled, 'en')
+
+    expect(
+      screen.getByRole('heading', { name: 'Release to a real SMTP server' }),
+    ).toBeInTheDocument()
+    const recipients = screen.getByRole('textbox', { name: 'Recipients' })
+    expect(recipients).toBeInTheDocument()
+    expect(screen.getByText('No valid recipients.')).toBeInTheDocument()
+    fireEvent.change(recipients, { target: { value: 'one@test.local' } })
+    expect(screen.getByText('1 valid recipient.')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'What changes' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Rewritten with the release date and time.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Yes')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Release' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Cancel' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Reenviar' }),
+    ).not.toBeInTheDocument()
   })
 })

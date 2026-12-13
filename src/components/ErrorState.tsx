@@ -8,6 +8,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/app/i18n-context'
 import { cn } from '@/lib/utils'
 
 export interface ErrorStateProps {
@@ -25,10 +26,12 @@ export function ErrorState({
   message,
   onRetry,
   onBack,
-  retryLabel = 'Reintentar',
-  backLabel = 'Volver',
+  retryLabel,
+  backLabel,
   className,
 }: ErrorStateProps) {
+  const { t } = useI18n()
+
   return (
     <div
       role="alert"
@@ -47,12 +50,12 @@ export function ErrorState({
             <div className="flex flex-wrap items-center justify-center gap-2">
               {onRetry ? (
                 <Button variant="outline" size="sm" onClick={onRetry}>
-                  {retryLabel}
+                  {retryLabel ?? t('common.retry')}
                 </Button>
               ) : null}
               {onBack ? (
                 <Button variant="ghost" size="sm" onClick={onBack}>
-                  {backLabel}
+                  {backLabel ?? t('common.back')}
                 </Button>
               ) : null}
             </div>

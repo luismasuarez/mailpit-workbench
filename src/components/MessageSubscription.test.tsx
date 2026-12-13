@@ -17,6 +17,7 @@ describe('UnsubscribeSection', () => {
           Errors: 'El enlace no es válido.',
         }}
       />,
+      { wrapper: createTestWrapper() },
     )
 
     expect(screen.getByText('Suscripción')).toBeInTheDocument()
@@ -49,6 +50,7 @@ describe('UnsubscribeSection', () => {
           Errors: '',
         }}
       />,
+      { wrapper: createTestWrapper() },
     )
 
     expect(screen.getByText('javascript:alert(1)')).toBeInTheDocument()
@@ -60,9 +62,26 @@ describe('UnsubscribeSection', () => {
       <UnsubscribeSection
         data={{ Header: '', HeaderPost: '', Links: [], Errors: '' }}
       />,
+      { wrapper: createTestWrapper() },
     )
 
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('renders the subscription label in English', () => {
+    render(
+      <UnsubscribeSection
+        data={{
+          Header: '<mailto:unsub@test.local>',
+          HeaderPost: '',
+          Links: ['mailto:unsub@test.local'],
+          Errors: '',
+        }}
+      />,
+      { wrapper: createTestWrapper({ locale: 'en' }) },
+    )
+
+    expect(screen.getByText('Subscription')).toBeInTheDocument()
   })
 })
 

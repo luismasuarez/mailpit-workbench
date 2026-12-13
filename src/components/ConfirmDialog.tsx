@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/app/i18n-context'
 
 export interface ConfirmDialogProps {
   title: string
@@ -32,6 +33,7 @@ export function ConfirmDialog({
   onConfirm,
   children,
 }: ConfirmDialogProps) {
+  const { t } = useI18n()
   const [phrase, setPhrase] = useState('')
   const canConfirm = !confirmPhrase || phrase.trim().toLowerCase() === confirmPhrase.toLowerCase()
 
@@ -46,7 +48,7 @@ export function ConfirmDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription className="sr-only">
-            Confirma la acción destructiva.
+            {t('common.confirmDescription')}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -55,21 +57,22 @@ export function ConfirmDialog({
         {confirmPhrase ? (
           <label className="grid gap-1.5 text-xs text-muted-foreground">
             <span>
-              Escribe <span className="font-mono text-foreground">{confirmPhrase}</span> para
-              confirmar
+              {t('common.typeToConfirmBefore')}{' '}
+              <span className="font-mono text-foreground">{confirmPhrase}</span>{' '}
+              {t('common.typeToConfirmAfter')}
             </span>
             <Input
               value={phrase}
               onChange={(event) => setPhrase(event.target.value)}
               autoFocus
-              aria-label={`Escribe ${confirmPhrase} para confirmar`}
+              aria-label={t('common.typeToConfirm', { phrase: confirmPhrase })}
             />
           </label>
         ) : null}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy} onClick={onClose}>
-            Cancelar
+            {t('common.cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
             variant={tone === 'destructive' ? 'destructive' : 'default'}
@@ -82,7 +85,7 @@ export function ConfirmDialog({
               onConfirm()
             }}
           >
-            {busy ? 'Procesando…' : confirmLabel}
+            {busy ? t('common.processing') : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,3 +1,5 @@
+import type { Translate } from '@/lib/i18n/translate'
+
 export interface ReleaseChangeConfig {
   preserveMessageIDs: boolean
   returnPath: string
@@ -24,21 +26,22 @@ export interface ReleaseChange {
  */
 export function describeReleaseChanges(
   config: ReleaseChangeConfig,
+  t: Translate,
 ): ReleaseChange[] {
   const changes: ReleaseChange[] = [
     {
       label: 'Date',
-      detail: 'Se reescribe con la fecha y hora del reenvío.',
+      detail: t('message.release.change.date'),
     },
     {
       label: 'Bcc',
-      detail: 'Se elimina; no se reenvía la copia oculta.',
+      detail: t('message.release.change.bcc'),
     },
     {
       label: 'Message-ID',
       detail: config.preserveMessageIDs
-        ? 'Se conserva el Message-ID original.'
-        : 'Se reescribe con un Message-ID nuevo.',
+        ? t('message.release.change.messageIdPreserved')
+        : t('message.release.change.messageIdRewritten'),
     },
   ]
 
@@ -46,7 +49,7 @@ export function describeReleaseChanges(
   if (returnPath) {
     changes.push({
       label: 'Return-Path',
-      detail: `Se fuerza a ${returnPath}.`,
+      detail: t('message.release.change.returnPath', { value: returnPath }),
     })
   }
 
@@ -54,7 +57,7 @@ export function describeReleaseChanges(
   if (overrideFrom) {
     changes.push({
       label: 'From',
-      detail: `Se sustituye por ${overrideFrom}.`,
+      detail: t('message.release.change.overrideFrom', { value: overrideFrom }),
     })
   }
 

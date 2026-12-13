@@ -29,6 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HeadersPanel } from '@/components/HeadersPanel'
 import { MessageHeader } from '@/components/MessageHeader'
+import { useI18n } from '@/app/i18n-context'
 import { mailpitMessageUrl, previewUrl, rawUrl } from '@/api/urls'
 import type {
   MailpitHeaders,
@@ -81,8 +82,10 @@ export interface MessagePreviewProps {
 }
 
 function SourceSkeleton() {
+  const { t } = useI18n()
+
   return (
-    <div className="space-y-2 p-4" role="status" aria-label="Cargando fuente">
+    <div className="space-y-2 p-4" role="status" aria-label={t('message.source.loading')}>
       <Skeleton className="h-3 w-1/2" />
       <Skeleton className="h-3 w-2/3" />
       <Skeleton className="h-40 w-full" />
@@ -119,8 +122,9 @@ export function MessagePreview({
   onRetry,
   onRetrySource,
 }: MessagePreviewProps) {
+  const { t } = useI18n()
   const messageId = detail?.ID ?? summary?.ID ?? null
-  const subject = detail?.Subject ?? summary?.Subject ?? '(sin asunto)'
+  const subject = detail?.Subject ?? summary?.Subject ?? t('message.noSubject')
   const attachments = detail?.Attachments ?? []
   const resetKey = `${messageId ?? 'none'}:${previewKey}`
   const [allowedImages, setAllowedImages] = useState<{
@@ -133,11 +137,11 @@ export function MessagePreview({
     return (
       <section
         className="wb-panel wb-preview flex h-full min-h-0 flex-col"
-        aria-label="Vista previa del mensaje"
+        aria-label={t('message.preview.label')}
       >
         <ErrorState
           className="flex-1"
-          title="No se pudo abrir el mensaje"
+          title={t('message.preview.errorTitle')}
           message={error}
           onRetry={onRetry}
           onBack={onBackToMailbox}
@@ -148,7 +152,7 @@ export function MessagePreview({
 
   if (!messageId) {
     return (
-      <section className="wb-panel wb-preview flex h-full min-h-0 flex-col" aria-label="Vista previa del mensaje">
+      <section className="wb-panel wb-preview flex h-full min-h-0 flex-col" aria-label={t('message.preview.label')}>
         {loading ? (
           <div className="space-y-3 p-6">
             <Skeleton className="h-4 w-1/2" />
@@ -162,9 +166,9 @@ export function MessagePreview({
                 <EmptyMedia variant="icon">
                   <MailOpen />
                 </EmptyMedia>
-                <EmptyTitle>Selecciona un mensaje</EmptyTitle>
+                <EmptyTitle>{t('message.preview.emptyTitle')}</EmptyTitle>
                 <EmptyDescription>
-                  Elige un correo de la lista para ver su contenido, headers y adjuntos.
+                  {t('message.preview.emptyDescription')}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -181,16 +185,16 @@ export function MessagePreview({
         <SourcePanel
           code={detail?.HTML ?? ''}
           language="xml"
-          label="HTML fuente"
+          label={t('message.source.html')}
           downloadHref={rawUrl(messageId)}
-          downloadLabel="Descargar .eml"
+          downloadLabel={t('message.action.downloadEml')}
         />
       </Suspense>
     ) : source === 'text' || source === 'raw' ? (
       sourceError && sourceCode === null ? (
         <ErrorState
           className="flex-1"
-          title="No se pudo cargar la fuente"
+          title={t('message.source.errorTitle')}
           message={sourceError}
           onRetry={onRetrySource}
         />
@@ -205,7 +209,7 @@ export function MessagePreview({
                 {sourceError}
               </span>
               <Button variant="ghost" size="xs" onClick={onRetrySource}>
-                Reintentar
+                {t('common.retry')}
               </Button>
             </div>
           ) : null}
@@ -216,9 +220,9 @@ export function MessagePreview({
               <SourcePanel
                 code={sourceCode ?? ''}
                 language="plaintext"
-                label={isRaw ? 'Raw' : 'Texto'}
+                label={isRaw ? t('message.source.raw') : t('message.source.text')}
                 downloadHref={isRaw ? rawUrl(messageId) : undefined}
-                downloadLabel={isRaw ? 'Descargar .eml' : undefined}
+                downloadLabel={isRaw ? t('message.action.downloadEml') : undefined}
               />
             </Suspense>
           )}
@@ -229,7 +233,7 @@ export function MessagePreview({
   return (
     <section
       className="wb-panel wb-preview flex h-full min-h-0 flex-col"
-      aria-label={`Vista previa del mensaje: ${subject}`}
+      aria-label={t('message.preview.labelWithSubject', { subject })}
     >
       <MessageHeader
         summary={summary}
@@ -251,11 +255,11 @@ export function MessagePreview({
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5">
           <TabsList variant="line" className="h-8">
-            <TabsTrigger value="preview">Vista previa</TabsTrigger>
-            <TabsTrigger value="headers">Headers</TabsTrigger>
-            <TabsTrigger value="checks">Checks</TabsTrigger>
+            <TabsTrigger value="preview">{t('message.tab.preview')}</TabsTrigger>
+            <TabsTrigger value="headers">{t('message.tab.headers')}</TabsTrigger>
+            <TabsTrigger value="checks">{t('message.tab.checks')}</TabsTrigger>
             <TabsTrigger value="attachments">
-              Adjuntos
+              {t('message.tab.attachments')}
               {attachments.length > 0 ? (
                 <span className="font-mono text-[10px] tabular-nums">{attachments.length}</span>
               ) : null}
@@ -265,14 +269,14 @@ export function MessagePreview({
           <div className="flex items-center gap-1.5">
             {tab === 'preview' ? (
               <Select value={source} onValueChange={(value) => onSourceChange(value as SourceMode)}>
-                <SelectTrigger size="sm" className="h-7 w-[150px] text-xs" aria-label="Fuente del mensaje">
+                <SelectTrigger size="sm" className="h-7 w-[150px] text-xs" aria-label={t('message.source.label')}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="rendered">Renderizado</SelectItem>
-                  <SelectItem value="html">HTML fuente</SelectItem>
-                  <SelectItem value="text">Texto</SelectItem>
-                  <SelectItem value="raw">Raw</SelectItem>
+                  <SelectItem value="rendered">{t('message.source.rendered')}</SelectItem>
+                  <SelectItem value="html">{t('message.source.html')}</SelectItem>
+                  <SelectItem value="text">{t('message.source.text')}</SelectItem>
+                  <SelectItem value="raw">{t('message.source.raw')}</SelectItem>
                 </SelectContent>
               </Select>
             ) : null}
@@ -285,18 +289,18 @@ export function MessagePreview({
                 onValueChange={(value) => {
                   if (value) onDeviceChange(value as Device)
                 }}
-                aria-label="Ancho de la vista previa"
+                aria-label={t('message.device.groupLabel')}
               >
-                <ToggleGroupItem value="mobile" aria-label="Vista móvil" title="Vista móvil">
+                <ToggleGroupItem value="mobile" aria-label={t('message.device.mobile')} title={t('message.device.mobile')}>
                   <Smartphone />
                 </ToggleGroupItem>
-                <ToggleGroupItem value="tablet" aria-label="Vista tablet" title="Vista tablet">
+                <ToggleGroupItem value="tablet" aria-label={t('message.device.tablet')} title={t('message.device.tablet')}>
                   <Tablet />
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="desktop"
-                  aria-label="Vista escritorio"
-                  title="Vista escritorio"
+                  aria-label={t('message.device.desktop')}
+                  title={t('message.device.desktop')}
                 >
                   <Monitor />
                 </ToggleGroupItem>
@@ -306,8 +310,8 @@ export function MessagePreview({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Actualizar vista previa"
-              title="Actualizar vista previa"
+              aria-label={t('message.action.refresh')}
+              title={t('message.action.refresh')}
               onClick={onRefresh}
             >
               <RefreshCw className={loading ? 'animate-spin' : undefined} />
@@ -322,7 +326,9 @@ export function MessagePreview({
           >
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ImageOff className="size-3.5" />
-              {allowRemote ? 'Imágenes remotas cargadas' : 'Imágenes remotas bloqueadas'}
+              {allowRemote
+                ? t('message.remoteImages.loaded')
+                : t('message.remoteImages.blocked')}
             </span>
             <span className="flex items-center gap-1">
               {allowRemote ? (
@@ -331,7 +337,7 @@ export function MessagePreview({
                   size="xs"
                   onClick={() => setAllowedImages({ key: resetKey, value: false })}
                 >
-                  Volver a bloquear
+                  {t('message.remoteImages.block')}
                 </Button>
               ) : (
                 <Button
@@ -339,7 +345,7 @@ export function MessagePreview({
                   size="xs"
                   onClick={() => setAllowedImages({ key: resetKey, value: true })}
                 >
-                  Cargar imágenes
+                  {t('message.remoteImages.load')}
                 </Button>
               )}
               <Button asChild variant="ghost" size="xs">
@@ -348,7 +354,7 @@ export function MessagePreview({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Abrir en Mailpit
+                  {t('message.action.openInMailpit')}
                 </a>
               </Button>
             </span>
@@ -362,14 +368,16 @@ export function MessagePreview({
           {source === 'rendered' ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <p className="shrink-0 px-3 py-1.5 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
-                Preview en sandbox ·{' '}
-                {allowRemote ? 'imágenes remotas permitidas' : 'recursos remotos bloqueados'}
+                {t('message.preview.sandbox')}{' '}
+                {allowRemote
+                  ? t('message.preview.remoteAllowed')
+                  : t('message.preview.remoteBlocked')}
               </p>
               <div className="wb-mail-shell min-h-0 flex-1" data-device={device}>
                 <iframe
                   key={`${messageId}-${previewKey}-${allowRemote ? 'remote' : 'blocked'}`}
                   className="wb-mail-frame animate-in fade-in-0 duration-[var(--wb-motion-overlay)]"
-                  title={`Vista previa del correo ${subject}`}
+                  title={t('message.preview.frameTitle', { subject })}
                   src={previewUrl(messageId, allowRemote)}
                   sandbox="allow-popups"
                 />
@@ -397,7 +405,7 @@ export function MessagePreview({
                 role="status"
                 className="p-4 font-mono text-[10px] tracking-[0.12em] uppercase text-muted-foreground"
               >
-                Cargando checks…
+                {t('message.checks.loading')}
               </div>
             }
           >

@@ -21,10 +21,11 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ErrorState'
+import { useI18n } from '@/app/i18n-context'
 import { usePreferences } from '@/app/preferences-context'
 import { PAGE_SIZES } from '../hooks/useMailboxParams'
 import type { MailpitMessageSummary } from '@/api/types'
-import { addressName, formatListDate, formatSize, pluralize } from '@/lib/format'
+import { addressName, formatListDate, formatSize } from '@/lib/format'
 import { projectTag, tagColor, tagLabel, UNASSIGNED } from '@/lib/tags'
 
 export interface InboxListProps {
@@ -90,6 +91,7 @@ export function InboxList({
   onClearSearch,
 }: InboxListProps) {
   const { preferences } = usePreferences()
+  const { locale, plural, t } = useI18n()
   const showEmpty = !loading && messages.length === 0 && !error
   const showError = !loading && messages.length === 0 && error
 
@@ -114,35 +116,44 @@ export function InboxList({
   const bulk = newIds.size > 3 || newIds.size >= messages.length
 
   const emptyTitle = hasQuery
-    ? 'Sin resultados'
+    ? t('mailbox.empty.searchTitle')
     : activeTag === UNASSIGNED
-      ? 'No hay mensajes sin proyecto'
+      ? t('mailbox.empty.unassignedTitle')
       : activeTag
-        ? `Sin correos en ${tagLabel(activeTag)}`
-        : 'Bandeja vacía'
+        ? t('mailbox.empty.tagTitle', { tag: tagLabel(activeTag) })
+        : t('mailbox.empty.inboxTitle')
 
   const emptyDescription = hasQuery ? (
-    'Ajusta la búsqueda o límpiala para ver el resto de la bandeja.'
+    t('mailbox.empty.searchDescription')
   ) : activeTag === UNASSIGNED ? (
-    'Los correos sin tag de proyecto, o con un tag desconocido, aparecen aquí.'
+    t('mailbox.empty.unassignedDescription')
   ) : activeTag ? (
     <>
-      Envía un correo a <span className="font-mono">{smtpAddress}</span> con{' '}
-      <span className="font-mono">X-Tags: {activeTag}</span> y aparecerá aquí.
+      {t('mailbox.empty.tagBefore')}{' '}
+      <span className="font-mono">{smtpAddress}</span>{' '}
+      {t('mailbox.empty.tagMiddle')}{' '}
+      <span className="font-mono">X-Tags: {activeTag}</span>{' '}
+      {t('mailbox.empty.tagAfter')}
     </>
   ) : (
     <>
-      Envía un correo a <span className="font-mono">{smtpAddress}</span>. Si quieres separarlo por
-      proyecto, añade <span className="font-mono">X-Tags: wb.project.&lt;slug&gt;</span>.
+      {t('mailbox.empty.inboxBefore')}{' '}
+      <span className="font-mono">{smtpAddress}</span>
+      {t('mailbox.empty.inboxMiddle')}{' '}
+      <span className="font-mono">X-Tags: wb.project.&lt;slug&gt;</span>
+      {t('mailbox.empty.inboxAfter')}
     </>
   )
 
   return (
-    <section className="wb-panel wb-message-list flex h-full min-h-0 flex-col" aria-label="Lista de mensajes">
+    <section
+      className="wb-panel wb-message-list flex h-full min-h-0 flex-col"
+      aria-label={t('mailbox.list.label')}
+    >
       <header className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
           <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-            Mensajes
+            {t('mailbox.list.heading')}
           </span>
           <span className="font-mono text-xs tabular-nums">{total}</span>
         </div>
@@ -150,7 +161,10 @@ export function InboxList({
 
       {windowGuard ? (
         <p className="shrink-0 border-b border-border px-3 py-1.5 text-[10px] text-muted-foreground">
-          Viendo los {windowGuard.shown} más recientes de {windowGuard.total} mensajes
+          {t('mailbox.list.windowGuard', {
+            shown: windowGuard.shown,
+            total: windowGuard.total,
+          })}
         </p>
       ) : null}
 
@@ -158,16 +172,16 @@ export function InboxList({
         <Alert className="m-2 shrink-0 py-2">
           <AlertTriangle className="size-3.5" />
           <AlertDescription className="flex items-center gap-2 text-xs">
-            No se pudo actualizar. Mostrando la última lista.
+            {t('mailbox.list.stale')}
             <Button variant="link" size="xs" onClick={onRetry}>
-              Reintentar
+              {t('common.retry')}
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
 
       <ScrollArea className="min-h-0 flex-1">
-        <div role="listbox" aria-label="Mensajes" aria-busy={loading}>
+        <div role="listbox" aria-label={t('mailbox.list.heading')} aria-busy={loading}>
           {loading && messages.length === 0 ? <SkeletonRows /> : null}
 
           {showEmpty ? (
@@ -183,7 +197,7 @@ export function InboxList({
                 {hasQuery ? (
                   <EmptyContent>
                     <Button variant="outline" size="sm" onClick={onClearSearch}>
-                      Limpiar búsqueda
+                      {t('mailbox.search.clear')}
                     </Button>
                   </EmptyContent>
                 ) : null}
@@ -194,14 +208,14 @@ export function InboxList({
           {showError ? (
             <ErrorState
               className="min-h-[280px]"
-              title="No se pudo cargar la bandeja"
+              title={t('mailbox.list.errorTitle')}
               message={error}
               onRetry={onRetry}
             />
           ) : null}
 
           {messages.map((message, index) => {
-            const subject = message.Subject || '(sin asunto)'
+            const subject = message.Subject || t('mailbox.row.noSubject')
             const selected = message.ID === selectedId
             const tag = projectTag(message.Tags)
 
@@ -225,7 +239,7 @@ export function InboxList({
                     {message.Read ? null : (
                       <>
                         <span className="wb-unread-dot" aria-hidden="true" />
-                        <span className="visually-hidden">sin leer</span>
+                        <span className="visually-hidden">{t('mailbox.row.unread')}</span>
                       </>
                     )}
                     <span className="wb-message-row__name">{addressName(message.From)}</span>
@@ -234,11 +248,13 @@ export function InboxList({
                     {message.Attachments > 0 ? (
                       <Paperclip
                         className="size-3"
-                        aria-label={`${message.Attachments} ${pluralize(message.Attachments, 'adjunto', 'adjuntos')}`}
+                        aria-label={plural('mailbox.attachments', message.Attachments)}
                       />
                     ) : null}
                     <span>{formatSize(message.Size)}</span>
-                    <span>{formatListDate(message.Created, preferences.timeZone)}</span>
+                    <span>
+                      {formatListDate(message.Created, locale, preferences.timeZone)}
+                    </span>
                   </span>
                 </span>
 
@@ -246,7 +262,7 @@ export function InboxList({
 
                 <span className="wb-message-row__bottom">
                   <span className="wb-message-row__snippet">
-                    {message.Snippet || 'Sin vista previa.'}
+                    {message.Snippet || t('mailbox.row.noSnippet')}
                   </span>
                   {tag ? (
                     <Badge
@@ -265,7 +281,7 @@ export function InboxList({
                       className="shrink-0 gap-1 px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
                     >
                       <AlertTriangle className="size-2.5" />
-                      Sin proyecto
+                      {t('mailbox.row.noProject')}
                     </Badge>
                   )}
                 </span>
@@ -277,18 +293,26 @@ export function InboxList({
 
       <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-t border-border px-3 py-2">
         <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
-          {rangeStart}–{rangeEnd} de {total}
+          {t('mailbox.footer.range', {
+            start: rangeStart,
+            end: rangeEnd,
+            total,
+          })}
         </span>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Select value={String(pageSize)} onValueChange={(value) => onPageSize(Number(value))}>
-            <SelectTrigger size="sm" className="h-7 w-[118px] text-xs" aria-label="Mensajes por página">
+            <SelectTrigger
+              size="sm"
+              className="h-7 w-[118px] text-xs"
+              aria-label={t('mailbox.footer.pageSizeLabel')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZES.map((size) => (
                 <SelectItem key={size} value={String(size)}>
-                  {size} por página
+                  {t('mailbox.footer.perPage', { size })}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -296,7 +320,7 @@ export function InboxList({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Página anterior"
+            aria-label={t('mailbox.footer.previous')}
             disabled={!canPrev}
             onClick={onPrev}
           >
@@ -305,7 +329,7 @@ export function InboxList({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Página siguiente"
+            aria-label={t('mailbox.footer.next')}
             disabled={!canNext}
             onClick={onNext}
           >

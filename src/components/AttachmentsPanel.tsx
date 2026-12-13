@@ -37,6 +37,7 @@ import type {
   MailpitAttachment,
   MailpitAttachmentChecksums,
 } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import { formatSize } from '@/lib/format'
 
 interface ChecksumEntry {
@@ -76,8 +77,8 @@ function isPlainText(contentType: string): boolean {
   )
 }
 
-function attachmentName(attachment: MailpitAttachment): string {
-  return attachment.FileName || 'Adjunto'
+function attachmentName(attachment: MailpitAttachment, fallback: string): string {
+  return attachment.FileName || fallback
 }
 
 function AttachmentThumb({
@@ -123,7 +124,8 @@ function AttachmentPreview({
   copiedKey,
   onCopyChecksum,
 }: AttachmentPreviewProps) {
-  const name = attachmentName(attachment)
+  const { t } = useI18n()
+  const name = attachmentName(attachment, t('message.attachmentFallback'))
   const href = attachmentUrl(messageId, attachment.PartID)
   const entries = checksumEntries(attachment.Checksums)
   const image = isImage(attachment.ContentType)
@@ -146,13 +148,13 @@ function AttachmentPreview({
           {image ? (
             <img
               src={href}
-              alt={`Vista previa de ${name}`}
+              alt={t('message.attachments.previewOfNamed', { name })}
               className="max-h-full max-w-full object-contain"
             />
           ) : pdf || text ? (
             <iframe
               src={href}
-              title={`Vista previa de ${name}`}
+              title={t('message.attachments.previewOfNamed', { name })}
               sandbox=""
               referrerPolicy="no-referrer"
               className="size-full min-h-[45vh] rounded-md border border-border bg-white"
@@ -163,9 +165,9 @@ function AttachmentPreview({
                 <EmptyMedia variant="icon">
                   <EyeOff />
                 </EmptyMedia>
-                <EmptyTitle>Sin vista previa</EmptyTitle>
+                <EmptyTitle>{t('message.attachments.noPreviewTitle')}</EmptyTitle>
                 <EmptyDescription>
-                  Este tipo de archivo no se puede previsualizar. Descárgalo para abrirlo.
+                  {t('message.attachments.noPreviewDescription')}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -174,10 +176,12 @@ function AttachmentPreview({
 
         <div className="shrink-0 border-t border-border px-4 py-3">
           <p className="mb-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-            Integridad
+            {t('message.attachments.integrity')}
           </p>
           {entries.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">Sin checksums disponibles.</p>
+            <p className="text-[11px] text-muted-foreground">
+              {t('message.attachments.noChecksums')}
+            </p>
           ) : (
             <dl className="space-y-1">
               {entries.map((entry) => {
@@ -198,8 +202,16 @@ function AttachmentPreview({
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={copied ? `${entry.label} copiado` : `Copiar ${entry.label}`}
-                      title={copied ? 'Copiado' : `Copiar ${entry.label}`}
+                      aria-label={
+                        copied
+                          ? t('message.attachments.copiedNamed', { label: entry.label })
+                          : t('message.attachments.copyNamed', { label: entry.label })
+                      }
+                      title={
+                        copied
+                          ? t('message.attachments.copied')
+                          : t('message.attachments.copyNamed', { label: entry.label })
+                      }
                       onClick={() => onCopyChecksum(entry.value, copyKey)}
                     >
                       {copied ? <Check /> : <Copy />}
@@ -216,7 +228,7 @@ function AttachmentPreview({
         <Button asChild variant="outline">
           <a href={href} download>
             <Download data-icon="inline-start" />
-            Descargar {name}
+            {t('message.attachments.downloadNamed', { name })}
           </a>
         </Button>
       </SheetFooter>
@@ -230,6 +242,7 @@ export interface AttachmentsPanelProps {
 }
 
 export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelProps) {
+  const { t } = useI18n()
   const [preview, setPreview] = useState<MailpitAttachment | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
@@ -258,8 +271,10 @@ export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelPro
             <EmptyMedia variant="icon">
               <Paperclip />
             </EmptyMedia>
-            <EmptyTitle>Sin adjuntos</EmptyTitle>
-            <EmptyDescription>Este mensaje no incluye archivos adjuntos.</EmptyDescription>
+            <EmptyTitle>{t('message.attachments.emptyTitle')}</EmptyTitle>
+            <EmptyDescription>
+              {t('message.attachments.emptyDescription')}
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
@@ -270,7 +285,10 @@ export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelPro
     <>
       <ul className="max-h-full overflow-y-auto">
         {attachments.map((attachment) => {
-          const name = attachmentName(attachment)
+          const name = attachmentName(
+            attachment,
+            t('message.attachmentFallback'),
+          )
           const checksum = preferredChecksum(attachment.Checksums)
           return (
             <li
@@ -282,7 +300,7 @@ export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelPro
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={`Previsualizar ${name}`}
+                aria-label={t('message.attachments.previewNamed', { name })}
                 onClick={() => openPreview(attachment)}
               >
                 <span className="block truncate text-sm" title={name}>
@@ -298,8 +316,8 @@ export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelPro
                 <a
                   href={attachmentUrl(messageId, attachment.PartID)}
                   download
-                  aria-label={`Descargar ${name}`}
-                  title={`Descargar ${name}`}
+                  aria-label={t('message.attachments.downloadNamed', { name })}
+                  title={t('message.attachments.downloadNamed', { name })}
                 >
                   <Download />
                 </a>
@@ -310,8 +328,8 @@ export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelPro
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={`Acciones de ${name}`}
-                    title={`Acciones de ${name}`}
+                    aria-label={t('message.attachments.actionsNamed', { name })}
+                    title={t('message.attachments.actionsNamed', { name })}
                   >
                     <MoreHorizontal />
                   </Button>
@@ -319,22 +337,22 @@ export function AttachmentsPanel({ messageId, attachments }: AttachmentsPanelPro
                 <DropdownMenuContent align="end" className="w-52">
                   <DropdownMenuItem onSelect={() => openPreview(attachment)}>
                     <Eye />
-                    Previsualizar
+                    {t('message.attachments.preview')}
                   </DropdownMenuItem>
                   {checksum ? (
                     <DropdownMenuItem
-                      title="Copiar SHA-256 (o el checksum disponible)"
+                      title={t('message.attachments.copyChecksumTitle')}
                       onSelect={() => void copyChecksum(checksum, attachment.PartID)}
                     >
                       <Copy />
-                      Copiar checksum
+                      {t('message.attachments.copyChecksum')}
                     </DropdownMenuItem>
                   ) : null}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <a href={attachmentUrl(messageId, attachment.PartID)} download>
                       <Download />
-                      Descargar
+                      {t('message.attachments.download')}
                     </a>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
