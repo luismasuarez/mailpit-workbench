@@ -276,6 +276,10 @@ Reglas: un PR por tema, sin refactors mezclados, con test de regresión, `npm te
 
 ## 5. Checklist de “estable” y “listo para proponer”
 
+> Estado 2026-12-13: `LICENSE` MIT, aviso de terceros, marca “no oficial” y CI de `pnpm check` +
+> `pnpm test` resueltos. Quedan E2E, proxy/Docker, demo, OpenAPI v1.35.1, fuentes self-hosted y
+> v1.0.0 antes de la propuesta formal.
+
 | Área | Criterio | Cómo se verifica |
 |---|---|---|
 | Alcance | S8–S11 cerrados o descartados; sin features a medias | README + issues |

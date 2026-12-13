@@ -345,6 +345,11 @@ describe('MailpitSection', () => {
 
     expect(screen.getByText('Mailpit Workbench')).toBeInTheDocument()
     expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Proyecto comunitario no oficial. No está afiliado ni respaldado por Mailpit.',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText('Mailpit v1.34.1')).toBeInTheDocument()
 
     const docs = screen.getByRole('link', { name: /Documentación/ })
@@ -543,6 +548,11 @@ describe('Mailpit, Delivery and About in English', () => {
     expect(
       screen.getByText(
         'Versions and licenses of the pieces that make up the workbench.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Unofficial community project. Not affiliated with or endorsed by Mailpit.',
       ),
     ).toBeInTheDocument()
     expect(

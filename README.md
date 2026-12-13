@@ -1,8 +1,12 @@
 # Mailpit Workbench
 
+[![CI](https://github.com/luismasuarez/mailpit-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/luismasuarez/mailpit-workbench/actions/workflows/ci.yml)
+
 UI de escritorio para probar correo transaccional en local sobre [Mailpit](https://mailpit.axllent.org/).
 Mailpit sigue siendo el motor (SMTP, API, tags y preview); este workbench añade una bandeja
 legible con filtros por tag, lectura de HTML/fuente/headers, checks, composer y acciones seguras.
+
+> Proyecto comunitario no oficial. No está afiliado ni respaldado por Mailpit.
 
 Estado actual: **inbox-first y paridad funcional con Mailpit**. No hay registro de proyectos ni
 autenticación. Los tags `wb.project.*` de Mailpit son los proyectos: la barra lateral los detecta y
@@ -133,6 +137,14 @@ copia. Los adjuntos abren un sheet sólido de 640 px con pozo oscuro, checksums 
   revisión de `mi-proyecto/apps/console` y arquitectura objetivo del workbench.
 - [`docs/product/decision-log.md`](docs/product/decision-log.md): resolución de contradicciones y
   decisiones pendientes de aprobación. Es la fuente de verdad ante conflicto.
+
+## Licencia
+
+Este workbench se publica bajo la [licencia MIT](LICENSE). El inventario de dependencias de
+producción y de las fuentes web está en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+
+Mailpit es un proyecto aparte, mantenido por su propio autor y con su propia licencia MIT; este
+repositorio no redistribuye su código ni sus avisos.
 
 ## Reglas de producto
 
