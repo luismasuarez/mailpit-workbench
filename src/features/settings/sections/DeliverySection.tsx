@@ -1,10 +1,12 @@
 import { ExternalLink, Info } from 'lucide-react'
+import { useI18n } from '@/app/i18n-context'
 import { useWebUi } from '@/features/instance/queries'
 import { DefinitionList } from '../components/DefinitionList'
 import { SettingsSection } from '../components/SettingsSection'
 import { MAILPIT_DOCS_URL } from '../links'
 
 export function DeliverySection() {
+  const { t } = useI18n()
   const webuiQuery = useWebUi()
   const relay = webuiQuery.isSuccess ? webuiQuery.data.MessageRelay : null
   const relayEnabled = relay?.Enabled === true
@@ -12,8 +14,8 @@ export function DeliverySection() {
 
   return (
     <SettingsSection
-      title="Entrega"
-      description="Configuración efectiva del relay y límites de la instancia."
+      title={t('settings.section.delivery')}
+      description={t('settings.delivery.description')}
       provenance="mailpit-readonly"
     >
       {webuiQuery.isError ? (
@@ -28,13 +30,12 @@ export function DeliverySection() {
         >
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span className="font-sans">
-            No se pudo leer la configuración de entrega. Los valores aparecen
-            como no disponibles.
+            {t('settings.delivery.error')}
           </span>
         </div>
       ) : webuiQuery.isPending ? (
         <p className="mt-4 text-sm text-muted-foreground" role="status">
-          Leyendo configuración de entrega…
+          {t('settings.delivery.loading')}
         </p>
       ) : relay && !relayEnabled ? (
         <div
@@ -51,10 +52,11 @@ export function DeliverySection() {
             aria-hidden="true"
           />
           <div>
-            <p className="text-sm font-medium">Relay no configurado</p>
+            <p className="text-sm font-medium">
+              {t('settings.delivery.relayNotConfigured')}
+            </p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Se configura al arrancar Mailpit. Release no estará disponible en
-              esta instancia.
+              {t('settings.delivery.relayNotConfiguredDescription')}
             </p>
           </div>
         </div>
@@ -64,41 +66,41 @@ export function DeliverySection() {
         <DefinitionList
           items={[
             {
-              label: 'Servidor SMTP',
+              label: t('settings.delivery.smtpServer'),
               value: relay?.SMTPServer || '—',
               copyValue: relay?.SMTPServer || undefined,
             },
             {
-              label: 'Return-Path',
+              label: t('settings.delivery.returnPath'),
               value: relay?.ReturnPath || '—',
               copyValue: relay?.ReturnPath || undefined,
             },
             {
-              label: 'Allowlist',
+              label: t('settings.delivery.allowlist'),
               value: relay?.AllowedRecipients || '—',
               copyValue: relay?.AllowedRecipients || undefined,
             },
             {
-              label: 'Blocklist',
+              label: t('settings.delivery.blocklist'),
               value: relay?.BlockedRecipients || '—',
               copyValue: relay?.BlockedRecipients || undefined,
             },
             {
-              label: 'Override From',
+              label: t('settings.delivery.overrideFrom'),
               value: relay?.OverrideFrom || '—',
               copyValue: relay?.OverrideFrom || undefined,
             },
             {
-              label: 'Preserve Message IDs',
+              label: t('settings.delivery.preserveMessageIds'),
               value: relayValuesAvailable
                 ? relay.PreserveMessageIDs
-                  ? 'Sí'
-                  : 'No'
+                  ? t('settings.delivery.yes')
+                  : t('settings.delivery.no')
                 : '—',
               copyValue: relayValuesAvailable
                 ? relay.PreserveMessageIDs
-                  ? 'Sí'
-                  : 'No'
+                  ? t('settings.delivery.yes')
+                  : t('settings.delivery.no')
                 : undefined,
             },
           ]}
@@ -113,28 +115,27 @@ export function DeliverySection() {
           id="settings-delivery-not-published"
           className="text-sm font-semibold"
         >
-          Qué no se publica
+          {t('settings.delivery.notPublished')}
         </h3>
         <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-muted-foreground">
-          Mailpit no publica estos valores en la API de configuración; el
-          workbench no puede verificarlos ni cambiarlos.
+          {t('settings.delivery.notPublishedDescription')}
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>Autenticación SMTP</li>
-          <li>STARTTLS / TLS</li>
-          <li>Subject prefix</li>
-          <li>Auto-relay</li>
+          <li>{t('settings.delivery.notPublishedAuth')}</li>
+          <li>{t('settings.delivery.notPublishedTls')}</li>
+          <li>{t('settings.delivery.notPublishedSubjectPrefix')}</li>
+          <li>{t('settings.delivery.notPublishedAutoRelay')}</li>
         </ul>
         <a
           href={MAILPIT_DOCS_URL}
           target="_blank"
           rel="noreferrer"
-          title="Abrir la documentación de Mailpit en una nueva pestaña"
+          title={t('settings.delivery.docsTitle')}
           className="mt-3 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
         >
-          Documentación de Mailpit
+          {t('settings.delivery.docs')}
           <ExternalLink className="size-3.5" aria-hidden="true" />
-          <span className="visually-hidden"> (abre en una nueva pestaña)</span>
+          <span className="visually-hidden">{t('common.newTab')}</span>
         </a>
       </section>
     </SettingsSection>

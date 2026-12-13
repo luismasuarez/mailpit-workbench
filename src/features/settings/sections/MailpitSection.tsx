@@ -10,11 +10,14 @@ import { describeMailpitError } from '@/api/errors'
 import { keys } from '@/api/keys'
 import { MAILPIT_UI_URL } from '@/api/urls'
 import type { MailpitWebUiConfig } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import { ErrorState } from '@/components/ErrorState'
 import { StatusBadge, type StatusIcon, type StatusTone } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { useInfo, useWebUi } from '@/features/instance/queries'
 import { formatDuration, formatSize } from '@/lib/format'
+import type { Locale } from '@/lib/i18n/locale'
+import type { MessageKey, Translate } from '@/lib/i18n/translate'
 import { DefinitionList } from '../components/DefinitionList'
 import { SettingsSection } from '../components/SettingsSection'
 import { MAILPIT_DOCS_URL } from '../links'
@@ -29,17 +32,42 @@ interface CapabilityRow {
 
 const STATUS_BY_KIND: Record<
   CapabilityKind,
-  { label: string; tone: StatusTone; icon: StatusIcon }
+  { labelKey: MessageKey; tone: StatusTone; icon: StatusIcon }
 > = {
-  available: { label: 'Disponible', tone: 'success', icon: 'check' },
-  unavailable: { label: 'No disponible', tone: 'neutral', icon: 'minus' },
-  'not-configured': { label: 'No configurado', tone: 'warning', icon: 'warning' },
-  unknown: { label: 'Desconocido', tone: 'neutral', icon: 'help' },
+  available: {
+    labelKey: 'settings.mailpit.status.available',
+    tone: 'success',
+    icon: 'check',
+  },
+  unavailable: {
+    labelKey: 'settings.mailpit.status.unavailable',
+    tone: 'neutral',
+    icon: 'minus',
+  },
+  'not-configured': {
+    labelKey: 'settings.mailpit.status.notConfigured',
+    tone: 'warning',
+    icon: 'warning',
+  },
+  unknown: {
+    labelKey: 'settings.mailpit.status.unknown',
+    tone: 'neutral',
+    icon: 'help',
+  },
+}
+
+function statusFor(
+  kind: CapabilityKind,
+  t: Translate,
+): { label: string; tone: StatusTone; icon: StatusIcon } {
+  const status = STATUS_BY_KIND[kind]
+  return { label: t(status.labelKey), tone: status.tone, icon: status.icon }
 }
 
 function capabilityRows(
   webui: MailpitWebUiConfig | undefined,
   unknownReason: string | null,
+  t: Translate,
 ): CapabilityRow[] {
   const unknown = (): CapabilityRow[] =>
     [
@@ -47,12 +75,12 @@ function capabilityRows(
       'SpamAssassin',
       'Rspamd',
       'Chaos',
-      'Duplicados ignorados',
-      'Ocultar eliminar todo',
+      t('settings.mailpit.capability.duplicates'),
+      t('settings.mailpit.capability.hideDeleteAll'),
     ].map((label) => ({
       label,
       kind: 'unknown',
-      reason: unknownReason ?? 'No se pudo leer la configuración de Mailpit.',
+      reason: unknownReason ?? t('settings.mailpit.reason.unknown'),
     }))
 
   if (!webui || unknownReason) return unknown()
@@ -69,52 +97,53 @@ function capabilityRows(
       label: 'Relay',
       kind: relay ? 'available' : 'not-configured',
       reason: relay
-        ? 'Relay configurado en Mailpit.'
-        : 'Se configura al arrancar Mailpit. Release no estará disponible.',
+        ? t('settings.mailpit.reason.relayOn')
+        : t('settings.mailpit.reason.relayOff'),
     },
     {
       label: 'SpamAssassin',
       kind: spamAssassin ? 'available' : 'unavailable',
       reason: spamAssassin
-        ? 'SpamAssassin habilitado en Mailpit.'
-        : 'No habilitado en Mailpit; Checks › Spam no se ofrece.',
+        ? t('settings.mailpit.reason.spamAssassinOn')
+        : t('settings.mailpit.reason.spamOff'),
     },
     {
       label: 'Rspamd',
       kind: rspamd ? 'available' : 'unavailable',
       reason: rspamd
-        ? 'Rspamd habilitado en Mailpit.'
-        : 'No habilitado en Mailpit; Checks › Spam no se ofrece.',
+        ? t('settings.mailpit.reason.rspamdOn')
+        : t('settings.mailpit.reason.spamOff'),
     },
     {
       label: 'Chaos',
       kind: chaos ? 'available' : 'unavailable',
       reason: chaos
-        ? 'Chaos habilitado en Mailpit.'
-        : 'Chaos no está habilitado en el arranque de Mailpit.',
+        ? t('settings.mailpit.reason.chaosOn')
+        : t('settings.mailpit.reason.chaosOff'),
     },
     {
-      label: 'Duplicados ignorados',
+      label: t('settings.mailpit.capability.duplicates'),
       kind: duplicates ? 'available' : 'not-configured',
       reason: duplicates
-        ? 'Mailpit ignora mensajes con IDs duplicados.'
-        : 'Los mensajes con IDs duplicados se almacenan.',
+        ? t('settings.mailpit.reason.duplicatesOn')
+        : t('settings.mailpit.reason.duplicatesOff'),
     },
     {
-      label: 'Ocultar eliminar todo',
+      label: t('settings.mailpit.capability.hideDeleteAll'),
       kind: hideDeleteAll ? 'available' : 'not-configured',
       reason: hideDeleteAll
-        ? 'La acción global Eliminar todo está oculta.'
-        : 'La acción global Eliminar todo está disponible.',
+        ? t('settings.mailpit.reason.hideDeleteAllOn')
+        : t('settings.mailpit.reason.hideDeleteAllOff'),
     },
   ]
 }
 
-function count(value: number): string {
-  return value.toLocaleString('es')
+function count(value: number, locale: Locale): string {
+  return value.toLocaleString(locale)
 }
 
 export function MailpitSection() {
+  const { t, locale } = useI18n()
   const infoQuery = useInfo()
   const webuiQuery = useWebUi()
   const queryClient = useQueryClient()
@@ -162,19 +191,19 @@ export function MailpitSection() {
       ? 'success'
       : 'neutral'
   const connectionLabel = infoQuery.isError
-    ? 'Sin conexión'
+    ? t('settings.connection.disconnected')
     : infoQuery.isSuccess
-      ? 'Conectado'
-      : 'Conectando…'
+      ? t('settings.connection.connected')
+      : t('settings.connection.connecting')
   const connectionIcon: StatusIcon =
     connectionKind === 'error' ? 'x' : connectionKind === 'success' ? 'check' : 'help'
 
   const webuiUnknownReason = webuiQuery.isError
-    ? 'No se pudo leer la configuración de Mailpit.'
+    ? t('settings.mailpit.reason.unknown')
     : webuiQuery.isPending
-      ? 'Leyendo la configuración de Mailpit…'
+      ? t('settings.mailpit.reason.reading')
       : null
-  const capabilities = capabilityRows(webui, webuiUnknownReason)
+  const capabilities = capabilityRows(webui, webuiUnknownReason, t)
   const updateAvailable =
     info && info.LatestVersion && info.LatestVersion !== info.Version
 
@@ -182,8 +211,8 @@ export function MailpitSection() {
 
   return (
     <SettingsSection
-      title="Mailpit"
-      description="Estado, runtime y capacidades de la instancia configurada."
+      title={t('settings.section.mailpit')}
+      description={t('settings.mailpit.description')}
       provenance="mailpit-readonly"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-border-soft py-3">
@@ -195,18 +224,18 @@ export function MailpitSection() {
           onClick={() => void refresh()}
         >
           <RefreshCw className={isRefreshing ? 'animate-spin' : undefined} />
-          Actualizar
+          {t('settings.mailpit.refresh')}
         </Button>
         <Button asChild variant="outline" size="sm">
           <a
             href={MAILPIT_UI_URL}
             target="_blank"
             rel="noreferrer"
-            title="Abrir Mailpit en una nueva pestaña"
+            title={t('settings.mailpit.openTitle')}
           >
-            Abrir Mailpit
+            {t('settings.mailpit.open')}
             <ExternalLink className="size-3.5" />
-            <span className="visually-hidden"> (abre en una nueva pestaña)</span>
+            <span className="visually-hidden">{t('common.newTab')}</span>
           </a>
         </Button>
         <Button asChild variant="outline" size="sm">
@@ -214,15 +243,15 @@ export function MailpitSection() {
             href={MAILPIT_DOCS_URL}
             target="_blank"
             rel="noreferrer"
-            title="Abrir la documentación de Mailpit en una nueva pestaña"
+            title={t('settings.mailpit.docsTitle')}
           >
-            Documentación
+            {t('settings.mailpit.docs')}
             <ExternalLink className="size-3.5" />
-            <span className="visually-hidden"> (abre en una nueva pestaña)</span>
+            <span className="visually-hidden">{t('common.newTab')}</span>
           </a>
         </Button>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {isRefreshing ? 'Actualizando…' : ''}
+          {isRefreshing ? t('settings.mailpit.refreshing') : ''}
         </span>
       </div>
 
@@ -240,7 +269,9 @@ export function MailpitSection() {
         >
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span className="font-sans">
-            No se pudo actualizar. Datos de hace {formatDuration(ageSeconds)}.
+            {t('settings.mailpit.stale', {
+              age: formatDuration(ageSeconds),
+            })}
           </span>
           <Button
             type="button"
@@ -249,7 +280,7 @@ export function MailpitSection() {
             className="h-auto p-0 text-current"
             onClick={() => void refresh()}
           >
-            Reintentar
+            {t('common.retry')}
           </Button>
         </div>
       ) : null}
@@ -266,7 +297,9 @@ export function MailpitSection() {
         >
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span className="font-sans">
-            Actualización disponible: Mailpit {info.LatestVersion}.
+            {t('settings.mailpit.updateAvailable', {
+              version: info.LatestVersion,
+            })}
           </span>
         </div>
       ) : null}
@@ -274,13 +307,13 @@ export function MailpitSection() {
       {!info && infoQuery.isError ? (
         <ErrorState
           className="min-h-[220px]"
-          title="No se pudo cargar Mailpit"
-          message={describeMailpitError(infoQuery.error)}
+          title={t('settings.mailpit.errorTitle')}
+          message={describeMailpitError(infoQuery.error, undefined, t)}
           onRetry={() => void refresh()}
         />
       ) : !info ? (
         <p className="py-6 text-sm text-muted-foreground" role="status">
-          Cargando datos de Mailpit…
+          {t('settings.mailpit.loading')}
         </p>
       ) : (
         <div className="space-y-6 pt-4">
@@ -289,13 +322,13 @@ export function MailpitSection() {
               id="settings-mailpit-connection"
               className="text-sm font-semibold"
             >
-              Conexión
+              {t('settings.mailpit.connection')}
             </h3>
             <div className="mt-2">
               <DefinitionList
                 items={[
                   {
-                    label: 'Estado',
+                    label: t('settings.mailpit.label.status'),
                     value: (
                       <span aria-live="polite">
                         <StatusBadge
@@ -307,19 +340,37 @@ export function MailpitSection() {
                       </span>
                     ),
                   },
-                  { label: 'Versión', value: info.Version || '—' },
                   {
-                    label: 'Última versión',
+                    label: t('settings.mailpit.label.version'),
+                    value: info.Version || '—',
+                  },
+                  {
+                    label: t('settings.mailpit.label.latestVersion'),
                     value: info.LatestVersion || '—',
                   },
-                  { label: 'Label', value: label },
-                  { label: 'Ruta de base', value: info.Database || '—' },
-                  { label: 'Tamaño de base', value: formatSize(info.DatabaseSize) },
-                  { label: 'Mensajes', value: count(info.Messages) },
-                  { label: 'No leídos', value: count(info.Unread) },
                   {
-                    label: 'Tags',
-                    value: count(Object.keys(info.Tags).length),
+                    label: t('settings.mailpit.label.label'),
+                    value: label,
+                  },
+                  {
+                    label: t('settings.mailpit.label.database'),
+                    value: info.Database || '—',
+                  },
+                  {
+                    label: t('settings.mailpit.label.databaseSize'),
+                    value: formatSize(info.DatabaseSize),
+                  },
+                  {
+                    label: t('settings.mailpit.label.messages'),
+                    value: count(info.Messages, locale),
+                  },
+                  {
+                    label: t('settings.mailpit.label.unread'),
+                    value: count(info.Unread, locale),
+                  },
+                  {
+                    label: t('settings.mailpit.label.tags'),
+                    value: count(Object.keys(info.Tags).length, locale),
                   },
                 ]}
               />
@@ -328,36 +379,36 @@ export function MailpitSection() {
 
           <section aria-labelledby="settings-mailpit-runtime">
             <h3 id="settings-mailpit-runtime" className="text-sm font-semibold">
-              Runtime
+              {t('settings.mailpit.runtime')}
             </h3>
             <div className="mt-2">
               <DefinitionList
                 items={[
                   {
-                    label: 'Tiempo activo',
+                    label: t('settings.mailpit.label.uptime'),
                     value: formatDuration(info.RuntimeStats.Uptime),
                   },
                   {
-                    label: 'Memoria',
+                    label: t('settings.mailpit.label.memory'),
                     value: formatSize(info.RuntimeStats.Memory),
                   },
                   {
-                    label: 'Mensajes eliminados',
-                    value: count(info.RuntimeStats.MessagesDeleted),
+                    label: t('settings.mailpit.label.messagesDeleted'),
+                    value: count(info.RuntimeStats.MessagesDeleted, locale),
                   },
                   {
-                    label: 'SMTP aceptados',
-                    value: `${count(info.RuntimeStats.SMTPAccepted)} · ${formatSize(
+                    label: t('settings.mailpit.label.smtpAccepted'),
+                    value: `${count(info.RuntimeStats.SMTPAccepted, locale)} · ${formatSize(
                       info.RuntimeStats.SMTPAcceptedSize,
                     )}`,
                   },
                   {
-                    label: 'SMTP rechazados',
-                    value: count(info.RuntimeStats.SMTPRejected),
+                    label: t('settings.mailpit.label.smtpRejected'),
+                    value: count(info.RuntimeStats.SMTPRejected, locale),
                   },
                   {
-                    label: 'SMTP ignorados',
-                    value: count(info.RuntimeStats.SMTPIgnored),
+                    label: t('settings.mailpit.label.smtpIgnored'),
+                    value: count(info.RuntimeStats.SMTPIgnored, locale),
                   },
                 ]}
               />
@@ -369,11 +420,11 @@ export function MailpitSection() {
               id="settings-mailpit-capabilities"
               className="text-sm font-semibold"
             >
-              Capacidades
+              {t('settings.mailpit.capabilities')}
             </h3>
             <div className="mt-2 border-t border-border-soft">
               {capabilities.map((row) => {
-                const status = STATUS_BY_KIND[row.kind]
+                const status = statusFor(row.kind, t)
                 return (
                   <div
                     key={row.label}

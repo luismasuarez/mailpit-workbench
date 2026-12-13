@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
+import { useI18n } from '@/app/i18n-context'
 import { Button } from '@/components/ui/button'
 import {
   chaosSummary,
@@ -17,6 +18,7 @@ import { useCapabilities } from '@/features/instance/queries'
  * another client becomes visible without a reload.
  */
 export function ChaosBanner() {
+  const { t } = useI18n()
   const { chaosEnabled } = useCapabilities()
   const chaosQuery = useChaos({ enabled: chaosEnabled })
   const setChaos = useSetChaos()
@@ -30,10 +32,10 @@ export function ChaosBanner() {
     setError(null)
     try {
       await setChaos.mutateAsync(zeroChaosTriggers(triggers))
-      toast.success('Chaos desactivado: los tres triggers están a 0 %.')
+      toast.success(t('chaos.banner.toast.disabled'))
     } catch (reason) {
       setError(reason)
-      toast.error('No se pudo desactivar Chaos.')
+      toast.error(t('chaos.banner.toast.error'))
     }
   }
 
@@ -55,12 +57,12 @@ export function ChaosBanner() {
         aria-hidden="true"
       />
       <p className="min-w-0 font-mono text-[11px] leading-relaxed font-medium tracking-[0.02em] text-foreground">
-        {chaosSummary(triggers)}
+        {chaosSummary(triggers, t)}
       </p>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {error ? (
           <span className="text-xs text-destructive">
-            {describeMailpitError(error)}
+            {describeMailpitError(error, undefined, t)}
           </span>
         ) : null}
         <Button
@@ -72,7 +74,9 @@ export function ChaosBanner() {
           aria-busy={setChaos.isPending}
           onClick={() => void disableAll()}
         >
-          {setChaos.isPending ? 'Desactivando…' : 'Desactivar todo'}
+          {setChaos.isPending
+            ? t('chaos.banner.disabling')
+            : t('chaos.banner.disableAll')}
         </Button>
       </div>
     </div>

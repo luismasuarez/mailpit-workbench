@@ -34,8 +34,10 @@ function installFetchMock(initial: ChaosTriggers = makeChaos()) {
   return { fetchMock, server: () => server }
 }
 
-function renderChaos() {
-  return render(<ChaosSection />, { wrapper: createTestWrapper() })
+function renderChaos(locale: 'en' | 'es' = 'es') {
+  return render(<ChaosSection />, {
+    wrapper: createTestWrapper({ locale }),
+  })
 }
 
 function enableChaos() {
@@ -268,5 +270,116 @@ describe('ChaosSection form', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Chaos is not enabled')).toBeInTheDocument()
     expect(within(sender).getByLabelText('Probabilidad')).toHaveValue(75)
+  })
+})
+
+describe('ChaosSection in English', () => {
+  it('shows the disabled state in English', async () => {
+    installFetchMock()
+
+    renderChaos('en')
+
+    expect(
+      await screen.findByText('Chaos is not enabled in Mailpit'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Disabled')).toBeInTheDocument()
+    expect(
+      screen.getByText(/It cannot be enabled from this interface/),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the unknown state and retries in English', async () => {
+    capabilityState.chaosStatus = 'unknown'
+    installFetchMock()
+
+    renderChaos('en')
+
+    expect(
+      await screen.findByText('Could not read the Mailpit configuration'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Unknown')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(capabilityState.refetchWebUi).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders labels, validation, save and disable all in English', async () => {
+    enableChaos()
+    const { fetchMock } = installFetchMock(
+      makeChaos({
+        Sender: { ErrorCode: 451, Probability: 50 },
+      }),
+    )
+
+    renderChaos('en')
+
+    const sender = await senderGroup()
+    expect(within(sender).getByLabelText('Error code')).toHaveValue(451)
+    expect(within(sender).getByLabelText('Probability')).toHaveValue(50)
+    expect(
+      within(sender).getByRole('slider', {
+        name: 'Probability for Sender',
+      }),
+    ).toHaveAttribute('aria-valuetext', '50 percent')
+    expect(
+      within(sender).getByText('About 1 in 2 emails will receive a 451'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/The Mailpit API has no global switch/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Save changes' }),
+    ).toBeDisabled()
+    expect(screen.getByText('No pending changes.')).toBeInTheDocument()
+
+    const recipient = await screen.findByRole('group', { name: 'Recipient' })
+    fireEvent.change(within(sender).getByLabelText('Error code'), {
+      target: { value: '399' },
+    })
+    fireEvent.change(within(recipient).getByLabelText('Probability'), {
+      target: { value: '101' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      screen.getByText('The code must be an integer between 400 and 599.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'The probability must be an integer between 0 and 100.',
+      ),
+    ).toBeInTheDocument()
+
+    fireEvent.change(within(sender).getByLabelText('Error code'), {
+      target: { value: '550' },
+    })
+    fireEvent.change(within(recipient).getByLabelText('Probability'), {
+      target: { value: '25' },
+    })
+    expect(screen.getByText('There are unsaved changes.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT'),
+      ).toBe(true),
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Save changes' }),
+    ).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disable all' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT'),
+      ).toHaveLength(2),
+    )
+
+    expect(within(sender).getByText('Disabled')).toBeInTheDocument()
+    expect(
+      within(sender).getByRole('slider', {
+        name: 'Probability for Sender',
+      }),
+    ).toHaveAttribute('aria-valuetext', '0 percent')
   })
 })

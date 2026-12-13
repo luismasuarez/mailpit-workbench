@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { useI18n } from '@/app/i18n-context'
 import { Button } from '@/components/ui/button'
 
 export interface CopyValueProps {
@@ -8,6 +9,7 @@ export interface CopyValueProps {
 }
 
 export function CopyValue({ value, label }: CopyValueProps) {
+  const { t } = useI18n()
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -27,15 +29,21 @@ export function CopyValue({ value, label }: CopyValueProps) {
         type="button"
         variant="ghost"
         size="icon-xs"
-        aria-label={copied ? `${label} copiado` : `Copiar ${label}`}
-        title={copied ? 'Copiado' : `Copiar ${label}`}
+        aria-label={
+          copied
+            ? t('common.copiedNamed', { label })
+            : t('common.copyNamed', { label })
+        }
+        title={
+          copied ? t('common.copied') : t('common.copyNamed', { label })
+        }
         onClick={() => void copy()}
       >
         {copied ? <Check className="wb-icon-swap" /> : <Copy />}
       </Button>
       {copied ? (
         <span className="visually-hidden" role="status">
-          Copiado
+          {t('common.copied')}
         </span>
       ) : null}
     </span>

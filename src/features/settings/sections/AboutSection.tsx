@@ -1,5 +1,6 @@
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useI18n } from '@/app/i18n-context'
 import { Button } from '@/components/ui/button'
 import {
   Collapsible,
@@ -15,17 +16,19 @@ import {
 } from '../links'
 
 function ExternalLinkNote() {
-  return <span className="visually-hidden"> (abre en una nueva pestaña)</span>
+  const { t } = useI18n()
+  return <span className="visually-hidden">{t('common.newTab')}</span>
 }
 
 export function AboutSection() {
+  const { t } = useI18n()
   const info = useInfo()
   const mailpitVersion = info.data?.Version ?? '—'
 
   return (
     <SettingsSection
-      title="Acerca de"
-      description="Versiones y licencias de las piezas que forman el workbench."
+      title={t('settings.section.about')}
+      description={t('settings.about.description')}
     >
       <section
         aria-labelledby="settings-about-workbench"
@@ -52,9 +55,9 @@ export function AboutSection() {
               href={MAILPIT_DOCS_URL}
               target="_blank"
               rel="noreferrer"
-              title="Abrir la documentación de Mailpit en una nueva pestaña"
+              title={t('settings.about.docsTitle')}
             >
-              Documentación
+              {t('settings.about.docs')}
               <ExternalLink className="size-3.5" />
               <ExternalLinkNote />
             </a>
@@ -64,7 +67,7 @@ export function AboutSection() {
               href={MAILPIT_GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              title="Abrir el repositorio de Mailpit en una nueva pestaña"
+              title={t('settings.about.githubTitle')}
             >
               GitHub
               <ExternalLink className="size-3.5" />
@@ -76,7 +79,7 @@ export function AboutSection() {
               href={MAILPIT_OPENAPI_URL}
               target="_blank"
               rel="noreferrer"
-              title="Abrir el OpenAPI de Mailpit en una nueva pestaña"
+              title={t('settings.about.openapiTitle')}
             >
               OpenAPI
               <ExternalLink className="size-3.5" />
@@ -90,15 +93,15 @@ export function AboutSection() {
         <Collapsible>
           <CollapsibleTrigger asChild>
             <Button type="button" variant="ghost" size="sm" className="-ml-2">
-              Licencias
+              {t('settings.about.licenses')}
               <ChevronDown className="size-3.5" />
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
               <li>Mailpit · MIT</li>
-              <li>Mailpit Workbench · uso interno</li>
-              <li>Dependencias · ver package.json</li>
+              <li>{t('settings.about.licenseWorkbench')}</li>
+              <li>{t('settings.about.licenseDependencies')}</li>
             </ul>
           </CollapsibleContent>
         </Collapsible>
@@ -106,7 +109,7 @@ export function AboutSection() {
 
       <div className="pt-4">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link to="/ajustes/mailpit">Ver estado de runtime</Link>
+          <Link to="/ajustes/mailpit">{t('settings.about.runtimeStatus')}</Link>
         </Button>
       </div>
     </SettingsSection>
