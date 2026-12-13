@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SpamCheckKind } from '@/api/checks'
 import type { MailpitMessageDetail } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCapabilities } from '@/features/instance/queries'
 import { HtmlCheckPanel } from './checks/HtmlCheckPanel'
@@ -16,6 +17,7 @@ export interface ChecksTabProps {
 type CheckTab = 'html' | 'links' | 'spam'
 
 export function ChecksTab({ messageId, detail, loading }: ChecksTabProps) {
+  const { t } = useI18n()
   const capabilities = useCapabilities()
   const [tab, setTab] = useState<CheckTab>('html')
   const [requestedSpamKind, setRequestedSpamKind] =
@@ -42,12 +44,12 @@ export function ChecksTab({ messageId, detail, loading }: ChecksTabProps) {
       className="flex min-h-0 flex-1 flex-col gap-0"
     >
       <div className="shrink-0 border-b border-border px-3 py-1.5">
-        <TabsList aria-label="Sub-checks del mensaje" className="h-7 p-[3px]">
+        <TabsList aria-label={t('checks.tabs.label')} className="h-7 p-[3px]">
           <TabsTrigger value="html" className="h-6 px-2.5 text-xs">
             HTML
           </TabsTrigger>
           <TabsTrigger value="links" className="h-6 px-2.5 text-xs">
-            Enlaces
+            {t('checks.tabs.links')}
           </TabsTrigger>
           {spamAvailable ? (
             <TabsTrigger value="spam" className="h-6 px-2.5 text-xs">

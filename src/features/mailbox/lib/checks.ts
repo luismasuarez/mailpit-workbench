@@ -1,4 +1,6 @@
 import type { MailpitHtmlCheck, MailpitLink } from '@/api/types'
+import type { Locale } from '@/lib/i18n/locale'
+import type { Translate } from '@/lib/i18n/translate'
 
 export const PLATFORM_ORDER = [
   'windows',
@@ -18,8 +20,18 @@ const PLATFORM_LABELS: Record<string, string> = {
   macos: 'macOS',
   ios: 'iOS',
   android: 'Android',
-  'desktop-webmail': 'Webmail de escritorio',
-  'mobile-webmail': 'Webmail móvil',
+}
+
+// Only the webmail variants are localized: the rest are product names.
+const PLATFORM_LOCALIZED_LABELS: Record<string, Record<Locale, string>> = {
+  'desktop-webmail': {
+    es: 'Webmail de escritorio',
+    en: 'Desktop webmail',
+  },
+  'mobile-webmail': {
+    es: 'Webmail móvil',
+    en: 'Mobile webmail',
+  },
 }
 
 export interface PlatformOption {
@@ -33,6 +45,7 @@ export interface PlatformOption {
  */
 export function platformOptions(
   platforms: Record<string, string[]>,
+  locale: Locale = 'es',
 ): PlatformOption[] {
   const keys = Object.keys(platforms)
   const ordered = PLATFORM_ORDER.filter((key) => keys.includes(key))
@@ -41,7 +54,8 @@ export function platformOptions(
   )
   return [...ordered, ...extras.sort()].map((key) => ({
     key,
-    label: PLATFORM_LABELS[key] ?? key,
+    label:
+      PLATFORM_LOCALIZED_LABELS[key]?.[locale] ?? PLATFORM_LABELS[key] ?? key,
   }))
 }
 
@@ -111,32 +125,63 @@ export function computeHtmlScore(
   }
 }
 
-const percentFormatter = new Intl.NumberFormat('es', {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
-})
+const percentFormatters = new Map<Locale, Intl.NumberFormat>()
 
-export function formatPercent(value: number): string {
-  return `${percentFormatter.format(Number.isFinite(value) ? value : 0)} %`
+function percentFormatter(locale: Locale): Intl.NumberFormat {
+  let formatter = percentFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1,
+    })
+    percentFormatters.set(locale, formatter)
+  }
+  return formatter
 }
 
-const scoreFormatter = new Intl.NumberFormat('es', {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
-})
-
-const contributionFormatter = new Intl.NumberFormat('es', {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
-  signDisplay: 'exceptZero',
-})
-
-export function formatSpamValue(value: number): string {
-  return scoreFormatter.format(Number.isFinite(value) ? value : 0)
+export function formatPercent(value: number, locale: Locale = 'es'): string {
+  const formatted = percentFormatter(locale).format(
+    Number.isFinite(value) ? value : 0,
+  )
+  return locale === 'es' ? `${formatted} %` : `${formatted}%`
 }
 
-export function formatSpamScore(value: number): string {
-  return contributionFormatter.format(Number.isFinite(value) ? value : 0)
+const scoreFormatters = new Map<Locale, Intl.NumberFormat>()
+const contributionFormatters = new Map<Locale, Intl.NumberFormat>()
+
+function scoreFormatter(locale: Locale): Intl.NumberFormat {
+  let formatter = scoreFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1,
+    })
+    scoreFormatters.set(locale, formatter)
+  }
+  return formatter
+}
+
+function contributionFormatter(locale: Locale): Intl.NumberFormat {
+  let formatter = contributionFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1,
+      signDisplay: 'exceptZero',
+    })
+    contributionFormatters.set(locale, formatter)
+  }
+  return formatter
+}
+
+export function formatSpamValue(value: number, locale: Locale = 'es'): string {
+  return scoreFormatter(locale).format(Number.isFinite(value) ? value : 0)
+}
+
+export function formatSpamScore(value: number, locale: Locale = 'es'): string {
+  return contributionFormatter(locale).format(
+    Number.isFinite(value) ? value : 0,
+  )
 }
 
 export type LinkVerdictKind = 'pass' | 'info' | 'fail' | 'warning'
@@ -150,27 +195,41 @@ export interface LinkVerdict {
 const TIMEOUT_PATTERN = /timeout|timed out|deadline exceeded/i
 
 /** Maps Mailpit link results to PASS / INFO / FAIL / WARNING (D16). */
-export function linkVerdict(link: MailpitLink): LinkVerdict {
+export function linkVerdict(link: MailpitLink, t?: Translate): LinkVerdict {
   if (link.StatusCode >= 200 && link.StatusCode < 300) {
-    return { kind: 'pass', label: 'PASS', reason: link.Status || 'Correcto' }
+    return {
+      kind: 'pass',
+      label: 'PASS',
+      reason: link.Status || (t ? t('checks.links.reason.pass') : 'Correcto'),
+    }
   }
   if (link.StatusCode >= 300 && link.StatusCode < 400) {
-    return { kind: 'info', label: 'INFO', reason: link.Status || 'Redirección' }
+    return {
+      kind: 'info',
+      label: 'INFO',
+      reason: link.Status || (t ? t('checks.links.reason.redirect') : 'Redirección'),
+    }
   }
   if (link.StatusCode >= 400) {
-    return { kind: 'fail', label: 'FAIL', reason: link.Status || 'Error HTTP' }
+    return {
+      kind: 'fail',
+      label: 'FAIL',
+      reason: link.Status || (t ? t('checks.links.reason.httpError') : 'Error HTTP'),
+    }
   }
   if (TIMEOUT_PATTERN.test(link.Status)) {
     return {
       kind: 'warning',
       label: 'WARNING',
-      reason: link.Status || 'Tiempo de espera agotado',
+      reason:
+        link.Status ||
+        (t ? t('checks.links.reason.timeout') : 'Tiempo de espera agotado'),
     }
   }
   return {
     kind: 'warning',
     label: 'WARNING',
-    reason: link.Status || 'Sin respuesta',
+    reason: link.Status || (t ? t('checks.links.reason.noResponse') : 'Sin respuesta'),
   }
 }
 

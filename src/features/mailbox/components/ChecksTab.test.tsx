@@ -50,14 +50,19 @@ function selectCheckTab(name: string) {
   fireEvent.mouseDown(tab, { button: 0, ctrlKey: false })
 }
 
-function renderChecks(overrides: Partial<ChecksTabProps> = {}) {
+function renderChecks(
+  overrides: Partial<ChecksTabProps> = {},
+  locale: 'en' | 'es' = 'es',
+) {
   const props: ChecksTabProps = {
     messageId: 'msg-1',
     detail: makeDetail(),
     loading: false,
     ...overrides,
   }
-  return render(<ChecksTab {...props} />, { wrapper: createTestWrapper() })
+  return render(<ChecksTab {...props} />, {
+    wrapper: createTestWrapper({ locale }),
+  })
 }
 
 describe('ChecksTab HTML', () => {
@@ -161,6 +166,41 @@ describe('ChecksTab HTML', () => {
     ).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
+
+  it('renders the HTML check in English', async () => {
+    installFetchMock()
+
+    renderChecks({}, 'en')
+
+    expect(
+      await screen.findByRole('img', {
+        name: 'Supported 50.0%, partial 25.0%, not supported 25.0%',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Links' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('switch', { name: 'Platform macOS' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Recalculate' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Mailpit total with all platforms · 10 tests · 2 nodes.',
+      ),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Platform macOS' }))
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Supported 100.0%, partial 0.0%, not supported 0.0%',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Calculated with 1 result.'),
+    ).toBeInTheDocument()
+  })
 })
 
 describe('ChecksTab links', () => {
@@ -234,6 +274,45 @@ describe('ChecksTab links', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/localhost/)).toBeInTheDocument()
   })
+
+  it('renders the link check in English', async () => {
+    installFetchMock()
+
+    renderChecks({}, 'en')
+
+    await screen.findByRole('img', {
+      name: 'Supported 50.0%, partial 25.0%, not supported 25.0%',
+    })
+    selectCheckTab('Links')
+
+    expect(
+      screen.getByText('Links have not been checked yet'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Follow redirects (301/302)'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check links' }))
+
+    expect(
+      screen.getByRole('button', { name: 'Check again' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('PASS')).toBeInTheDocument()
+    expect(screen.getByText('4 links')).toBeInTheDocument()
+    expect(screen.getByText('2 errors')).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: 'Code' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: 'Result' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: 'Actions' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Open https://ok.test/' }),
+    ).toBeInTheDocument()
+  })
 })
 
 describe('ChecksTab spam', () => {
@@ -288,5 +367,30 @@ describe('ChecksTab spam', () => {
     expect(screen.getByText(/no un fallo del mensaje/i)).toBeInTheDocument()
     expect(screen.queryByText('SPAM')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
+
+  it('renders the spam check in English with localized numbers', async () => {
+    capabilityState.rspamd = true
+    installFetchMock()
+    renderChecks({}, 'en')
+
+    const spamTab = await screen.findByRole('tab', { name: 'Spam' })
+    fireEvent.mouseDown(spamTab, { button: 0, ctrlKey: false })
+
+    expect(await screen.findByText('SPAM')).toBeInTheDocument()
+    expect(screen.getByText('Spam score')).toBeInTheDocument()
+    expect(screen.getByText('threshold 5.0')).toBeInTheDocument()
+    expect(screen.getByText('Rules (2)')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', {
+        name: 'Score 6.5 above a threshold of 5.0',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Action recommended by Rspamd/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: 'Points' }),
+    ).toBeInTheDocument()
   })
 })

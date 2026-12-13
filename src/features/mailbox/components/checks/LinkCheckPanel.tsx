@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink, Link2 } from 'lucide-react'
 import { describeMailpitError } from '@/api/errors'
 import { keys } from '@/api/keys'
 import type { MailpitLink } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import { ErrorState } from '@/components/ErrorState'
 import {
   StatusBadge,
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui/table'
 import { useLinkCheck } from '../../hooks/useLinkCheck'
 import { linkVerdict, type LinkVerdictKind } from '../../lib/checks'
+import type { Translate } from '@/lib/i18n/translate'
 import { CheckRunning, SkippedCheck } from './CheckState'
 
 export interface LinkCheckPanelProps {
@@ -46,12 +48,14 @@ function LinkRow({
   link,
   copied,
   onCopy,
+  t,
 }: {
   link: MailpitLink
   copied: boolean
   onCopy: (url: string) => void
+  t: Translate
 }) {
-  const verdict = linkVerdict(link)
+  const verdict = linkVerdict(link, t)
   const style = VERDICT_STYLES[verdict.kind]
 
   return (
@@ -83,8 +87,8 @@ function LinkRow({
                   href={link.URL}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={`Abrir ${link.URL}`}
-                  title="Abrir enlace en una nueva pestaña"
+                  aria-label={t('checks.links.open', { url: link.URL })}
+                  title={t('checks.links.openTitle')}
                 >
                   <ExternalLink />
                 </a>
@@ -93,8 +97,14 @@ function LinkRow({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label={copied ? 'URL copiada' : `Copiar ${link.URL}`}
-                title={copied ? 'Copiado' : 'Copiar URL'}
+                aria-label={
+                  copied
+                    ? t('checks.links.copied')
+                    : t('checks.links.copy', { url: link.URL })
+                }
+                title={
+                  copied ? t('checks.links.copiedTitle') : t('checks.links.copyTitle')
+                }
                 onClick={() => onCopy(link.URL)}
               >
                 {copied ? <Check /> : <Copy />}
@@ -112,6 +122,7 @@ export function LinkCheckPanel({
   hasContent,
   loading,
 }: LinkCheckPanelProps) {
+  const { t, plural } = useI18n()
   const queryClient = useQueryClient()
   const [follow, setFollow] = useState(false)
   const [requested, setRequested] = useState(false)
@@ -147,7 +158,7 @@ export function LinkCheckPanel({
   }
 
   if (loading && !hasContent) {
-    return <CheckRunning label="Cargando el contenido del mensaje…" />
+    return <CheckRunning label={t('checks.loadingContent')} />
   }
 
   if (!hasContent) {
@@ -155,10 +166,10 @@ export function LinkCheckPanel({
       <SkippedCheck
         reason={
           <>
-            El mensaje no contiene HTML ni texto con enlaces que comprobar. Mailpit
-            no comprueba direcciones locales o privadas como{' '}
-            <code>localhost</code> o <code>127.0.0.1</code>: las marca como
-            bloqueadas (451).
+            {t('checks.links.skip.noContentBefore')}{' '}
+            <code>localhost</code> {t('checks.links.skip.noContentMiddle')}{' '}
+            <code>127.0.0.1</code>
+            {t('checks.links.skip.noContentAfter')}
           </>
         }
       />
@@ -169,7 +180,9 @@ export function LinkCheckPanel({
   const initialLoading = running && !query.data
   const refreshing = running && Boolean(query.data)
   const showResult = requested && Boolean(query.data) && !query.isPending
-  const error = query.error ? describeMailpitError(query.error, 'message') : null
+  const error = query.error
+    ? describeMailpitError(query.error, 'message', t)
+    : null
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" aria-busy={running}>
@@ -181,7 +194,7 @@ export function LinkCheckPanel({
             onCheckedChange={handleFollowChange}
           />
           <Label htmlFor="link-check-follow" className="text-xs font-normal">
-            Seguir redirecciones (301/302)
+            {t('checks.links.follow')}
           </Label>
         </div>
 
@@ -194,15 +207,15 @@ export function LinkCheckPanel({
           onClick={run}
         >
           <Link2 />
-          {requested ? 'Comprobar de nuevo' : 'Comprobar enlaces'}
+          {requested ? t('checks.links.checkAgain') : t('checks.links.check')}
         </Button>
       </div>
 
       {refreshing ? (
         <div className="shrink-0 border-b border-border-soft">
           <CheckRunning
-            label="Actualizando enlaces…"
-            description="Mostrando el último resultado mientras Mailpit responde."
+            label={t('checks.links.refreshing')}
+            description={t('checks.links.refreshingDescription')}
           />
         </div>
       ) : null}
@@ -213,10 +226,10 @@ export function LinkCheckPanel({
           className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-xs"
         >
           <span className="min-w-0 truncate" title={error}>
-            No se pudo actualizar; mostrando el resultado anterior: {error}
+            {t('checks.stale', { error })}
           </span>
           <Button variant="ghost" size="xs" onClick={() => void query.refetch()}>
-            Reintentar
+            {t('common.retry')}
           </Button>
         </div>
       ) : null}
@@ -224,23 +237,23 @@ export function LinkCheckPanel({
       {!requested ? (
         <div className="flex flex-1 items-center justify-center p-4">
           <div className="max-w-[52ch] text-center">
-            <p className="text-sm font-medium">Aún no se han comprobado los enlaces</p>
+            <p className="text-sm font-medium">
+              {t('checks.links.initialTitle')}
+            </p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              La comprobación se ejecuta en Mailpit, no en el navegador. Pulsa
-              «Comprobar enlaces» para lanzarla. Las direcciones locales o
-              privadas se marcan como bloqueadas, no se comprueban.
+              {t('checks.links.initialDescription')}
             </p>
           </div>
         </div>
       ) : initialLoading ? (
         <CheckRunning
-          label="Comprobando enlaces…"
-          description="Mailpit lanza una petición HEAD por enlace; puede tardar."
+          label={t('checks.links.checking')}
+          description={t('checks.links.checkingDescription')}
         />
       ) : query.isError && !query.data ? (
         <ErrorState
-          title="No se pudieron comprobar los enlaces"
-          message={error ?? describeMailpitError(query.error, 'message')}
+          title={t('checks.links.errorTitle')}
+          message={error ?? describeMailpitError(query.error, 'message', t)}
           onRetry={() => void query.refetch()}
         />
       ) : showResult && query.data ? (
@@ -248,10 +261,9 @@ export function LinkCheckPanel({
           <SkippedCheck
             reason={
               <>
-                Mailpit no encontró enlaces que comprobar. Las direcciones
-                locales o privadas como <code>localhost</code> o{' '}
-                <code>127.0.0.1</code> se marcan como bloqueadas (451) y no se
-                comprueban.
+                {t('checks.links.emptyBefore')} <code>localhost</code>{' '}
+                {t('checks.links.emptyMiddle')} <code>127.0.0.1</code>{' '}
+                {t('checks.links.emptyAfter')}
               </>
             }
           />
@@ -259,11 +271,10 @@ export function LinkCheckPanel({
           <>
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-soft px-3 py-1.5 text-xs">
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                Resultado
+                {t('checks.links.result')}
               </span>
               <span>
-                {query.data.Links.length}{' '}
-                {query.data.Links.length === 1 ? 'enlace' : 'enlaces'}
+                {plural('checks.links.count', query.data.Links.length)}
               </span>
               <span
                 className={
@@ -273,17 +284,15 @@ export function LinkCheckPanel({
                 }
               >
                 {query.data.Errors === 0
-                  ? 'sin errores'
-                  : `${query.data.Errors} ${
-                      query.data.Errors === 1 ? 'error' : 'errores'
-                    }`}
+                  ? t('checks.links.noErrors')
+                  : plural('checks.links.errors', query.data.Errors)}
               </span>
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto">
               <Table className="table-fixed">
                 <TableCaption className="sr-only">
-                  Resultados de la comprobación de enlaces
+                  {t('checks.links.caption')}
                 </TableCaption>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--wb-surface)]">
                   <TableRow>
@@ -297,19 +306,19 @@ export function LinkCheckPanel({
                       scope="col"
                       className="h-10 w-[64px] font-mono text-[10px] uppercase tracking-[0.12em]"
                     >
-                      Código
+                      {t('checks.links.code')}
                     </TableHead>
                     <TableHead
                       scope="col"
                       className="h-10 w-[118px] font-mono text-[10px] uppercase tracking-[0.12em]"
                     >
-                      Resultado
+                      {t('checks.links.result')}
                     </TableHead>
                     <TableHead
                       scope="col"
                       className="h-10 w-[76px] text-right font-mono text-[10px] uppercase tracking-[0.12em]"
                     >
-                      Acciones
+                      {t('checks.links.actions')}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -320,6 +329,7 @@ export function LinkCheckPanel({
                       link={link}
                       copied={copiedUrl === link.URL}
                       onCopy={(url) => void copyUrl(url)}
+                      t={t}
                     />
                   ))}
                 </TableBody>

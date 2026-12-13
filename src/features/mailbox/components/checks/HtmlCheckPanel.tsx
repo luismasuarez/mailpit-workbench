@@ -6,6 +6,7 @@ import type {
   MailpitHtmlCheckResult,
   MailpitHtmlCheckWarning,
 } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import { ErrorState } from '@/components/ErrorState'
 import {
   StatusBadge,
@@ -37,6 +38,8 @@ import {
   type HtmlScoreBreakdown,
   type PlatformOption,
 } from '../../lib/checks'
+import type { Locale } from '@/lib/i18n/locale'
+import type { Translate, TranslatePlural } from '@/lib/i18n/translate'
 import { CheckRunning, SkippedCheck } from './CheckState'
 import './checks.css'
 
@@ -46,27 +49,48 @@ export interface HtmlCheckPanelProps {
   loading: boolean
 }
 
-function supportBadge(support: string): {
+function supportBadge(
+  support: string,
+  t: Translate,
+): {
   tone: StatusTone
   icon: StatusIcon
   label: string
 } {
   switch (support.toLowerCase()) {
     case 'yes':
-      return { tone: 'success', icon: 'check', label: 'Soportado' }
+      return { tone: 'success', icon: 'check', label: t('checks.html.support.yes') }
     case 'partial':
-      return { tone: 'warning', icon: 'warning', label: 'Parcial' }
+      return {
+        tone: 'warning',
+        icon: 'warning',
+        label: t('checks.html.support.partial'),
+      }
     case 'no':
-      return { tone: 'error', icon: 'x', label: 'No soportado' }
+      return { tone: 'error', icon: 'x', label: t('checks.html.support.no') }
     default:
-      return { tone: 'neutral', icon: 'help', label: support || 'Desconocido' }
+      return {
+        tone: 'neutral',
+        icon: 'help',
+        label: support || t('checks.html.support.unknown'),
+      }
   }
 }
 
-function ScoreBar({ score }: { score: HtmlScoreBreakdown }) {
-  const label = `Soportado ${formatPercent(score.supported)}, parcial ${formatPercent(
-    score.partial,
-  )}, no soportado ${formatPercent(score.unsupported)}`
+function ScoreBar({
+  score,
+  locale,
+  t,
+}: {
+  score: HtmlScoreBreakdown
+  locale: Locale
+  t: Translate
+}) {
+  const label = t('checks.html.scoreBar', {
+    supported: formatPercent(score.supported, locale),
+    partial: formatPercent(score.partial, locale),
+    unsupported: formatPercent(score.unsupported, locale),
+  })
 
   return (
     <div
@@ -90,28 +114,36 @@ function ScoreBar({ score }: { score: HtmlScoreBreakdown }) {
   )
 }
 
-function ScoreLegend({ score }: { score: HtmlScoreBreakdown }) {
+function ScoreLegend({
+  score,
+  locale,
+  t,
+}: {
+  score: HtmlScoreBreakdown
+  locale: Locale
+  t: Translate
+}) {
   return (
     <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
       <li className="flex items-center gap-1.5">
         <span className="size-2 rounded-sm bg-[var(--wb-success)]" aria-hidden="true" />
-        Soportado
+        {t('checks.html.support.yes')}
         <span className="wb-num font-mono text-[11px] text-foreground">
-          {formatPercent(score.supported)}
+          {formatPercent(score.supported, locale)}
         </span>
       </li>
       <li className="flex items-center gap-1.5">
         <span className="size-2 rounded-sm bg-[var(--wb-warning)]" aria-hidden="true" />
-        Parcial
+        {t('checks.html.support.partial')}
         <span className="wb-num font-mono text-[11px] text-foreground">
-          {formatPercent(score.partial)}
+          {formatPercent(score.partial, locale)}
         </span>
       </li>
       <li className="flex items-center gap-1.5">
         <span className="size-2 rounded-sm bg-[var(--wb-error)]" aria-hidden="true" />
-        No soportado
+        {t('checks.html.support.no')}
         <span className="wb-num font-mono text-[11px] text-foreground">
-          {formatPercent(score.unsupported)}
+          {formatPercent(score.unsupported, locale)}
         </span>
       </li>
     </ul>
@@ -122,20 +154,22 @@ function PlatformSwitches({
   options,
   disabled,
   onToggle,
+  t,
 }: {
   options: PlatformOption[]
   disabled: ReadonlySet<string>
   onToggle: (key: string, active: boolean) => void
+  t: Translate
 }) {
   const prefix = useId()
 
   return (
     <fieldset className="mt-4 border-t border-border-soft pt-3">
       <legend className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-        Plataformas
+        {t('checks.html.platforms')}
       </legend>
       <p className="mt-1 text-[11px] text-muted-foreground">
-        El score se recalcula en el navegador según las plataformas activas.
+        {t('checks.html.platformsDescription')}
       </p>
       <div className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         {options.map((option) => {
@@ -156,7 +190,9 @@ function PlatformSwitches({
                 id={inputId}
                 checked={active}
                 onCheckedChange={(checked) => onToggle(option.key, checked)}
-                aria-label={`Plataforma ${option.label}`}
+                aria-label={t('checks.html.platformSwitch', {
+                  platform: option.label,
+                })}
               />
             </div>
           )
@@ -169,14 +205,19 @@ function PlatformSwitches({
 function ResultRow({
   result,
   warning,
+  locale,
+  t,
 }: {
   result: MailpitHtmlCheckResult
   warning: MailpitHtmlCheckWarning
+  locale: Locale
+  t: Translate
 }) {
-  const badge = supportBadge(result.Support)
+  const badge = supportBadge(result.Support, t)
   const note = warning.NotesByNumber[result.NoteNumber] ?? ''
   const platform =
-    platformOptions({ [result.Platform]: [] })[0]?.label ?? result.Platform
+    platformOptions({ [result.Platform]: [] }, locale)[0]?.label ??
+    result.Platform
 
   return (
     <TableRow className="h-10">
@@ -197,7 +238,9 @@ function ResultRow({
         </span>
       </TableCell>
       <TableCell className="h-10 font-mono text-[10px] text-muted-foreground">
-        {result.NoteNumber ? `Nota ${result.NoteNumber}` : '—'}
+        {result.NoteNumber
+          ? t('checks.html.noteNumber', { n: result.NoteNumber })
+          : '—'}
       </TableCell>
     </TableRow>
   )
@@ -206,9 +249,13 @@ function ResultRow({
 function WarningRow({
   warning,
   activePlatforms,
+  locale,
+  t,
 }: {
   warning: MailpitHtmlCheckWarning
   activePlatforms: ReadonlySet<string>
+  locale: Locale
+  t: Translate
 }) {
   const results = warning.Results.filter((result) =>
     activePlatforms.has(result.Platform),
@@ -233,7 +280,9 @@ function WarningRow({
               {warning.Category || 'html'}
             </span>
             <span className="wb-num shrink-0 font-mono text-[10px] text-muted-foreground">
-              {formatPercent(warning.Score.Supported)} soportado
+              {t('checks.html.warningSupported', {
+                percent: formatPercent(warning.Score.Supported, locale),
+              })}
             </span>
           </button>
         </CollapsibleTrigger>
@@ -243,11 +292,14 @@ function WarningRow({
             target="_blank"
             rel="noreferrer"
             className="inline-flex shrink-0 items-center gap-0.5 px-1 text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            title="Abrir esta comprobación en caniemail.com"
+            title={t('checks.html.openCaniemail')}
           >
             caniemail
             <ExternalLink className="size-3" aria-hidden="true" />
-            <span className="visually-hidden"> (abre en una nueva pestaña)</span>
+            <span className="visually-hidden">
+              {' '}
+              {t('checks.html.newTab')}
+            </span>
           </a>
         ) : null}
       </div>
@@ -262,26 +314,28 @@ function WarningRow({
 
           {results.length === 0 ? (
             <p className="py-2 text-xs text-muted-foreground">
-              Sin resultados para las plataformas activas.
+              {t('checks.html.noResults')}
             </p>
           ) : (
             <Table className="table-fixed">
               <TableCaption className="sr-only">
-                Resultados de {warning.Title || warning.Slug} por plataforma
+                {t('checks.html.caption', {
+                  title: warning.Title || warning.Slug,
+                })}
               </TableCaption>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="h-9 w-[160px] font-mono text-[10px] uppercase tracking-[0.12em]">
-                    Plataforma
+                    {t('checks.html.platform')}
                   </TableHead>
                   <TableHead scope="col" className="h-9 font-mono text-[10px] uppercase tracking-[0.12em]">
-                    Cliente
+                    {t('checks.html.client')}
                   </TableHead>
                   <TableHead scope="col" className="h-9 w-[118px] font-mono text-[10px] uppercase tracking-[0.12em]">
-                    Soporte
+                    {t('checks.html.support')}
                   </TableHead>
                   <TableHead scope="col" className="h-9 w-[70px] font-mono text-[10px] uppercase tracking-[0.12em]">
-                    Nota
+                    {t('checks.html.note')}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -291,6 +345,8 @@ function WarningRow({
                     key={`${result.Platform}-${result.Family}-${result.Version}-${index}`}
                     result={result}
                     warning={warning}
+                    locale={locale}
+                    t={t}
                   />
                 ))}
               </TableBody>
@@ -308,14 +364,23 @@ function HtmlCheckReport({
   error,
   onRecalculate,
   onRetry,
+  locale,
+  t,
+  plural,
 }: {
   check: MailpitHtmlCheck
   refreshing: boolean
   error: string | null
   onRecalculate: () => void
   onRetry: () => void
+  locale: Locale
+  t: Translate
+  plural: TranslatePlural
 }) {
-  const options = useMemo(() => platformOptions(check.Platforms), [check.Platforms])
+  const options = useMemo(
+    () => platformOptions(check.Platforms, locale),
+    [check.Platforms, locale],
+  )
   const [disabledPlatforms, setDisabledPlatforms] = useState<Set<string>>(
     () => new Set(),
   )
@@ -352,10 +417,10 @@ function HtmlCheckReport({
           className="mb-3 flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs"
         >
           <span className="min-w-0 truncate" title={error}>
-            No se pudo recalcular: {error}
+            {t('checks.html.recalculateError', { error })}
           </span>
           <Button variant="ghost" size="xs" onClick={onRetry}>
-            Reintentar
+            {t('common.retry')}
           </Button>
         </div>
       ) : null}
@@ -363,13 +428,15 @@ function HtmlCheckReport({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-            Compatibilidad HTML
+            {t('checks.html.compatibility')}
           </p>
           <div className="mt-1.5 flex items-baseline gap-2">
             <span className="wb-num text-[28px] leading-none font-semibold">
-              {formatPercent(noPlatforms ? 0 : score.supported)}
+              {formatPercent(noPlatforms ? 0 : score.supported, locale)}
             </span>
-            <span className="text-xs text-muted-foreground">soportado</span>
+            <span className="text-xs text-muted-foreground">
+              {t('checks.html.supported')}
+            </span>
           </div>
         </div>
         <Button
@@ -381,27 +448,31 @@ function HtmlCheckReport({
           onClick={onRecalculate}
         >
           <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
-          Recalcular
+          {t('checks.recalculate')}
         </Button>
       </div>
 
       <div className="mt-3">
-        <ScoreBar score={score} />
-        <ScoreLegend score={score} />
+        <ScoreBar score={score} locale={locale} t={t} />
+        <ScoreLegend score={score} locale={locale} t={t} />
       </div>
 
       <p className="mt-2 text-[11px] text-muted-foreground">
         {noPlatforms
-          ? 'Activa al menos una plataforma para calcular el score.'
+          ? t('checks.html.noPlatforms')
           : score.computed
-            ? `Calculado con ${score.results} ${score.results === 1 ? 'resultado' : 'resultados'}.`
-            : `Total de Mailpit con todas las plataformas · ${check.Total.Tests} tests · ${check.Total.Nodes} nodos.`}
+            ? plural('checks.html.computed', score.results)
+            : t('checks.html.total', {
+                tests: plural('checks.html.tests', check.Total.Tests),
+                nodes: plural('checks.html.nodes', check.Total.Nodes),
+              })}
       </p>
 
       <PlatformSwitches
         options={options}
         disabled={disabledPlatforms}
         onToggle={togglePlatform}
+        t={t}
       />
 
       <section aria-labelledby="html-warnings-heading" className="mt-4">
@@ -421,7 +492,7 @@ function HtmlCheckReport({
 
         {check.Warnings.length === 0 ? (
           <p className="py-3 text-xs text-muted-foreground">
-            No hay propiedades sin soporte en las plataformas probadas.
+            {t('checks.html.empty')}
           </p>
         ) : (
           check.Warnings.map((warning, index) => (
@@ -429,6 +500,8 @@ function HtmlCheckReport({
               key={`${warning.Slug}-${index}`}
               warning={warning}
               activePlatforms={activePlatforms}
+              locale={locale}
+              t={t}
             />
           ))
         )}
@@ -442,23 +515,22 @@ export function HtmlCheckPanel({
   hasHtml,
   loading,
 }: HtmlCheckPanelProps) {
+  const { locale, t, plural } = useI18n()
   const query = useHtmlCheck(messageId, hasHtml)
 
   if (loading && !hasHtml) {
-    return <CheckRunning label="Cargando el contenido del mensaje…" />
+    return <CheckRunning label={t('checks.loadingContent')} />
   }
 
   if (!hasHtml) {
-    return (
-      <SkippedCheck reason="El mensaje no contiene una parte HTML. Mailpit solo puede comprobar compatibilidad sobre contenido HTML." />
-    )
+    return <SkippedCheck reason={t('checks.html.skipNoHtml')} />
   }
 
   if (query.isPending) {
     return (
       <CheckRunning
-        label="Calculando compatibilidad HTML…"
-        description="Mailpit compara el contenido con los tests de caniemail."
+        label={t('checks.html.computing')}
+        description={t('checks.html.computingDescription')}
       />
     )
   }
@@ -466,8 +538,8 @@ export function HtmlCheckPanel({
   if (query.isError && !query.data) {
     return (
       <ErrorState
-        title="No se pudo calcular el HTML"
-        message={describeMailpitError(query.error, 'message')}
+        title={t('checks.html.errorTitle')}
+        message={describeMailpitError(query.error, 'message', t)}
         onRetry={() => void query.refetch()}
       />
     )
@@ -479,9 +551,12 @@ export function HtmlCheckPanel({
     <HtmlCheckReport
       check={query.data}
       refreshing={query.isFetching}
-      error={query.error ? describeMailpitError(query.error, 'message') : null}
+      error={query.error ? describeMailpitError(query.error, 'message', t) : null}
       onRecalculate={() => void query.refetch()}
       onRetry={() => void query.refetch()}
+      locale={locale}
+      t={t}
+      plural={plural}
     />
   )
 }
