@@ -22,6 +22,7 @@ describe('preferences', () => {
     const preferences = parsePreferences(null, null, base)
 
     expect(preferences).toEqual({
+      locale: 'system',
       theme: 'system',
       density: 'compact',
       reduceMotion: 'system',
@@ -43,6 +44,14 @@ describe('preferences', () => {
     })
 
     expect(parsePreferences(raw, null, base)).toEqual(base)
+  })
+
+  it('parses a valid locale preference and falls back to system', () => {
+    expect(parsePreferences(JSON.stringify({ locale: 'en' }), null, base).locale).toBe('en')
+    expect(parsePreferences(JSON.stringify({ locale: 'es' }), null, base).locale).toBe('es')
+    expect(parsePreferences(JSON.stringify({ locale: 'fr' }), null, base).locale).toBe(
+      'system',
+    )
   })
 
   it('migrates the legacy wb.theme value when no theme preference exists', () => {

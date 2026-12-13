@@ -1,17 +1,19 @@
 import { useLocation } from 'react-router-dom'
 import { MAILPIT_SMTP_ADDRESS } from '@/api/urls'
+import { useI18n } from './i18n-context'
 import { Toaster } from '@/components/ui/sonner'
 import { ChaosBanner } from '@/features/chaos/components/ChaosBanner'
 import { useInfo } from '@/features/instance/queries'
 import { useActiveTag } from '@/features/mailbox/hooks/useActiveTag'
 import { useMailboxParams } from '@/features/mailbox/hooks/useMailboxParams'
-import { settingsSectionLabel } from '@/features/settings/sections'
+import { settingsSectionKey } from '@/features/settings/sections'
 import { tagLabel, UNASSIGNED } from '@/lib/tags'
 import { AppShell, type BreadcrumbEntry, type ShellStatus } from './AppShell'
 import { usePreferences } from './preferences-context'
 import { useRealtime } from './realtime'
 
 export function ShellLayout() {
+  const { t } = useI18n()
   const { resolvedTheme, setPreference } = usePreferences()
   const info = useInfo()
   const { tag: activeTag } = useActiveTag()
@@ -30,22 +32,22 @@ export function ShellLayout() {
 
   const isSettings = location.pathname.startsWith('/ajustes')
   const section = isSettings ? location.pathname.split('/')[2] : null
-  const sectionLabel = settingsSectionLabel(section)
+  const sectionKey = settingsSectionKey(section)
   const breadcrumbs: BreadcrumbEntry[] = isSettings
     ? [
         { label: 'Mailpit' },
-        { label: 'Ajustes', to: '/ajustes/apariencia' },
-        ...(sectionLabel ? [{ label: sectionLabel }] : []),
+        { label: t('shell.breadcrumb.settings'), to: '/ajustes/apariencia' },
+        ...(sectionKey ? [{ label: t(sectionKey) }] : []),
       ]
     : [
         { label: 'Mailpit' },
         {
           label:
             activeTag === UNASSIGNED
-              ? 'Sin proyecto'
+              ? t('shell.breadcrumb.unassigned')
               : activeTag
                 ? tagLabel(activeTag)
-                : 'Todos los mensajes',
+                : t('shell.breadcrumb.allMessages'),
         },
       ]
 

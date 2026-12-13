@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { useI18n } from '@/app/i18n-context'
 import { ProvenanceChip, type ProvenanceKind } from './ProvenanceChip'
 
 export interface SettingsSectionProps {
@@ -16,6 +17,7 @@ export function SettingsSection({
   provenance,
   children,
 }: SettingsSectionProps) {
+  const { t } = useI18n()
   const headingId = useId()
   const chipKind = provenance ?? (local ? 'local' : null)
 
@@ -40,7 +42,7 @@ export function SettingsSection({
 
       {local ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          Se guarda en este navegador
+          {t('settings.localNote')}
         </p>
       ) : null}
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -38,6 +38,27 @@
         const reduce =
           motionPref === 'reduce' || (motionPref === 'system' && systemReduced)
 
+        const localePref =
+          prefs && (prefs.locale === 'en' || prefs.locale === 'es' || prefs.locale === 'system')
+            ? prefs.locale
+            : 'system'
+        let locale = localePref
+        if (localePref === 'system') {
+          const languages =
+            navigator.languages && navigator.languages.length
+              ? navigator.languages
+              : [navigator.language].filter(Boolean)
+          locale = 'en'
+          for (const language of languages) {
+            const base = String(language).toLowerCase().split(/[-_]/)[0]
+            if (base === 'en' || base === 'es') {
+              locale = base
+              break
+            }
+          }
+        }
+
+        root.lang = locale
         root.dataset.theme =
           themePref === 'system' ? (systemDark ? 'dark' : 'light') : themePref
         root.dataset.density = density
@@ -46,7 +67,7 @@
     </script>
     <meta
       name="description"
-      content="Mailpit Workbench: banco de pruebas de correo transaccional por proyecto."
+      content="Mailpit Workbench: a project-based test bench for transactional email."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

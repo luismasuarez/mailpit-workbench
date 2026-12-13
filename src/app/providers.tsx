@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { I18nProvider } from './i18n'
 import { PreferencesProvider } from './preferences'
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -22,7 +23,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <PreferencesProvider>
-        <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+        <I18nProvider>
+          <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+        </I18nProvider>
       </PreferencesProvider>
     </QueryClientProvider>
   )

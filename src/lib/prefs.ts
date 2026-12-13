@@ -1,3 +1,5 @@
+import { isLocalePreference, type LocalePreference } from './i18n/locale'
+
 export const PREFS_STORAGE_KEY = 'wb.prefs'
 export const PREFS_VERSION = 1
 export const LEGACY_THEME_KEY = 'wb.theme'
@@ -11,6 +13,7 @@ export type ReducedMotionPreference = 'system' | 'reduce' | 'none'
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number]
 
 export interface Preferences {
+  locale: LocalePreference
   theme: ThemePreference
   density: DensityPreference
   reduceMotion: ReducedMotionPreference
@@ -28,6 +31,7 @@ export function getBrowserTimeZone(): string {
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  locale: 'system',
   theme: 'system',
   density: 'compact',
   reduceMotion: 'system',
@@ -112,6 +116,7 @@ export function parsePreferences(
       : defaults.theme
 
   return {
+    locale: isLocalePreference(record?.locale) ? record.locale : defaults.locale,
     theme,
     density: isDensity(record?.density) ? record.density : defaults.density,
     reduceMotion: isReducedMotion(record?.reduceMotion)

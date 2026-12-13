@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useI18n } from '@/app/i18n-context'
 import { usePreferences } from '@/app/preferences-context'
 import {
   Select,
@@ -17,6 +18,7 @@ import { SettingRow } from '../components/SettingRow'
 import { SettingsSection } from '../components/SettingsSection'
 
 export function MailboxSection() {
+  const { t } = useI18n()
   const { preferences, setPreference } = usePreferences()
   const timeZones = useMemo(
     () => getTimeZoneOptions(preferences.timeZone),
@@ -25,14 +27,14 @@ export function MailboxSection() {
 
   return (
     <SettingsSection
-      title="Bandeja"
-      description="Cómo se muestran y abren los mensajes."
+      title={t('settings.section.mailbox')}
+      description={t('settings.mailbox.description')}
       local
     >
       <SettingRow
         id="settings-page-size"
-        label="Filas por página"
-        description="Se usa como valor por defecto cuando la URL no fija uno."
+        label={t('settings.mailbox.pageSize')}
+        description={t('settings.mailbox.pageSizeDescription')}
       >
         <Select
           value={String(preferences.pageSize)}
@@ -59,8 +61,8 @@ export function MailboxSection() {
 
       <SettingRow
         id="settings-mark-read"
-        label="Marcar como leído al abrir"
-        description="Si está apagado, abrir un mensaje no cambia su estado."
+        label={t('settings.mailbox.markRead')}
+        description={t('settings.mailbox.markReadDescription')}
       >
         <Switch
           id="settings-mark-read"
@@ -74,8 +76,8 @@ export function MailboxSection() {
 
       <SettingRow
         id="settings-time-zone"
-        label="Zona horaria"
-        description="Se usa en la búsqueda y en las fechas mostradas."
+        label={t('settings.mailbox.timeZone')}
+        description={t('settings.mailbox.timeZoneDescription')}
       >
         <Select
           value={preferences.timeZone}
