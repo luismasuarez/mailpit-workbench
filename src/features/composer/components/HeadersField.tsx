@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
+import { useI18n } from '@/app/i18n-context'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,9 +24,10 @@ export function HeadersField({
   onChange,
   disabled = false,
 }: HeadersFieldProps) {
+  const { t } = useI18n()
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const focusIndex = useRef<number | null>(null)
-  const errors = validateHeaderRows(value)
+  const errors = validateHeaderRows(value, t)
 
   useEffect(() => {
     if (focusIndex.current === null) return
@@ -62,7 +64,7 @@ export function HeadersField({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Filas clave/valor extra para el fixture. Las filas vacías se ignoran.
+          {t('composer.headers.rowsDescription')}
         </p>
         <Button
           ref={addButtonRef}
@@ -73,7 +75,7 @@ export function HeadersField({
           disabled={disabled}
         >
           <Plus aria-hidden="true" />
-          Añadir header
+          {t('composer.headers.add')}
         </Button>
       </div>
 
@@ -81,12 +83,12 @@ export function HeadersField({
         <div className="space-y-2">
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_2rem] gap-2 px-1">
             <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-              Clave
+              {t('composer.headers.key')}
             </span>
             <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-              Valor
+              {t('composer.headers.value')}
             </span>
-            <span className="sr-only">Acciones</span>
+            <span className="sr-only">{t('composer.headers.actions')}</span>
           </div>
 
           <ul className="space-y-2">
@@ -111,7 +113,7 @@ export function HeadersField({
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-start gap-2">
                     <div>
                       <Label htmlFor={keyId} className="sr-only">
-                        Clave
+                        {t('composer.headers.key')}
                       </Label>
                       <Input
                         id={keyId}
@@ -120,7 +122,7 @@ export function HeadersField({
                           updateRow(index, { key: event.target.value })
                         }
                         disabled={disabled}
-                        placeholder="X-Env"
+                        placeholder={t('composer.headers.keyPlaceholder')}
                         autoComplete="off"
                         spellCheck={false}
                         aria-invalid={error?.key ? true : undefined}
@@ -131,7 +133,7 @@ export function HeadersField({
 
                     <div>
                       <Label htmlFor={valueId} className="sr-only">
-                        Valor
+                        {t('composer.headers.value')}
                       </Label>
                       <Input
                         id={valueId}
@@ -140,7 +142,7 @@ export function HeadersField({
                           updateRow(index, { value: event.target.value })
                         }
                         disabled={disabled}
-                        placeholder="smoke"
+                        placeholder={t('composer.headers.valuePlaceholder')}
                         autoComplete="off"
                         aria-invalid={error?.value ? true : undefined}
                         aria-describedby={describedBy}
@@ -152,7 +154,9 @@ export function HeadersField({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Quitar header ${row.key.trim() || index + 1}`}
+                      aria-label={t('composer.headers.remove', {
+                        key: row.key.trim() || index + 1,
+                      })}
                       onClick={() => removeRow(index)}
                       disabled={disabled}
                     >
@@ -176,13 +180,12 @@ export function HeadersField({
         </div>
       ) : (
         <p className="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground">
-          Sin headers personalizados.
+          {t('composer.headers.empty')}
         </p>
       )}
 
       <p id={`${id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
-        Mailpit reserva {RESTRICTED_HEADER_KEYS.join(', ')}. Esos datos se editan
-        en su sección o los genera Mailpit al crear el mensaje.
+        {t('composer.headers.hint', { keys: RESTRICTED_HEADER_KEYS.join(', ') })}
       </p>
     </div>
   )

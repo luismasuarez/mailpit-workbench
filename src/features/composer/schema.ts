@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { MailpitSendRequest } from '@/api/types'
+import type { Translate } from '@/lib/i18n/translate'
 import { isProjectTag, MAX_MESSAGE_TAGS } from '@/lib/tags'
 
 export const EMAIL_ERROR = 'Introduce un email válido.'
@@ -29,11 +30,15 @@ export const RESTRICTED_HEADER_KEYS = [
 // RFC 5322 field-name: printable US-ASCII except colon (33-57 / 59-126).
 const HEADER_KEY_PATTERN = /^[\x21-\x39\x3B-\x7E]+$/
 
-export const emailSchema = z
-  .string()
-  .trim()
-  .min(1, 'Introduce un email.')
-  .pipe(z.email(EMAIL_ERROR))
+export const emailSchema = createEmailSchema()
+
+export function createEmailSchema(t?: Translate) {
+  return z
+    .string()
+    .trim()
+    .min(1, t ? t('composer.error.emailRequired') : 'Introduce un email.')
+    .pipe(z.email(t ? t('composer.error.emailInvalid') : EMAIL_ERROR))
+}
 
 export interface HeaderRow {
   key: string
@@ -103,7 +108,10 @@ export function hasRecipient(values: Pick<MessageFormValues, 'to' | 'cc' | 'bcc'
  * includes `Date` and `X-Tags`, which the Send API owns even though it has no
  * section of its own.
  */
-export function restrictedHeaderMessage(key: string): string | null {
+export function restrictedHeaderMessage(
+  key: string,
+  t?: Translate,
+): string | null {
   const name = key.trim()
 
   switch (name.toLowerCase()) {
@@ -112,31 +120,48 @@ export function restrictedHeaderMessage(key: string): string | null {
     case 'cc':
     case 'bcc':
     case 'reply-to':
-      return `«${name}» se edita en Destinatarios; Mailpit no permite sobrescribirlo.`
+      return t
+        ? t('composer.error.restrictedRecipients', { key: name })
+        : `«${name}» se edita en Destinatarios; Mailpit no permite sobrescribirlo.`
     case 'subject':
-      return `«${name}» se edita en Contenido; Mailpit no permite sobrescribirlo.`
+      return t
+        ? t('composer.error.restrictedSubject', { key: name })
+        : `«${name}» se edita en Contenido; Mailpit no permite sobrescribirlo.`
     case 'x-tags':
-      return '«X-Tags» se edita en Metadatos › Otros tags; Mailpit no permite sobrescribirlo.'
+      return t
+        ? t('composer.error.restrictedTags')
+        : '«X-Tags» se edita en Metadatos › Otros tags; Mailpit no permite sobrescribirlo.'
     case 'date':
-      return 'Mailpit asigna «Date» al crear el mensaje; no se puede definir.'
+      return t
+        ? t('composer.error.restrictedDate')
+        : 'Mailpit asigna «Date» al crear el mensaje; no se puede definir.'
     case 'content-type':
-      return 'Mailpit genera «Content-Type» al crear el mensaje; no se puede definir.'
+      return t
+        ? t('composer.error.restrictedContentType')
+        : 'Mailpit genera «Content-Type» al crear el mensaje; no se puede definir.'
     case 'mime-version':
-      return 'Mailpit genera «Mime-Version» al crear el mensaje; no se puede definir.'
+      return t
+        ? t('composer.error.restrictedMimeVersion')
+        : 'Mailpit genera «Mime-Version» al crear el mensaje; no se puede definir.'
     default:
       return null
   }
 }
 
-export function duplicateHeaderMessage(key: string): string {
-  return `El header «${key}» está duplicado.`
+export function duplicateHeaderMessage(key: string, t?: Translate): string {
+  return t
+    ? t('composer.error.headerDuplicate', { key })
+    : `El header «${key}» está duplicado.`
 }
 
 /**
  * Per-row errors shared by the RHF schema and the inline UI. A row with both
  * fields blank is ignored; a partially filled row must be complete.
  */
-export function validateHeaderRows(rows: readonly HeaderRow[]): HeaderRowErrorMap {
+export function validateHeaderRows(
+  rows: readonly HeaderRow[],
+  t?: Translate,
+): HeaderRowErrorMap {
   const errors: HeaderRowErrorMap = {}
   const seen = new Set<string>()
 
@@ -148,24 +173,29 @@ export function validateHeaderRows(rows: readonly HeaderRow[]): HeaderRowErrorMa
     const error: HeaderRowError = {}
 
     if (!key) {
-      error.key = HEADER_KEY_REQUIRED
+      error.key = t ? t('composer.error.headerKeyRequired') : HEADER_KEY_REQUIRED
     } else {
-      const restricted = restrictedHeaderMessage(key)
+      const restricted = restrictedHeaderMessage(key, t)
       if (restricted) {
         error.key = restricted
       } else if (!HEADER_KEY_PATTERN.test(key)) {
-        error.key = HEADER_KEY_INVALID
+        error.key = t
+          ? t('composer.error.headerKeyInvalid')
+          : HEADER_KEY_INVALID
       } else {
         const normalized = key.toLowerCase()
         if (seen.has(normalized)) {
-          error.key = duplicateHeaderMessage(key)
+          error.key = duplicateHeaderMessage(key, t)
         } else {
           seen.add(normalized)
         }
       }
     }
 
-    if (!value) error.value = HEADER_VALUE_REQUIRED
+    if (!value)
+      error.value = t
+        ? t('composer.error.headerValueRequired')
+        : HEADER_VALUE_REQUIRED
     if (error.key || error.value) errors[index] = error
   })
 
@@ -215,40 +245,49 @@ export function buildHeadersObject(
   return headers.size > 0 ? Object.fromEntries(headers) : undefined
 }
 
-const attachmentSchema = z
-  .object({
-    id: z.string(),
-    name: z.string().trim().min(1),
-    contentType: z.string(),
-    size: z.number().min(0),
-    content: z.string().min(1),
-    inline: z.boolean(),
-    contentId: z.string(),
-  })
-  .superRefine((attachment, context) => {
-    if (
-      attachment.inline &&
-      isImageContentType(attachment.contentType) &&
-      !attachment.contentId.trim()
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['contentId'],
-        message: CONTENT_ID_REQUIRED,
-      })
-    }
-  })
+export function createAttachmentSchema(t?: Translate) {
+  return z
+    .object({
+      id: z.string(),
+      name: z.string().trim().min(1),
+      contentType: z.string(),
+      size: z.number().min(0),
+      content: z.string().min(1),
+      inline: z.boolean(),
+      contentId: z.string(),
+    })
+    .superRefine((attachment, context) => {
+      if (
+        attachment.inline &&
+        isImageContentType(attachment.contentType) &&
+        !attachment.contentId.trim()
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: ['contentId'],
+          message: t
+            ? t('composer.error.contentIdRequired')
+            : CONTENT_ID_REQUIRED,
+        })
+      }
+    })
+}
 
-export function createMessageSchema(projectTags: readonly string[]) {
+export function createMessageSchema(
+  projectTags: readonly string[],
+  t?: Translate,
+) {
   const knownProjects = new Set(projectTags)
+  const localizedEmailSchema = createEmailSchema(t)
+  const localizedAttachmentSchema = createAttachmentSchema(t)
 
   return z
     .object({
-      from: emailSchema,
-      to: z.array(emailSchema),
-      cc: z.array(emailSchema),
-      bcc: z.array(emailSchema),
-      replyTo: z.array(emailSchema),
+      from: localizedEmailSchema,
+      to: z.array(localizedEmailSchema),
+      cc: z.array(localizedEmailSchema),
+      bcc: z.array(localizedEmailSchema),
+      replyTo: z.array(localizedEmailSchema),
       subject: z.string(),
       text: z.string(),
       html: z.string(),
@@ -256,23 +295,29 @@ export function createMessageSchema(projectTags: readonly string[]) {
         .string()
         .refine(
           (value) => value === '' || knownProjects.has(value),
-          'Selecciona un proyecto existente.',
+          t
+            ? t('composer.error.projectUnknown')
+            : 'Selecciona un proyecto existente.',
         ),
       tags: z
         .array(z.string())
         .refine(
           (tags) => tags.every((tag) => !isProjectTag(tag)),
-          PROJECT_TAG_FIELD_ERROR,
+          t
+            ? t('composer.error.projectTag')
+            : PROJECT_TAG_FIELD_ERROR,
         ),
       headers: z.array(z.object({ key: z.string(), value: z.string() })),
-      attachments: z.array(attachmentSchema),
+      attachments: z.array(localizedAttachmentSchema),
     })
     .superRefine((values, context) => {
       if (!hasRecipient(values)) {
         context.addIssue({
           code: 'custom',
           path: ['to'],
-          message: 'Añade al menos un destinatario.',
+          message: t
+            ? t('composer.error.recipientsRequired')
+            : 'Añade al menos un destinatario.',
         })
       }
 
@@ -280,7 +325,9 @@ export function createMessageSchema(projectTags: readonly string[]) {
         context.addIssue({
           code: 'custom',
           path: ['text'],
-          message: 'Escribe el texto o el HTML del mensaje.',
+          message: t
+            ? t('composer.error.contentRequired')
+            : 'Escribe el texto o el HTML del mensaje.',
         })
       }
 
@@ -289,11 +336,15 @@ export function createMessageSchema(projectTags: readonly string[]) {
         context.addIssue({
           code: 'custom',
           path: ['tags'],
-          message: `Máximo ${MAX_MESSAGE_TAGS} tags por mensaje.`,
+          message: t
+            ? t('composer.error.tagsMax', { max: MAX_MESSAGE_TAGS })
+            : `Máximo ${MAX_MESSAGE_TAGS} tags por mensaje.`,
         })
       }
 
-      for (const [index, error] of Object.entries(validateHeaderRows(values.headers))) {
+      for (const [index, error] of Object.entries(
+        validateHeaderRows(values.headers, t),
+      )) {
         if (!error) continue
         if (error.key) {
           context.addIssue({

@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { useI18n } from '@/app/i18n-context'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { isProjectTag, MAX_MESSAGE_TAGS } from '@/lib/tags'
-import { PROJECT_TAG_FIELD_ERROR } from '../schema'
 
 interface TagFieldProps {
   id: string
@@ -29,6 +29,7 @@ export function TagField({
   hint,
   disabled = false,
 }: TagFieldProps) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -57,7 +58,7 @@ export function TagField({
     if (!tag) return
 
     if (isProjectTag(tag)) {
-      setLocalError(PROJECT_TAG_FIELD_ERROR)
+      setLocalError(t('composer.error.projectTag'))
       return
     }
     if (value.some((current) => current.toLowerCase() === tag.toLowerCase())) {
@@ -66,7 +67,7 @@ export function TagField({
       return
     }
     if (totalTags >= MAX_MESSAGE_TAGS) {
-      setLocalError(`Máximo ${MAX_MESSAGE_TAGS} tags por mensaje.`)
+      setLocalError(t('composer.error.tagsMax', { max: MAX_MESSAGE_TAGS }))
       return
     }
 
@@ -100,7 +101,7 @@ export function TagField({
             <button
               type="button"
               disabled={disabled}
-              aria-label={`Quitar ${tag}`}
+              aria-label={t('composer.tags.remove', { tag })}
               onClick={() => remove(tag)}
               className="inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none"
             >
@@ -133,7 +134,7 @@ export function TagField({
           }}
           aria-invalid={message ? true : undefined}
           aria-describedby={describedBy}
-          placeholder="tag, otro-tag"
+          placeholder={t('composer.tags.placeholder')}
           autoComplete="off"
           className="h-6 min-w-24 flex-1 border-0 bg-transparent px-1 py-0 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
         />
@@ -151,7 +152,7 @@ export function TagField({
       {visibleSuggestions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-            Sugerencias
+            {t('composer.tags.suggestions')}
           </span>
           {visibleSuggestions.map((tag) => (
             <button

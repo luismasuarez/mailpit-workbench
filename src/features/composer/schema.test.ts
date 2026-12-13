@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createTranslator } from '@/lib/i18n/translate'
 import { MAX_MESSAGE_TAGS } from '@/lib/tags'
 import {
   buildSendRequest,
@@ -28,6 +29,12 @@ function validValues(overrides: Partial<MessageFormValues> = {}): MessageFormVal
 
 function parse(values: MessageFormValues) {
   return createMessageSchema(projectTags).safeParse(values)
+}
+
+const tEn = createTranslator('en')
+
+function parseEn(values: MessageFormValues) {
+  return createMessageSchema(projectTags, tEn).safeParse(values)
 }
 
 function attachment(
@@ -431,5 +438,147 @@ describe('attachments', () => {
 
   it('omits Attachments when there are no files', () => {
     expect(buildSendRequest(validValues())).not.toHaveProperty('Attachments')
+  })
+})
+
+describe('createMessageSchema (en)', () => {
+  it('translates the email errors', () => {
+    for (const [from, message] of [
+      ['', 'Enter an email.'],
+      ['not-an-email', 'Enter a valid email.'],
+    ] as const) {
+      const result = parseEn(validValues({ from }))
+
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ path: ['from'], message }),
+          ]),
+        )
+      }
+    }
+  })
+
+  it('translates the recipient and content errors', () => {
+    const result = parseEn(validValues({ to: [], cc: [], bcc: [], text: '  ', html: '' }))
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['to'],
+            message: 'Add at least one recipient.',
+          }),
+          expect.objectContaining({
+            path: ['text'],
+            message: 'Write the message text or HTML.',
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('translates the tag limit and project errors', () => {
+    const tags = Array.from({ length: MAX_MESSAGE_TAGS }, (_, index) => `tag-${index}`)
+    const result = parseEn(
+      validValues({ project: 'wb.project.desconocido', tags }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['project'],
+            message: 'Select an existing project.',
+          }),
+          expect.objectContaining({
+            path: ['tags'],
+            message: `Maximum ${MAX_MESSAGE_TAGS} tags per message.`,
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('translates the project-tag field error', () => {
+    const result = parseEn(validValues({ tags: ['wb.project.beta'] }))
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['tags'],
+            message:
+              'Project tags (wb.project.*) are chosen in the Project field.',
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('translates restricted and duplicate header errors', () => {
+    const result = parseEn(
+      validValues({
+        headers: [
+          { key: 'To', value: 'other@test.local' },
+          { key: 'X-Env', value: 'smoke' },
+          { key: 'x-env', value: 'other' },
+          { key: 'DaTe', value: '2026-12-11' },
+        ],
+      }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['headers', 0, 'key'],
+            message:
+              '“To” is edited in Recipients; Mailpit does not allow overriding it.',
+          }),
+          expect.objectContaining({
+            path: ['headers', 2, 'key'],
+            message: 'The header “x-env” is duplicated.',
+          }),
+          expect.objectContaining({
+            path: ['headers', 3, 'key'],
+            message:
+              'Mailpit sets “Date” when creating the message; it cannot be defined.',
+          }),
+        ]),
+      )
+    }
+  })
+
+  it('translates the ContentID error', () => {
+    const result = parseEn(
+      validValues({
+        attachments: [
+          attachment({
+            name: 'logo.png',
+            contentType: 'image/png',
+            inline: true,
+            contentId: '   ',
+          }),
+        ],
+      }),
+    )
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ['attachments', 0, 'contentId'],
+            message: 'Enter a ContentID for the inline attachment.',
+          }),
+        ]),
+      )
+    }
   })
 })

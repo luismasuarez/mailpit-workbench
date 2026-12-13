@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { useI18n } from '@/app/i18n-context'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { EMAIL_ERROR, isValidEmail } from '../schema'
+import { isValidEmail } from '../schema'
 
 interface RecipientFieldProps {
   id: string
@@ -24,6 +25,7 @@ export function RecipientField({
   hint,
   placeholder,
 }: RecipientFieldProps) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -40,7 +42,7 @@ export function RecipientField({
     if (!email) return
 
     if (!isValidEmail(email)) {
-      setLocalError(EMAIL_ERROR)
+      setLocalError(t('composer.error.emailInvalid'))
       return
     }
 
@@ -72,7 +74,7 @@ export function RecipientField({
             {email}
             <button
               type="button"
-              aria-label={`Quitar ${email}`}
+              aria-label={t('composer.recipients.remove', { email })}
               onClick={() => remove(email)}
               className="inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
             >
