@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
 import { keys } from '@/api/keys'
 import { deleteTag } from '@/api/tags'
+import { useI18n } from '@/app/i18n-context'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,7 +17,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { pluralize } from '@/lib/format'
 
 export interface DeleteTagDialogProps {
   tag: string
@@ -36,6 +36,7 @@ export function DeleteTagDialog({
   onClose,
 }: DeleteTagDialogProps) {
   const queryClient = useQueryClient()
+  const { plural, t } = useI18n()
   const inputId = useId()
   const hintId = useId()
   const [phrase, setPhrase] = useState('')
@@ -55,12 +56,12 @@ export function DeleteTagDialog({
       await deleteTag(tag)
       await queryClient.invalidateQueries({ queryKey: keys.info })
       await queryClient.invalidateQueries({ queryKey: keys.allMessages })
-      toast.success('Tag eliminado', { description: tag })
+      toast.success(t('tags.admin.delete.toast'), { description: tag })
       setSaving(false)
       onClose()
     } catch (cause) {
       setSaving(false)
-      setError(describeMailpitError(cause))
+      setError(describeMailpitError(cause, undefined, t))
     }
   }
 
@@ -86,30 +87,32 @@ export function DeleteTagDialog({
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>Eliminar tag</AlertDialogTitle>
+          <AlertDialogTitle>{t('tags.admin.delete.title')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Quita el tag de Mailpit. No elimina mensajes.
+            {t('tags.admin.delete.description')}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="space-y-3">
           <p className="text-sm">
-            El tag <span className="font-mono break-all">{tag}</span> se quita de{' '}
-            {count} {pluralize(count, 'mensaje', 'mensajes')}; los mensajes no
-            se eliminan.
+            {t('tags.admin.delete.bodyBefore')}{' '}
+            <span className="font-mono break-all">{tag}</span>{' '}
+            {t('tags.admin.delete.bodyAfter', {
+              messages: plural('tags.messages', count),
+            })}
           </p>
           {project ? (
             <p className="text-sm text-muted-foreground">
-              Los mensajes que lo usan pasan a «Sin proyecto». Esta acción no se
-              puede deshacer.
+              {t('tags.admin.delete.projectWarning')}
             </p>
           ) : null}
 
           {project ? (
             <div className="space-y-1.5">
               <Label htmlFor={inputId}>
-                Escribe <span className="font-mono break-all">{tag}</span> para
-                confirmar
+                {t('common.typeToConfirmBefore')}{' '}
+                <span className="font-mono break-all">{tag}</span>{' '}
+                {t('common.typeToConfirmAfter')}
               </Label>
               <Input
                 id={inputId}
@@ -117,6 +120,7 @@ export function DeleteTagDialog({
                 disabled={saving}
                 autoComplete="off"
                 spellCheck={false}
+                aria-label={t('common.typeToConfirm', { phrase: tag })}
                 aria-invalid={mismatch ? true : undefined}
                 aria-describedby={`${hintId}${mismatch ? ` ${hintId}-error` : ''}`}
                 onChange={(event) => setPhrase(event.target.value)}
@@ -131,7 +135,7 @@ export function DeleteTagDialog({
                 id={hintId}
                 className="text-xs leading-relaxed text-muted-foreground"
               >
-                Debe coincidir exactamente con el tag completo.
+                {t('tags.admin.delete.hint')}
               </p>
               {mismatch ? (
                 <p
@@ -139,7 +143,7 @@ export function DeleteTagDialog({
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  El tag no coincide.
+                  {t('tags.admin.delete.mismatch')}
                 </p>
               ) : null}
             </div>
@@ -153,14 +157,18 @@ export function DeleteTagDialog({
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={saving}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={saving}>
+            {t('common.cancel')}
+          </AlertDialogCancel>
           <Button
             variant="destructive"
             onClick={() => void remove()}
             disabled={!canDelete}
             aria-busy={saving}
           >
-            {saving ? 'Eliminando…' : 'Eliminar tag'}
+            {saving
+              ? t('tags.admin.delete.deleting')
+              : t('tags.admin.delete.submit')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

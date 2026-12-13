@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { describeMailpitError } from '@/api/errors'
+import { useI18n } from '@/app/i18n-context'
 import { ErrorState } from '@/components/ErrorState'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,7 +44,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { useInfo } from '@/features/instance/queries'
-import { pluralize } from '@/lib/format'
+import type { Locale } from '@/lib/i18n/locale'
 import { isProjectTag, tagColor } from '@/lib/tags'
 import { DeleteTagDialog } from '../components/DeleteTagDialog'
 import { RenameTagDialog } from '../components/RenameTagDialog'
@@ -62,7 +63,7 @@ interface DialogTarget {
   returnFocus: HTMLElement | null
 }
 
-function sortTagRows(tags: Record<string, number>): TagRow[] {
+function sortTagRows(tags: Record<string, number>, locale: Locale): TagRow[] {
   return Object.entries(tags)
     .map(([tag, count]) => ({
       tag,
@@ -71,21 +72,24 @@ function sortTagRows(tags: Record<string, number>): TagRow[] {
     }))
     .sort(
       (a, b) =>
-        b.count - a.count || a.tag.localeCompare(b.tag, 'es'),
+        b.count - a.count || a.tag.localeCompare(b.tag, locale),
     )
 }
 
 function TagsSkeleton() {
+  const { t } = useI18n()
   return (
-    <div className="py-4" role="status" aria-label="Cargando tags">
+    <div className="py-4" role="status" aria-label={t('tags.admin.skeleton')}>
       <Table aria-busy="true">
         <TableHeader>
           <TableRow>
-            <TableHead>Tag</TableHead>
-            <TableHead>Tipo</TableHead>
-            <TableHead className="text-right">Mensajes</TableHead>
+            <TableHead>{t('tags.admin.column.tag')}</TableHead>
+            <TableHead>{t('tags.admin.column.type')}</TableHead>
+            <TableHead className="text-right">
+              {t('tags.admin.column.messages')}
+            </TableHead>
             <TableHead className="w-10">
-              <span className="sr-only">Acciones</span>
+              <span className="sr-only">{t('tags.admin.column.actions')}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -113,22 +117,25 @@ function TagsSkeleton() {
 }
 
 function ProjectType() {
+  const { t } = useI18n()
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          aria-label="Proyecto gestionado. Se reasigna desde el mensaje"
+          aria-label={t('tags.admin.projectAria')}
           className="inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           <LockKeyhole
             className="size-3 text-muted-foreground"
             aria-hidden="true"
           />
-          Proyecto
+          {t('tags.admin.type.project')}
         </span>
       </TooltipTrigger>
-      <TooltipContent side="top">Se reasigna desde el mensaje</TooltipContent>
+      <TooltipContent side="top">
+        {t('tags.admin.projectTooltip')}
+      </TooltipContent>
     </Tooltip>
   )
 }
@@ -145,6 +152,7 @@ function TagActions({
   onDelete: (tag: string, returnFocus: HTMLElement | null) => void
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const { t } = useI18n()
 
   return (
     <DropdownMenu>
@@ -153,7 +161,7 @@ function TagActions({
           ref={triggerRef}
           variant="ghost"
           size="icon-sm"
-          aria-label={`Acciones para ${tag}`}
+          aria-label={t('tags.admin.actionsFor', { tag })}
         >
           <MoreHorizontal />
         </Button>
@@ -165,7 +173,7 @@ function TagActions({
               onSelect={() => onRename(tag, triggerRef.current)}
             >
               <Pencil />
-              Renombrar
+              {t('tags.admin.actionRename')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
@@ -175,7 +183,7 @@ function TagActions({
           onSelect={() => onDelete(tag, triggerRef.current)}
         >
           <Trash2 />
-          Eliminar
+          {t('tags.admin.actionDelete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -191,18 +199,21 @@ function TagsTable({
   onRename: (tag: string, returnFocus: HTMLElement | null) => void
   onDelete: (tag: string, returnFocus: HTMLElement | null) => void
 }) {
+  const { locale, t } = useI18n()
   return (
     <Table>
       <TableCaption className="sr-only">
-        Tags de Mailpit ordenados por número de mensajes.
+        {t('tags.admin.caption')}
       </TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>Tag</TableHead>
-          <TableHead>Tipo</TableHead>
-          <TableHead className="text-right">Mensajes</TableHead>
+          <TableHead>{t('tags.admin.column.tag')}</TableHead>
+          <TableHead>{t('tags.admin.column.type')}</TableHead>
+          <TableHead className="text-right">
+            {t('tags.admin.column.messages')}
+          </TableHead>
           <TableHead className="w-10">
-            <span className="sr-only">Acciones</span>
+            <span className="sr-only">{t('tags.admin.column.actions')}</span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -227,11 +238,13 @@ function TagsTable({
               {row.project ? (
                 <ProjectType />
               ) : (
-                <span className="text-xs text-muted-foreground">Otro</span>
+                <span className="text-xs text-muted-foreground">
+                  {t('tags.admin.type.other')}
+                </span>
               )}
             </TableCell>
             <TableCell className="py-1 text-right font-mono text-xs tabular-nums">
-              {row.count.toLocaleString('es')}
+              {row.count.toLocaleString(locale)}
             </TableCell>
             <TableCell className="py-1 text-right">
               <TagActions
@@ -249,6 +262,7 @@ function TagsTable({
 }
 
 export function TagsSection() {
+  const { locale, plural, t } = useI18n()
   const info = useInfo()
   const searchRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -256,13 +270,13 @@ export function TagsSection() {
   const [deleteTarget, setDeleteTarget] = useState<DialogTarget | null>(null)
 
   const rows = useMemo(
-    () => sortTagRows(info.data?.Tags ?? {}),
-    [info.data?.Tags],
+    () => sortTagRows(info.data?.Tags ?? {}, locale),
+    [info.data?.Tags, locale],
   )
-  const normalizedQuery = query.trim().toLocaleLowerCase('es')
+  const normalizedQuery = query.trim().toLocaleLowerCase(locale)
   const visibleRows = normalizedQuery
     ? rows.filter((row) =>
-        row.tag.toLocaleLowerCase('es').includes(normalizedQuery),
+        row.tag.toLocaleLowerCase(locale).includes(normalizedQuery),
       )
     : rows
 
@@ -285,8 +299,8 @@ export function TagsSection() {
 
   return (
     <SettingsSection
-      title="Tags"
-      description="Tags globales de Mailpit. Los tags de proyecto no se renombran aquí: se reasignan desde cada mensaje."
+      title={t('settings.section.tags')}
+      description={t('tags.admin.description')}
       provenance="mailpit-live"
     >
       {info.isPending ? <TagsSkeleton /> : null}
@@ -294,8 +308,8 @@ export function TagsSection() {
       {!info.isPending && info.isError && !info.data ? (
         <ErrorState
           className="min-h-[220px]"
-          title="No se pudieron cargar los tags"
-          message={describeMailpitError(info.error)}
+          title={t('tags.admin.errorTitle')}
+          message={describeMailpitError(info.error, undefined, t)}
           onRetry={() => void info.refetch()}
         />
       ) : null}
@@ -304,16 +318,14 @@ export function TagsSection() {
         <div className="space-y-3 py-4">
           {info.isError ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--wb-warning)]">
-              <span role="status">
-                No se pudo actualizar. Se muestran los últimos datos.
-              </span>
+              <span role="status">{t('tags.admin.stale')}</span>
               <Button
                 variant="link"
                 size="xs"
                 className="h-auto p-0 text-current"
                 onClick={() => void info.refetch()}
               >
-                Reintentar
+                {t('common.retry')}
               </Button>
             </div>
           ) : null}
@@ -324,10 +336,9 @@ export function TagsSection() {
                 <EmptyMedia variant="icon">
                   <Tag />
                 </EmptyMedia>
-                <EmptyTitle>No hay tags</EmptyTitle>
+                <EmptyTitle>{t('tags.admin.emptyTitle')}</EmptyTitle>
                 <EmptyDescription>
-                  Los tags se crean al etiquetar un mensaje o al asignarlo a un
-                  proyecto.
+                  {t('tags.admin.emptyDescription')}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -336,7 +347,7 @@ export function TagsSection() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <Label htmlFor="settings-tags-search" className="sr-only">
-                    Buscar tags
+                    {t('tags.admin.searchLabel')}
                   </Label>
                   <div className="relative w-full sm:w-64">
                     <Search
@@ -349,7 +360,7 @@ export function TagsSection() {
                       type="search"
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Buscar tags"
+                      placeholder={t('tags.admin.searchPlaceholder')}
                       autoComplete="off"
                       aria-describedby="settings-tags-count"
                       className="pl-8"
@@ -362,12 +373,11 @@ export function TagsSection() {
                   className="font-mono text-[10px] text-muted-foreground"
                 >
                   {visibleRows.length === rows.length
-                    ? `${rows.length} ${pluralize(rows.length, 'tag', 'tags')}`
-                    : `${visibleRows.length} de ${rows.length} ${pluralize(
-                        rows.length,
-                        'tag',
-                        'tags',
-                      )}`}
+                    ? plural('tags.count', rows.length)
+                    : t('tags.admin.countFiltered', {
+                        visible: visibleRows.length,
+                        total: plural('tags.count', rows.length),
+                      })}
                 </p>
               </div>
 
@@ -377,14 +387,14 @@ export function TagsSection() {
                     <EmptyMedia variant="icon">
                       <Search />
                     </EmptyMedia>
-                    <EmptyTitle>No hay tags que coincidan</EmptyTitle>
+                    <EmptyTitle>{t('tags.admin.noMatchesTitle')}</EmptyTitle>
                     <EmptyDescription>
-                      Ajusta la búsqueda o límpiala para ver todos los tags.
+                      {t('tags.admin.noMatchesDescription')}
                     </EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>
                     <Button variant="outline" size="sm" onClick={clearSearch}>
-                      Limpiar búsqueda
+                      {t('tags.admin.clearSearch')}
                     </Button>
                   </EmptyContent>
                 </Empty>
