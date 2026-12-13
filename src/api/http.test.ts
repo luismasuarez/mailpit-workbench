@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createTranslator } from '@/lib/i18n/translate'
+import { describeMailpitError } from './errors'
 import { jsonBody, MailpitError, request, requestText, requestVoid } from './http'
 
 afterEach(() => {
@@ -59,6 +61,22 @@ describe('request', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(networkError))
 
     await expect(request('/api/v1/messages')).rejects.toBe(networkError)
+  })
+
+  it('keeps the message empty when the body and status text are empty', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('', { status: 500, statusText: '' })),
+    )
+
+    const error = await request('/api/v1/messages').catch((reason: unknown) => reason)
+
+    expect(error).toBeInstanceOf(MailpitError)
+    expect((error as MailpitError).status).toBe(500)
+    expect((error as MailpitError).message).toBe('')
+    expect(
+      describeMailpitError(error, undefined, createTranslator('en')),
+    ).toBe('Mailpit returned an error.')
   })
 
   it('serializes JSON bodies with the content-type header', () => {

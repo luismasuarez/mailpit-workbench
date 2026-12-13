@@ -39,11 +39,12 @@ cambia la dirección SMTP que muestra la sidebar (por defecto `127.0.0.1:1025`).
 ```
 src/
   api/            cliente de Mailpit, tipos generados, keys y errores
-  app/            router, providers, shell, realtime y error boundary
+  app/            router, providers (preferencias + i18n), shell, realtime y error boundary
   components/     mensaje, headers, fuente y primitivas ui/ (shadcn)
   features/       mailbox, message, composer, taxonomy, chaos, instance y settings
   hooks/          use-mobile
   lib/            tags, formato, eventos, preferencias y utilidades
+  lib/i18n/       catálogos en/es, resolución de locale y traducción
   styles/         tokens Instrument Glass, base y resaltado
   test/           setup de Vitest y fixtures
 DESIGN.md         contrato visual y capa de componentes
@@ -64,8 +65,23 @@ El plan S0–S11 está implementado y verificado:
 - TanStack Query, invalidación por WebSocket, polling solo como fallback y mutaciones optimistas.
 - `useCapabilities()` como fuente única de relay, spam, chaos, duplicados y `hideDeleteAllButton`.
 - `ErrorState` compartido y error boundary de ruta.
-- Preferencias locales: tema sistema/claro/oscuro, densidad, movimiento reducido, filas por página,
-  zona horaria y marcar leído al abrir.
+- Preferencias locales: idioma (`system`/`en`/`es`), tema sistema/claro/oscuro, densidad, movimiento
+  reducido, filas por página, zona horaria y marcar leído al abrir.
+
+## Idioma
+
+La UI admite inglés y español sin dependencias nuevas. La preferencia `locale` vive en `wb.prefs`
+(`system` por defecto) y se controla en Ajustes › Apariencia. `system` resuelve
+`navigator.languages` y cae en `en` cuando no hay coincidencia; un valor explícito `en`/`es` gana
+siempre. El bootstrap de `index.html` fija `<html lang>` antes del paint y el provider lo mantiene
+sincronizado al cambiar la preferencia.
+
+La migración i18n está completa para toda la UI: fundación, shell (sidebar, breadcrumbs y fallback de
+Ajustes), bandeja, mensaje (header, preview, headers, fuente, adjuntos, inspector y release), checks,
+composer, chrome de Ajustes, todas las secciones con contenido de Ajustes (Apariencia, Bandeja,
+Mailpit, Entrega, Tags, Chaos y Acerca de), banner global de Chaos, diálogos y etiquetas accesibles.
+Las marcas y términos técnicos no se traducen, y el contenido que devuelve Mailpit se muestra tal
+cual.
 
 Superficies de mensaje:
 
@@ -128,6 +144,6 @@ copia. Los adjuntos abren un sheet sólido de 640 px con pozo oscuro, checksums 
 - El máximo estado de release es `accepted`; no se usa “delivered”.
 - El preview de correo es un iframe en sandbox; las imágenes remotas se cargan solo con acción explícita.
 - Los tags de proyecto no se editan como texto libre: se reasignan desde el mensaje.
-- El copy de UI va en español neutro; los términos técnicos conservan su nombre real.
-- Fuera de este corte: proyectos CRUD, plantillas, escenarios, runs, auth, CORS/TLS,
-  internacionalización y fuentes self-hosted.
+- El copy de UI vive en catálogos `en`/`es`; el español es neutro y los términos técnicos conservan su nombre real.
+- Fuera de este corte: proyectos CRUD, plantillas, escenarios, runs, auth, CORS/TLS y fuentes
+  self-hosted; la i18n está completa y la UI cubre inglés y español (ver [Idioma](#idioma)).

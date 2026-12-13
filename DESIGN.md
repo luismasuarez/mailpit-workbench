@@ -510,7 +510,16 @@ La UI usa **shadcn/ui (Radix + Tailwind v4)** para primitivas: `Sidebar`, `Resiz
 
 ## Content & Tone
 
-UI en español neutro. Copy de desarrollador: directo, específico, sin marketing. Los términos del dominio se mantienen: bandeja, mensaje, tag, proyecto, headers, adjuntos, leído, no leído. Los IDs, tags, headers y código van en inglés/mono.
+UI en español neutro e inglés. El texto de la interfaz vive en catálogos tipados `en`/`es`
+(`src/lib/i18n/messages/`); `en` es la fuente y define las claves, y `es` se tipa contra ellas. El
+español es neutro (sin voseo ni regionalismos) y las marcas y términos técnicos no se traducen:
+`Mailpit`, `SMTP`, `Checks`, `Tags`, `Chaos`, `HTML`, `WebSocket`, IDs, headers y tags. Las frases
+con `<code>`, enlaces o énfasis se componen en JSX, no dentro del catálogo. La migración está
+completa para toda la UI: shell, sidebar, breadcrumbs, bandeja, mensaje (header, preview, headers,
+fuente, adjuntos, inspector y release), checks, composer, chrome y secciones de Ajustes, banner
+global de Chaos, diálogos y etiquetas accesibles. El contenido que devuelve Mailpit no se traduce.
+
+Copy de desarrollador: directo, específico, sin marketing. Los términos del dominio se mantienen: bandeja, mensaje, tag, proyecto, headers, adjuntos, leído, no leído. Los IDs, tags, headers y código van en inglés/mono.
 
 Ejemplos: “12 mensajes · 3 sin leer”; “Envía un correo a 127.0.0.1:1025 con el tag wb.project.mi-proyecto”; “Sin proyecto: los correos sin tag de proyecto aparecen aquí”; “Preview en sandbox · recursos remotos bloqueados”.
 
