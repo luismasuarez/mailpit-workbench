@@ -35,7 +35,11 @@ function installFetchMock() {
   return fetchMock
 }
 
-function renderEditor(tags: string[], catalog: Record<string, number> = CATALOG) {
+function renderEditor(
+  tags: string[],
+  catalog: Record<string, number> = CATALOG,
+  locale?: 'en' | 'es',
+) {
   const queryClient = createTestQueryClient({ gcTime: Infinity })
   queryClient.setQueryData(keys.info, makeInfo({ Tags: catalog }))
   render(
@@ -43,7 +47,7 @@ function renderEditor(tags: string[], catalog: Record<string, number> = CATALOG)
       <TagEditor messageId="msg-1" tags={tags} />
       <Toaster />
     </>,
-    { wrapper: createTestWrapper({ queryClient }) },
+    { wrapper: createTestWrapper({ queryClient, locale }) },
   )
   return { queryClient }
 }
@@ -54,8 +58,8 @@ function tagPutBodies(fetchMock: ReturnType<typeof installFetchMock>) {
     .map(([, init]) => JSON.parse(String(init?.body)) as { IDs: string[]; Tags: string[] })
 }
 
-function addTag(tag: string) {
-  const input = screen.getByRole('textbox', { name: 'Añadir tag' })
+function addTag(tag: string, label = 'Añadir tag') {
+  const input = screen.getByRole('textbox', { name: label })
   fireEvent.change(input, { target: { value: tag } })
   fireEvent.keyDown(input, { key: 'Enter' })
 }
@@ -161,5 +165,57 @@ describe('TagEditor', () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByText('Sin otros tags')).toBeInTheDocument()
+  })
+})
+
+describe('TagEditor (en)', () => {
+  it('shows the English updated toast with Undo', async () => {
+    installFetchMock()
+    renderEditor(['wb.project.alfa', 'bug'], CATALOG, 'en')
+
+    addTag('checkout', 'Add tag')
+
+    expect(await screen.findByText('Tags updated')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  })
+
+  it('marks an unknown project tag and offers Repair in English', () => {
+    installFetchMock()
+    renderEditor(['wb.project.ghost', 'bug'], CATALOG, 'en')
+
+    expect(screen.getByText('Unknown tag')).toBeInTheDocument()
+    expect(
+      screen.getByText('wb.project.ghost is not in the Mailpit catalog'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Repair' })).toBeInTheDocument()
+  })
+
+  it('shows No project with an Assign action in English', () => {
+    installFetchMock()
+    renderEditor([], CATALOG, 'en')
+
+    expect(
+      screen.getByRole('button', {
+        name: 'No project. Assign to a project',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('No other tags')).toBeInTheDocument()
+  })
+
+  it('removes a tag with the English aria label', async () => {
+    const fetchMock = installFetchMock()
+    renderEditor(['wb.project.alfa', 'bug'], CATALOG, 'en')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tag bug' }))
+
+    expect(
+      screen.queryByRole('button', { name: 'Remove tag bug' }),
+    ).toBeNull()
+    await waitFor(() => {
+      expect(tagPutBodies(fetchMock)[0]).toEqual({
+        IDs: ['msg-1'],
+        Tags: ['wb.project.alfa'],
+      })
+    })
   })
 })

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
+import { useI18n } from '@/app/i18n-context'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,7 +29,6 @@ import { useSetMessageTags } from '../hooks/useSetMessageTags'
 import {
   applyProjectTag,
   isValidProjectSlug,
-  PROJECT_SLUG_ERROR,
   projectSlugFromTag,
   projectTagFromSlug,
 } from '../lib/project'
@@ -58,6 +58,7 @@ function ReassignProjectForm({
   onClose,
   onBusyChange,
 }: ReassignProjectFormProps) {
+  const { t } = useI18n()
   const { mutateAsync, isPending } = useSetMessageTags()
   const candidates = useMemo(
     () => projectTags.filter((tag) => tag !== project),
@@ -108,18 +109,20 @@ function ReassignProjectForm({
       onBusyChange(false)
       onClose()
       toast.success(
-        target ? `Mensaje movido a ${tagLabel(target)}` : 'Mensaje sin proyecto',
+        target
+          ? t('tags.reassign.toast.moved', { tag: tagLabel(target) })
+          : t('tags.reassign.toast.unassigned'),
         {
           duration: 5000,
           action: {
-            label: 'Deshacer',
+            label: t('tags.reassign.undo'),
             onClick: () => {
               void (async () => {
                 try {
                   await mutateAsync({ ids: [messageId], tags: previous })
-                  toast.success('Cambio deshecho')
+                  toast.success(t('tags.reassign.toast.undone'))
                 } catch (cause) {
-                  toast.error(describeMailpitError(cause))
+                  toast.error(describeMailpitError(cause, undefined, t))
                 }
               })()
             },
@@ -128,7 +131,7 @@ function ReassignProjectForm({
       )
     } catch (cause) {
       onBusyChange(false)
-      setError(describeMailpitError(cause))
+      setError(describeMailpitError(cause, undefined, t))
     }
   }
 
@@ -144,18 +147,17 @@ function ReassignProjectForm({
     <>
       <DialogHeader>
         <DialogTitle>
-          {project ? 'Cambiar proyecto' : 'Asignar a un proyecto'}
+          {project
+            ? t('tags.reassign.titleChange')
+            : t('tags.reassign.titleAssign')}
         </DialogTitle>
-        <DialogDescription>
-          Solo cambia el tag de proyecto de este mensaje; el resto de tags se
-          conserva.
-        </DialogDescription>
+        <DialogDescription>{t('tags.reassign.description')}</DialogDescription>
       </DialogHeader>
 
       <RadioGroup
         value={mode}
         onValueChange={(value) => setMode(value as Mode)}
-        aria-label="Tipo de cambio de proyecto"
+        aria-label={t('tags.reassign.modeGroup')}
         aria-describedby={diffId}
         disabled={isPending}
       >
@@ -173,15 +175,15 @@ function ReassignProjectForm({
               className="min-w-0 flex-1 cursor-pointer"
             >
               <span className="block text-sm font-medium">
-                Mover a un proyecto existente
+                {t('tags.reassign.existing.title')}
               </span>
               <span
                 id={`reassign-existing-description-${messageId}`}
                 className="mt-0.5 block text-xs leading-relaxed text-muted-foreground"
               >
                 {candidates.length > 0
-                  ? 'Elige un proyecto del catálogo de Mailpit.'
-                  : 'No hay otro proyecto conocido en /info.'}
+                  ? t('tags.reassign.existing.description')
+                  : t('tags.reassign.existing.empty')}
               </span>
             </label>
           </div>
@@ -195,9 +197,11 @@ function ReassignProjectForm({
                 <SelectTrigger
                   size="sm"
                   className="w-full"
-                  aria-label="Proyecto existente"
+                  aria-label={t('tags.reassign.existing.selectLabel')}
                 >
-                  <SelectValue placeholder="Elige un proyecto" />
+                  <SelectValue
+                    placeholder={t('tags.reassign.existing.placeholder')}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {candidates.map((tag) => (
@@ -227,15 +231,15 @@ function ReassignProjectForm({
               className="min-w-0 flex-1 cursor-pointer"
             >
               <span className="block text-sm font-medium">
-                Crear un proyecto nuevo
+                {t('tags.reassign.create.title')}
               </span>
               <span
                 id={`reassign-create-description-${messageId}`}
                 className="mt-0.5 block text-xs leading-relaxed text-muted-foreground"
               >
-                Solo asigna el tag{' '}
-                <span className="font-mono">wb.project.slug</span>; la sidebar
-                lo detecta al existir. No hay registro aparte ni project.yaml.
+                {t('tags.reassign.create.descriptionBefore')}{' '}
+                <span className="font-mono">wb.project.slug</span>
+                {t('tags.reassign.create.descriptionAfter')}
               </span>
             </label>
           </div>
@@ -246,7 +250,7 @@ function ReassignProjectForm({
                 htmlFor={`reassign-slug-${messageId}`}
                 className="text-xs text-muted-foreground"
               >
-                Slug del proyecto
+                {t('tags.reassign.slugLabel')}
               </Label>
               <div className="flex items-center gap-1.5">
                 <span className="font-mono text-xs text-muted-foreground">
@@ -259,7 +263,7 @@ function ReassignProjectForm({
                   disabled={isPending}
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder="nuevo-proyecto"
+                  placeholder={t('tags.reassign.slugPlaceholder')}
                   aria-invalid={
                     normalizedSlug !== '' && !slugValid ? true : undefined
                   }
@@ -277,7 +281,7 @@ function ReassignProjectForm({
                 id={`reassign-slug-hint-${messageId}`}
                 className="text-xs leading-relaxed text-muted-foreground"
               >
-                {PROJECT_SLUG_ERROR}
+                {t('tags.error.projectSlug')}
               </p>
               {normalizedSlug !== '' && !slugValid ? (
                 <p
@@ -285,7 +289,7 @@ function ReassignProjectForm({
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  {PROJECT_SLUG_ERROR}
+                  {t('tags.error.projectSlug')}
                 </p>
               ) : null}
               {slugExists ? (
@@ -294,7 +298,7 @@ function ReassignProjectForm({
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  Ya existe; elige «Mover a un proyecto existente».
+                  {t('tags.reassign.slugExists')}
                 </p>
               ) : null}
             </div>
@@ -322,7 +326,7 @@ function ReassignProjectForm({
               )}
             >
               <span className="block text-sm font-medium">
-                Dejar sin proyecto
+                {t('tags.reassign.none.title')}
               </span>
               <span
                 id={
@@ -333,8 +337,8 @@ function ReassignProjectForm({
                 className="mt-0.5 block text-xs leading-relaxed text-muted-foreground"
               >
                 {project === null
-                  ? 'El mensaje no tiene tag de proyecto; no hay nada que quitar.'
-                  : 'Quita el tag de proyecto; el mensaje aparecerá en Sin proyecto.'}
+                  ? t('tags.reassign.none.noProject')
+                  : t('tags.reassign.none.description')}
               </span>
             </label>
           </div>
@@ -343,8 +347,7 @@ function ReassignProjectForm({
 
       {!withinLimit ? (
         <p role="alert" className="text-xs text-destructive">
-          Máximo {MAX_MESSAGE_TAGS} tags por mensaje. Quita alguno antes de
-          añadir el proyecto.
+          {t('tags.reassign.max', { max: MAX_MESSAGE_TAGS })}
         </p>
       ) : null}
 
@@ -354,17 +357,17 @@ function ReassignProjectForm({
         className="rounded-lg border border-border bg-muted/40 p-2.5 font-mono text-[11px]"
       >
         <p className="mb-1 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-          Cambio
+          {t('tags.reassign.diffTitle')}
         </p>
         {project ? (
           <p className="text-destructive">- {project}</p>
         ) : (
-          <p className="text-muted-foreground">sin tag de proyecto</p>
+          <p className="text-muted-foreground">{t('tags.reassign.diffNone')}</p>
         )}
         {target ? (
           <p className="text-[color:var(--wb-success)]">+ {target}</p>
         ) : (
-          <p className="text-muted-foreground">sin tag de proyecto</p>
+          <p className="text-muted-foreground">{t('tags.reassign.diffNone')}</p>
         )}
       </div>
 
@@ -377,7 +380,7 @@ function ReassignProjectForm({
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="outline" disabled={isPending}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
         </DialogClose>
         <Button
@@ -385,7 +388,9 @@ function ReassignProjectForm({
           disabled={!canApply}
           aria-busy={isPending}
         >
-          {isPending ? 'Aplicando…' : 'Aplicar cambio'}
+          {isPending
+            ? t('tags.reassign.applying')
+            : t('tags.reassign.apply')}
         </Button>
       </DialogFooter>
     </>

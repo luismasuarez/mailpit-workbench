@@ -59,7 +59,7 @@ function setInfo(info: QueryMock) {
   queryState.info = info
 }
 
-function renderTags() {
+function renderTags(locale?: 'en' | 'es') {
   const queryClient = createTestQueryClient({ gcTime: Infinity })
   const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
   render(
@@ -67,7 +67,7 @@ function renderTags() {
       <TagsSection />
       <Toaster />
     </TooltipProvider>,
-    { wrapper: createTestWrapper({ queryClient }) },
+    { wrapper: createTestWrapper({ queryClient, locale }) },
   )
   return { queryClient, invalidateSpy }
 }
@@ -84,23 +84,29 @@ function invalidatedKeys(invalidateSpy: ReturnType<typeof vi.spyOn>) {
   return invalidateSpy.mock.calls.map(([options]) => options?.queryKey)
 }
 
-async function openMenu(tag: string) {
+async function openMenu(tag: string, actionsFor = 'Acciones para') {
   fireEvent.pointerDown(
-    screen.getByRole('button', { name: `Acciones para ${tag}` }),
+    screen.getByRole('button', { name: `${actionsFor} ${tag}` }),
     { button: 0, ctrlKey: false, pointerType: 'mouse' },
   )
   return screen.findByRole('menu')
 }
 
-async function openRename(tag: string) {
-  const menu = await openMenu(tag)
-  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Renombrar' }))
+async function openRename(
+  tag: string,
+  labels = { actionsFor: 'Acciones para', rename: 'Renombrar' },
+) {
+  const menu = await openMenu(tag, labels.actionsFor)
+  fireEvent.click(within(menu).getByRole('menuitem', { name: labels.rename }))
   return screen.findByRole('dialog')
 }
 
-async function openDelete(tag: string) {
-  const menu = await openMenu(tag)
-  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Eliminar' }))
+async function openDelete(
+  tag: string,
+  labels = { actionsFor: 'Acciones para', delete: 'Eliminar' },
+) {
+  const menu = await openMenu(tag, labels.actionsFor)
+  fireEvent.click(within(menu).getByRole('menuitem', { name: labels.delete }))
   return screen.findByRole('alertdialog')
 }
 
@@ -368,5 +374,129 @@ describe('TagsSection', () => {
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(refetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('TagsSection (en)', () => {
+  it('renders the table, types and plural count in English', () => {
+    renderTags('en')
+
+    expect(screen.getByText('Mailpit · live')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Project tags are not renamed here/),
+    ).toBeInTheDocument()
+
+    const table = screen.getByRole('table')
+    expect(
+      within(table).getByRole('columnheader', { name: 'Tag' }),
+    ).toBeInTheDocument()
+    expect(
+      within(table).getByRole('columnheader', { name: 'Type' }),
+    ).toBeInTheDocument()
+    expect(
+      within(table).getByRole('columnheader', { name: 'Messages' }),
+    ).toBeInTheDocument()
+
+    const bug = rowFor('bug')
+    expect(bug).toBeDefined()
+    expect(within(bug!).getByText('Other')).toBeInTheDocument()
+    expect(within(bug!).getByText('8')).toBeInTheDocument()
+
+    const alfa = rowFor('wb.project.alfa')
+    expect(alfa).toBeDefined()
+    expect(within(alfa!).getByText('Project')).toBeInTheDocument()
+    expect(
+      within(alfa!).getByLabelText(
+        'Managed project. Reassigned from the message',
+      ),
+    ).toBeInTheDocument()
+
+    expect(screen.getByText('5 tags')).toBeInTheDocument()
+  })
+
+  it('filters with the English search copy and clears an empty result', () => {
+    renderTags('en')
+    const search = screen.getByRole('searchbox', { name: 'Search tags' })
+
+    fireEvent.change(search, { target: { value: 'project' } })
+    expect(rows()).toHaveLength(2)
+    expect(screen.getByText('2 of 5 tags')).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'no-existe' } })
+    expect(screen.getByText('No matching tags')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search).toHaveValue('')
+    expect(rows()).toHaveLength(5)
+  })
+
+  it('renames a tag with English copy and validation', async () => {
+    renderTags('en')
+    const dialog = await openRename('bug', {
+      actionsFor: 'Actions for',
+      rename: 'Rename',
+    })
+
+    expect(
+      within(dialog).getByRole('heading', { name: 'Rename tag' }),
+    ).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('8 messages')
+
+    const input = within(dialog).getByRole('textbox', { name: 'New name' })
+    fireEvent.change(input, { target: { value: 'zebra' } })
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'A tag with that name already exists.',
+    )
+
+    fireEvent.change(input, { target: { value: 'defecto' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
+
+    await waitFor(() =>
+      expect(tagApi.renameTag).toHaveBeenCalledWith('bug', 'defecto'),
+    )
+    expect(await screen.findByText('Tag renamed')).toBeInTheDocument()
+  })
+
+  it('deletes a tag with English copy and typed confirmation', async () => {
+    renderTags('en')
+    const dialog = await openDelete('bug', {
+      actionsFor: 'Actions for',
+      delete: 'Delete',
+    })
+
+    expect(
+      within(dialog).getByRole('heading', { name: 'Delete tag' }),
+    ).toBeInTheDocument()
+    expect(dialog).toHaveTextContent(
+      'is removed from 8 messages; messages are not deleted.',
+    )
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete tag' }))
+
+    await waitFor(() => expect(tagApi.deleteTag).toHaveBeenCalledWith('bug'))
+    expect(await screen.findByText('Tag deleted')).toBeInTheDocument()
+  })
+
+  it('requires the exact project tag with English confirmation copy', async () => {
+    renderTags('en')
+    const dialog = await openDelete('wb.project.alfa', {
+      actionsFor: 'Actions for',
+      delete: 'Delete',
+    })
+    const submit = within(dialog).getByRole('button', { name: 'Delete tag' })
+    const input = within(dialog).getByRole('textbox', {
+      name: /Type wb\.project\.alfa to confirm/,
+    })
+
+    expect(dialog).toHaveTextContent('move to “No project”')
+
+    fireEvent.change(input, { target: { value: 'wb.project' } })
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'The tag does not match.',
+    )
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(input, { target: { value: 'wb.project.alfa' } })
+    expect(submit).toBeEnabled()
   })
 })

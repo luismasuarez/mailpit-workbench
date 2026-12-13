@@ -33,6 +33,7 @@ interface RenderOptions {
   project?: string | null
   projectTags?: string[]
   projectUnknown?: boolean
+  locale?: 'en' | 'es'
 }
 
 function renderDialog({
@@ -40,6 +41,7 @@ function renderDialog({
   project = 'wb.project.alfa',
   projectTags = ['wb.project.alfa', 'wb.project.beta'],
   projectUnknown = false,
+  locale,
 }: RenderOptions = {}) {
   const queryClient = createTestQueryClient({ gcTime: Infinity })
   render(
@@ -54,7 +56,7 @@ function renderDialog({
       />
       <Toaster />
     </>,
-    { wrapper: createTestWrapper({ queryClient }) },
+    { wrapper: createTestWrapper({ queryClient, locale }) },
   )
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar proyecto' }))
   return { queryClient }
@@ -209,5 +211,85 @@ describe('ReassignProjectDialog', () => {
         screen.getByRole('button', { name: 'Cambiar proyecto' }),
       ).toHaveFocus(),
     )
+  })
+})
+
+describe('ReassignProjectDialog (en)', () => {
+  it('renders the English title, options, diff and footer', () => {
+    installFetchMock()
+    renderDialog({ locale: 'en' })
+
+    expect(
+      screen.getByRole('heading', { name: 'Change project' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "It only changes this message's project tag; the rest of the tags are kept.",
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Move to an existing project')).toBeInTheDocument()
+    expect(screen.getByText('Create a new project')).toBeInTheDocument()
+    expect(screen.getByText('Leave without a project')).toBeInTheDocument()
+    expect(screen.getByText('Change')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Apply change' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows English slug errors and blocks Apply', () => {
+    const fetchMock = installFetchMock()
+    renderDialog({ locale: 'en' })
+
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Create a new project/ }),
+    )
+    const slug = screen.getByRole('textbox', { name: 'Project slug' })
+
+    fireEvent.change(slug, { target: { value: 'Proyecto Inválido' } })
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Use lowercase letters, numbers and hyphens; it must start with a letter or number.',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Apply change' }),
+    ).toBeDisabled()
+
+    fireEvent.change(slug, { target: { value: 'beta' } })
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'It already exists; choose “Move to an existing project”.',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Apply change' }),
+    ).toBeDisabled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('applies a new project and shows the English toast', async () => {
+    const fetchMock = installFetchMock()
+    renderDialog({ locale: 'en' })
+
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Create a new project/ }),
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Project slug' }), {
+      target: { value: 'gamma' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
+
+    await waitFor(() => {
+      expect(tagPutBodies(fetchMock)[0]).toEqual({
+        IDs: ['msg-1'],
+        Tags: ['wb.project.gamma', 'bug'],
+      })
+    })
+    expect(
+      await screen.findByText('Message moved to Gamma'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
   })
 })

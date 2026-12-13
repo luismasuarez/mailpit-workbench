@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { AlertTriangle, LockKeyhole, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
+import { useI18n } from '@/app/i18n-context'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useInfo } from '@/features/instance/queries'
@@ -26,6 +27,7 @@ export interface TagEditorProps {
 }
 
 export function TagEditor({ messageId, tags }: TagEditorProps) {
+  const { locale, t } = useI18n()
   const info = useInfo()
   const { mutate, isPending } = useSetMessageTags()
   const [displayTags, setDisplayTags] = useState(tags)
@@ -44,8 +46,8 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
   const project = projectTag(displayTags)
   const otherTags = displayTags.filter((tag) => !isProjectTag(tag))
   const projectCatalog = useMemo(
-    () => projectTagsFromCounts(info.data?.Tags),
-    [info.data?.Tags],
+    () => projectTagsFromCounts(info.data?.Tags, locale),
+    [info.data?.Tags, locale],
   )
   const projectUnknown =
     project !== null &&
@@ -61,9 +63,9 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
           !displayTags.includes(tag) &&
           (!query || tag.toLowerCase().includes(query)),
       )
-      .sort((a, b) => a.localeCompare(b, 'es'))
+      .sort((a, b) => a.localeCompare(b, locale))
       .slice(0, 8)
-  }, [draft, displayTags, info.data?.Tags])
+  }, [draft, displayTags, info.data?.Tags, locale])
 
   const totalTags = displayTags.length
   const atLimit = totalTags >= MAX_MESSAGE_TAGS
@@ -82,13 +84,13 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
       { ids: [messageId], tags: nextTags },
       {
         onSuccess: () => {
-          toast.success('Tags actualizados', {
+          toast.success(t('tags.editor.toast.updated'), {
             duration: 5000,
             action:
               options.undoable === false
                 ? undefined
                 : {
-                    label: 'Deshacer',
+                    label: t('tags.editor.undo'),
                     onClick: () => {
                       applyTags(previousTags, nextTags, { undoable: false })
                     },
@@ -97,7 +99,7 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
         },
         onError: (cause) => {
           setDisplayTags(previousTags)
-          setError(describeMailpitError(cause))
+          setError(describeMailpitError(cause, undefined, t))
         },
       },
     )
@@ -108,11 +110,11 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
     if (!tag) return
 
     if (isProjectTag(tag)) {
-      setError(PROJECT_TAG_EDITOR_ERROR)
+      setError(t('tags.editor.projectTagError'))
       return
     }
     if (atLimit) {
-      setError(`Máximo ${MAX_MESSAGE_TAGS} tags por mensaje.`)
+      setError(t('tags.editor.max', { max: MAX_MESSAGE_TAGS }))
       return
     }
     if (displayTags.some((current) => current.toLowerCase() === tag.toLowerCase())) {
@@ -148,7 +150,10 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
           className="font-mono text-[10px] text-muted-foreground"
           aria-live="polite"
         >
-          {totalTags}/{MAX_MESSAGE_TAGS}
+          {t('tags.editor.counter', {
+            count: totalTags,
+            max: MAX_MESSAGE_TAGS,
+          })}
         </span>
       </div>
 
@@ -164,10 +169,10 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
                 type="button"
                 disabled={disabled}
                 className="inline-flex h-6 items-center gap-1 rounded-full border border-border px-2 font-mono text-[10px] text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
-                aria-label="Sin proyecto. Asignar a un proyecto"
+                aria-label={t('tags.editor.assignAria')}
               >
-                Sin proyecto
-                <span className="text-foreground">Asignar</span>
+                {t('tags.editor.noProject')}
+                <span className="text-foreground">{t('tags.editor.assign')}</span>
               </button>
             }
           />
@@ -176,10 +181,10 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
             <AlertTriangle className="size-3.5 shrink-0 text-[color:var(--wb-warning)]" />
             <div className="min-w-0 flex-1" role="status">
               <p className="text-xs font-medium text-[color:var(--wb-warning)]">
-                Tag desconocido
+                {t('tags.editor.unknownTag')}
               </p>
               <p className="truncate font-mono text-[10px] text-muted-foreground">
-                {project} no está en el catálogo de Mailpit
+                {t('tags.editor.unknownDescription', { tag: project })}
               </p>
             </div>
             <ReassignProjectDialog
@@ -194,7 +199,7 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
                   disabled={disabled}
                   className="rounded-md border border-border px-1.5 py-0.5 text-xs outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  Reparar
+                  {t('tags.editor.repair')}
                 </button>
               }
             />
@@ -210,8 +215,10 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
                 type="button"
                 disabled={disabled}
                 className="inline-flex h-6 items-center gap-1 rounded-full border border-border px-2 font-mono text-[10px] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
-                aria-label={`Cambiar proyecto: ${tagLabel(project)}`}
-                title="Cambiar proyecto"
+                aria-label={t('tags.editor.changeProjectAria', {
+                  tag: tagLabel(project),
+                })}
+                title={t('tags.editor.changeProject')}
               >
                 <span
                   className="size-1.5 rounded-full"
@@ -227,7 +234,9 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
       </div>
 
       {otherTags.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Sin otros tags</p>
+        <p className="text-xs text-muted-foreground">
+          {t('tags.editor.noOtherTags')}
+        </p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {otherTags.map((tag) => (
@@ -239,7 +248,7 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`Quitar tag ${tag}`}
+                aria-label={t('tags.editor.removeTag', { tag })}
                 onClick={() => remove(tag)}
                 className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
               >
@@ -252,7 +261,7 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
 
       <div className="space-y-1.5">
         <Label htmlFor={inputId} className="text-xs text-muted-foreground">
-          Añadir tag
+          {t('tags.editor.addLabel')}
         </Label>
         <Input
           id={inputId}
@@ -269,7 +278,7 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
               add(draft)
             }
           }}
-          placeholder="tag, otro-tag"
+          placeholder={t('tags.editor.placeholder')}
           autoComplete="off"
           aria-invalid={error ? true : undefined}
           aria-describedby={`${hintId}${error ? ` ${errorId}` : ''}`}
@@ -277,8 +286,8 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
         />
         <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">
           {atLimit
-            ? `Máximo ${MAX_MESSAGE_TAGS} tags por mensaje.`
-            : 'Enter o coma para añadir. Los tags de proyecto se cambian con el chip de proyecto.'}
+            ? t('tags.editor.max', { max: MAX_MESSAGE_TAGS })
+            : t('tags.editor.hint')}
         </p>
         {error ? (
           <p id={errorId} role="alert" className="text-xs text-destructive">
@@ -290,7 +299,7 @@ export function TagEditor({ messageId, tags }: TagEditorProps) {
       {suggestions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-            Sugerencias
+            {t('tags.editor.suggestions')}
           </span>
           {suggestions.map((tag) => (
             <button

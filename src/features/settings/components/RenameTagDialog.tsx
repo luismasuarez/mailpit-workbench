@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
 import { keys } from '@/api/keys'
 import { renameTag } from '@/api/tags'
+import { useI18n } from '@/app/i18n-context'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,7 +18,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { isProjectTag } from '@/lib/tags'
-import { pluralize } from '@/lib/format'
 
 export interface RenameTagDialogProps {
   tag: string
@@ -37,6 +37,7 @@ export function RenameTagDialog({
   onClose,
 }: RenameTagDialogProps) {
   const queryClient = useQueryClient()
+  const { locale, plural, t } = useI18n()
   const inputId = useId()
   const hintId = useId()
   const errorId = useId()
@@ -46,15 +47,16 @@ export function RenameTagDialog({
 
   const trimmed = name.trim()
   const validationError = !trimmed
-    ? 'Escribe un nombre para el tag.'
+    ? t('tags.admin.rename.empty')
     : isProjectTag(trimmed)
-      ? 'Un tag de proyecto no se puede renombrar aquí.'
+      ? t('tags.admin.rename.project')
       : existingTags.some(
             (existing) =>
               existing !== tag &&
-              existing.toLocaleLowerCase('es') === trimmed.toLocaleLowerCase('es'),
+              existing.toLocaleLowerCase(locale) ===
+                trimmed.toLocaleLowerCase(locale),
           )
-        ? 'Ya existe un tag con ese nombre.'
+        ? t('tags.admin.rename.duplicate')
         : null
   const unchanged = trimmed === tag
   const canSubmit = !saving && !validationError && !unchanged
@@ -69,14 +71,14 @@ export function RenameTagDialog({
       await renameTag(tag, trimmed)
       await queryClient.invalidateQueries({ queryKey: keys.info })
       await queryClient.invalidateQueries({ queryKey: keys.allMessages })
-      toast.success('Tag renombrado', {
+      toast.success(t('tags.admin.rename.toast'), {
         description: `${tag} → ${trimmed}`,
       })
       setSaving(false)
       onClose()
     } catch (cause) {
       setSaving(false)
-      setSubmitError(describeMailpitError(cause))
+      setSubmitError(describeMailpitError(cause, undefined, t))
     }
   }
 
@@ -102,25 +104,25 @@ export function RenameTagDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Renombrar tag</DialogTitle>
+          <DialogTitle>{t('tags.admin.rename.title')}</DialogTitle>
           <DialogDescription>
-            Se renombra en todos los mensajes que lo usan.
+            {t('tags.admin.rename.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
             <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-              Tag actual
+              {t('tags.admin.rename.current')}
             </p>
             <p className="mt-0.5 font-mono text-xs break-all">{tag}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {count} {pluralize(count, 'mensaje', 'mensajes')}
+              {plural('tags.messages', count)}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={inputId}>Nuevo nombre</Label>
+            <Label htmlFor={inputId}>{t('tags.admin.rename.nameLabel')}</Label>
             <Input
               id={inputId}
               value={name}
@@ -145,8 +147,7 @@ export function RenameTagDialog({
               id={hintId}
               className="text-xs leading-relaxed text-muted-foreground"
             >
-              Se aplica a todos los mensajes con este tag. Los tags de proyecto
-              no se renombran aquí.
+              {t('tags.admin.rename.hint')}
             </p>
             {validationError ? (
               <p id={errorId} role="alert" className="text-xs text-destructive">
@@ -165,7 +166,7 @@ export function RenameTagDialog({
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline" disabled={saving}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -173,7 +174,9 @@ export function RenameTagDialog({
             disabled={!canSubmit}
             aria-busy={saving}
           >
-            {saving ? 'Renombrando…' : 'Renombrar'}
+            {saving
+              ? t('tags.admin.rename.submitting')
+              : t('tags.admin.rename.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>
