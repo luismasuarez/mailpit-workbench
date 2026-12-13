@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { LoaderCircle } from 'lucide-react'
+import { useI18n } from '@/app/i18n-context'
 import { StatusBadge } from '@/components/StatusBadge'
 
 export function SkippedCheck({
@@ -9,13 +10,17 @@ export function SkippedCheck({
   reason: ReactNode
   action?: ReactNode
 }) {
+  const { t } = useI18n()
+
   return (
     <div role="status" className="p-4">
       <div className="flex items-center gap-2">
         <StatusBadge tone="neutral" icon="minus">
           SKIP
         </StatusBadge>
-        <span className="text-sm font-medium">No aplica</span>
+        <span className="text-sm font-medium">
+          {t('checks.state.notApplicable')}
+        </span>
       </div>
       <div className="mt-2 max-w-[62ch] text-xs leading-relaxed text-muted-foreground">
         {reason}

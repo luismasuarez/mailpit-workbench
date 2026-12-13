@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react'
 import type { SpamCheckKind } from '@/api/checks'
 import { describeMailpitError } from '@/api/errors'
+import { useI18n } from '@/app/i18n-context'
 import { ErrorState } from '@/components/ErrorState'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
@@ -50,11 +51,12 @@ export function SpamCheckPanel({
   onKindChange,
   enabled,
 }: SpamCheckPanelProps) {
+  const { locale, t } = useI18n()
   const query = useSpamCheck(messageId, kind, enabled)
   const data = query.data
   const errorMessage = data?.Error.trim() ?? ''
   const httpError = query.error
-    ? describeMailpitError(query.error, 'message')
+    ? describeMailpitError(query.error, 'message', t)
     : null
 
   const score = data?.Score ?? 0
@@ -69,7 +71,7 @@ export function SpamCheckPanel({
       {kinds.length > 1 ? (
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
           <Label htmlFor="spam-service" className="text-xs font-normal">
-            Servicio
+            {t('checks.spam.service')}
           </Label>
           <Select
             value={kind}
@@ -79,7 +81,7 @@ export function SpamCheckPanel({
               id="spam-service"
               size="sm"
               className="h-7 w-[160px] text-xs"
-              aria-label="Servicio de spam"
+              aria-label={t('checks.spam.serviceAria')}
             >
               <SelectValue />
             </SelectTrigger>
@@ -95,16 +97,19 @@ export function SpamCheckPanel({
       ) : (
         <div className="shrink-0 border-b border-border px-3 py-2">
           <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-muted-foreground">
-            Servicio · {SERVICE_LABELS[kind]}
+            {t('checks.spam.serviceNamed', { service: SERVICE_LABELS[kind] })}
           </span>
         </div>
       )}
 
       {query.isFetching && !data ? (
-        <CheckRunning label="Analizando spam…" description="Consultando el servicio configurado." />
+        <CheckRunning
+          label={t('checks.spam.analyzing')}
+          description={t('checks.spam.analyzingDescription')}
+        />
       ) : httpError && !data ? (
         <ErrorState
-          title="No se pudo analizar el spam"
+          title={t('checks.spam.errorTitle')}
           message={httpError}
           onRetry={() => void query.refetch()}
         />
@@ -114,11 +119,13 @@ export function SpamCheckPanel({
             <StatusBadge tone="warning" icon="warning">
               ERROR
             </StatusBadge>
-            <span className="text-sm font-medium">No se pudo comprobar</span>
+            <span className="text-sm font-medium">
+              {t('checks.spam.serviceErrorTitle')}
+            </span>
           </div>
           <p className="mt-2 max-w-[62ch] text-sm">{errorMessage}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Es un error del servicio de spam, no un fallo del mensaje.
+            {t('checks.spam.serviceErrorDescription')}
           </p>
           <Button
             type="button"
@@ -127,7 +134,7 @@ export function SpamCheckPanel({
             className="mt-3"
             onClick={() => void query.refetch()}
           >
-            Reintentar
+            {t('common.retry')}
           </Button>
         </div>
       ) : data ? (
@@ -138,10 +145,10 @@ export function SpamCheckPanel({
               className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-xs"
             >
               <span className="min-w-0 truncate" title={httpError}>
-                No se pudo actualizar; mostrando el resultado anterior: {httpError}
+                {t('checks.stale', { error: httpError })}
               </span>
               <Button variant="ghost" size="xs" onClick={() => void query.refetch()}>
-                Reintentar
+                {t('common.retry')}
               </Button>
             </div>
           ) : null}
@@ -150,14 +157,16 @@ export function SpamCheckPanel({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-                  Score de spam
+                  {t('checks.spam.score')}
                 </p>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <span className="wb-num text-[28px] leading-none font-semibold">
-                    {formatSpamValue(score)}
+                    {formatSpamValue(score, locale)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    umbral {formatSpamValue(threshold)}
+                    {t('checks.spam.threshold', {
+                      value: formatSpamValue(threshold, locale),
+                    })}
                   </span>
                 </div>
               </div>
@@ -177,23 +186,24 @@ export function SpamCheckPanel({
                   onClick={() => void query.refetch()}
                 >
                   <RefreshCw className={query.isFetching ? 'animate-spin' : undefined} />
-                  Recalcular
+                  {t('checks.recalculate')}
                 </Button>
               </div>
             </div>
 
             {action ? (
               <p className="mt-2 text-xs text-muted-foreground">
-                Acción recomendada por Rspamd:{' '}
+                {t('checks.spam.actionBefore')}{' '}
                 <span className="font-mono text-[11px] text-foreground">{action}</span>
               </p>
             ) : null}
 
             <div
               role="img"
-              aria-label={`Score ${formatSpamValue(score)} sobre un umbral de ${formatSpamValue(
-                threshold,
-              )}`}
+              aria-label={t('checks.spam.barLabel', {
+                score: formatSpamValue(score, locale),
+                threshold: formatSpamValue(threshold, locale),
+              })}
               className="relative mt-3 h-2 w-full rounded-full bg-muted"
             >
               <span
@@ -213,7 +223,7 @@ export function SpamCheckPanel({
             </div>
             <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
               <span>0</span>
-              <span>{formatSpamValue(scale.max)}</span>
+              <span>{formatSpamValue(scale.max, locale)}</span>
             </div>
 
             <section aria-labelledby="spam-rules-heading" className="mt-4">
@@ -221,17 +231,17 @@ export function SpamCheckPanel({
                 id="spam-rules-heading"
                 className="border-b border-border pb-1.5 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground"
               >
-                Reglas ({rules.length})
+                {t('checks.spam.rules', { count: rules.length })}
               </h3>
 
               {rules.length === 0 ? (
                 <p className="py-3 text-xs text-muted-foreground">
-                  Ninguna regla contribuyó al score.
+                  {t('checks.spam.empty')}
                 </p>
               ) : (
                 <Table className="table-fixed">
                   <TableCaption className="sr-only">
-                    Reglas de spam ordenadas por contribución
+                    {t('checks.spam.caption')}
                   </TableCaption>
                   <TableHeader>
                     <TableRow>
@@ -239,19 +249,19 @@ export function SpamCheckPanel({
                         scope="col"
                         className="h-10 w-[180px] font-mono text-[10px] uppercase tracking-[0.12em]"
                       >
-                        Regla
+                        {t('checks.spam.rule')}
                       </TableHead>
                       <TableHead
                         scope="col"
                         className="h-10 w-[72px] text-right font-mono text-[10px] uppercase tracking-[0.12em]"
                       >
-                        Puntos
+                        {t('checks.spam.points')}
                       </TableHead>
                       <TableHead
                         scope="col"
                         className="h-10 font-mono text-[10px] uppercase tracking-[0.12em]"
                       >
-                        Descripción
+                        {t('checks.spam.description')}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -262,7 +272,7 @@ export function SpamCheckPanel({
                           <span title={rule.Name}>{rule.Name || '—'}</span>
                         </TableCell>
                         <TableCell className="wb-num h-10 text-right font-mono text-[11px] tabular-nums">
-                          {formatSpamScore(rule.Score)}
+                          {formatSpamScore(rule.Score, locale)}
                         </TableCell>
                         <TableCell className="h-10 whitespace-normal text-xs text-muted-foreground">
                           {rule.Description || '—'}

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { createTranslator } from '@/lib/i18n/translate'
 import { makeHtmlCheck, makeLinkCheck } from '@/test/fixtures'
 import {
   computeHtmlScore,
+  formatPercent,
+  formatSpamScore,
+  formatSpamValue,
   linkVerdict,
   platformOptions,
   sortRulesByContribution,
@@ -94,6 +98,41 @@ describe('platformOptions', () => {
       ),
     ).toEqual(['Windows', 'macOS', 'zeta'])
   })
+
+  it('localizes only the webmail platform labels', () => {
+    const platforms = {
+      'desktop-webmail': [],
+      'mobile-webmail': [],
+      macos: [],
+    }
+
+    expect(platformOptions(platforms, 'es').map((option) => option.label)).toEqual(
+      ['macOS', 'Webmail de escritorio', 'Webmail móvil'],
+    )
+    expect(platformOptions(platforms, 'en').map((option) => option.label)).toEqual(
+      ['macOS', 'Desktop webmail', 'Mobile webmail'],
+    )
+  })
+})
+
+describe('formatPercent', () => {
+  it('uses the locale decimal separator and suffix', () => {
+    expect(formatPercent(50)).toBe('50,0 %')
+    expect(formatPercent(50, 'es')).toBe('50,0 %')
+    expect(formatPercent(50, 'en')).toBe('50.0%')
+    expect(formatPercent(Number.NaN, 'en')).toBe('0.0%')
+  })
+})
+
+describe('spam formatters', () => {
+  it('localizes values and keeps the sign for contributions', () => {
+    expect(formatSpamValue(7.2)).toBe('7,2')
+    expect(formatSpamValue(7.2, 'en')).toBe('7.2')
+    expect(formatSpamScore(-1, 'es')).toBe('-1,0')
+    expect(formatSpamScore(-1, 'en')).toBe('-1.0')
+    expect(formatSpamScore(1.2, 'en')).toBe('+1.2')
+    expect(formatSpamScore(0, 'en')).toBe('0.0')
+  })
 })
 
 describe('linkVerdict', () => {
@@ -107,6 +146,47 @@ describe('linkVerdict', () => {
       kind: 'warning',
       label: 'WARNING',
     })
+  })
+
+  it('keeps the Spanish fallback without a translator', () => {
+    const emptyStatus = makeLinkCheck({
+      Links: [
+        { URL: 'https://ok.test/', StatusCode: 200, Status: '' },
+        { URL: 'https://redirect.test/', StatusCode: 301, Status: '' },
+        { URL: 'https://missing.test/', StatusCode: 404, Status: '' },
+        { URL: 'https://slow.test/', StatusCode: 0, Status: 'timeout' },
+        { URL: 'https://offline.test/', StatusCode: 0, Status: '' },
+      ],
+    }).Links
+
+    expect(emptyStatus.map((link) => linkVerdict(link).reason)).toEqual([
+      'Correcto',
+      'Redirección',
+      'Error HTTP',
+      'timeout',
+      'Sin respuesta',
+    ])
+  })
+
+  it('translates the fallback reasons when a translator is provided', () => {
+    const emptyStatus = makeLinkCheck({
+      Links: [
+        { URL: 'https://ok.test/', StatusCode: 200, Status: '' },
+        { URL: 'https://redirect.test/', StatusCode: 301, Status: '' },
+        { URL: 'https://missing.test/', StatusCode: 404, Status: '' },
+        { URL: 'https://slow.test/', StatusCode: 0, Status: 'timeout' },
+        { URL: 'https://offline.test/', StatusCode: 0, Status: '' },
+      ],
+    }).Links
+    const t = createTranslator('en')
+
+    expect(emptyStatus.map((link) => linkVerdict(link, t).reason)).toEqual([
+      'OK',
+      'Redirect',
+      'HTTP error',
+      'timeout',
+      'No response',
+    ])
   })
 })
 
