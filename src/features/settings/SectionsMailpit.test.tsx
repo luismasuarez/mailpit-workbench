@@ -286,6 +286,13 @@ describe('MailpitSection', () => {
     expect(
       screen.getByText(/Release no estará disponible/),
     ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Binario' })).toBeInTheDocument()
+    expect(
+      screen.getByText('mailpit --smtp-relay-config ./relay.yaml'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Copiar comando' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Qué no se publica' }),
     ).toBeInTheDocument()
@@ -478,6 +485,13 @@ describe('Mailpit, Delivery and About in English', () => {
       screen.getByText(
         'Configured when Mailpit starts. Release will not be available on this instance.',
       ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Binary' })).toBeInTheDocument()
+    expect(
+      screen.getByText('mailpit --smtp-relay-config ./relay.yaml'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Copy command' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'What is not published' }),

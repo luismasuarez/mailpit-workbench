@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
 import type { ChaosTriggers } from '@/api/types'
 import { useI18n } from '@/app/i18n-context'
+import { CodeBlock } from '@/components/CodeBlock'
 import { ErrorState } from '@/components/ErrorState'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -57,10 +58,21 @@ function ChaosSkeleton() {
 
 function DisabledCallout() {
   const { t } = useI18n()
+  const commands = [
+    {
+      id: 'binary',
+      label: t('common.binary'),
+      code: 'mailpit --enable-chaos',
+    },
+    {
+      id: 'docker',
+      label: t('common.docker'),
+      code: 'docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit --enable-chaos',
+    },
+  ] as const
 
   return (
     <div
-      role="status"
       className="mt-4 flex items-start gap-3 rounded-lg border border-border-soft bg-muted/40 px-3 py-3"
     >
       <Info
@@ -68,22 +80,24 @@ function DisabledCallout() {
         style={{ color: 'var(--wb-info)' }}
         aria-hidden="true"
       />
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-medium">
-            {t('settings.chaos.disabledTitle')}
+      <div className="min-w-0 flex-1">
+        <div role="status">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-medium">
+              {t('settings.chaos.disabledTitle')}
+            </p>
+            <StatusBadge tone="neutral" icon="minus">
+              {t('settings.chaos.disabledBadge')}
+            </StatusBadge>
+          </div>
+          <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-muted-foreground">
+            {t('settings.chaos.disabledDescription')}
           </p>
-          <StatusBadge tone="neutral" icon="minus">
-            {t('settings.chaos.disabledBadge')}
-          </StatusBadge>
         </div>
-        <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-muted-foreground">
-          {t('settings.chaos.disabledBefore')}{' '}
-          <code className="font-mono text-[11px]">--enable-chaos</code>{' ('}
-          {t('settings.chaos.disabledOr')}{' '}
-          <code className="font-mono text-[11px]">MP_ENABLE_CHAOS=true</code>
-          {t('settings.chaos.disabledAfter')}
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t('settings.chaos.disabledHint')}
         </p>
+        <CodeBlock className="mt-1.5 max-w-[60ch]" variants={commands} />
       </div>
     </div>
   )
