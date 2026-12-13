@@ -26,8 +26,10 @@ vi.mock('@/features/chaos/queries', () => ({
   useSetChaos: () => mutationState,
 }))
 
-function renderBanner() {
-  return render(<ChaosBanner />, { wrapper: createTestWrapper() })
+function renderBanner(locale: 'en' | 'es' = 'es') {
+  return render(<ChaosBanner />, {
+    wrapper: createTestWrapper({ locale }),
+  })
 }
 
 beforeEach(() => {
@@ -103,5 +105,32 @@ describe('ChaosBanner', () => {
       await screen.findByText('Mailpit está ocupado. Reintenta en unos segundos.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('CHAOS ACTIVO')
+  })
+})
+
+describe('ChaosBanner in English', () => {
+  it('shows the summary and disables all triggers in English', async () => {
+    chaosState.data = makeChaos({
+      Sender: { ErrorCode: 451, Probability: 50 },
+      Recipient: { ErrorCode: 451, Probability: 25 },
+    })
+    mutationState.mutateAsync.mockResolvedValue(makeChaos())
+
+    renderBanner('en')
+
+    const banner = screen.getByRole('status')
+    expect(banner).toHaveTextContent(
+      'CHAOS ACTIVE · Sender 50% · Recipient 25% · Auth 0%',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disable all' }))
+
+    await waitFor(() =>
+      expect(mutationState.mutateAsync).toHaveBeenCalledWith({
+        Sender: { ErrorCode: 451, Probability: 0 },
+        Recipient: { ErrorCode: 451, Probability: 0 },
+        Authentication: { ErrorCode: 535, Probability: 0 },
+      }),
+    )
   })
 })

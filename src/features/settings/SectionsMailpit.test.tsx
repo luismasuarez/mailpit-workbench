@@ -45,12 +45,12 @@ function setQueries(info: QueryMock, webui: QueryMock) {
   queryState.webui = webui
 }
 
-function renderSettings(route: string) {
+function renderSettings(route: string, locale: 'en' | 'es' = 'es') {
   return render(
     <Routes>
       <Route path="/ajustes/:section" element={<SettingsPage />} />
     </Routes>,
-    { wrapper: createTestWrapper({ route }) },
+    { wrapper: createTestWrapper({ route, locale }) },
   )
 }
 
@@ -381,5 +381,171 @@ describe('MailpitSection', () => {
       ).toBeNull()
       view.unmount()
     }
+  })
+})
+
+describe('Mailpit, Delivery and About in English', () => {
+  it('renders the Mailpit section in English', () => {
+    const info = makeInfo({
+      Version: 'v1.34.1',
+      LatestVersion: 'v1.35.0',
+      Messages: 12,
+      Unread: 3,
+      Tags: { 'wb.project.alfa': 2 },
+    })
+    setQueries(
+      makeQuery(info),
+      makeQuery(
+        makeWebUi({
+          Label: 'Dev Mailpit',
+          SpamAssassin: false,
+          Rspamd: true,
+          ChaosEnabled: false,
+          DuplicatesIgnored: true,
+          HideDeleteAllButton: true,
+          MessageRelay: {
+            Enabled: true,
+            SMTPServer: 'smtp.local:25',
+            ReturnPath: '',
+            AllowedRecipients: '',
+            BlockedRecipients: '',
+            OverrideFrom: '',
+            PreserveMessageIDs: false,
+          },
+        }),
+      ),
+    )
+
+    renderSettings('/ajustes/mailpit', 'en')
+
+    expect(
+      screen.getByRole('heading', { name: 'Mailpit' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Status, runtime and capabilities of the configured instance.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Update available: Mailpit v1.35.0.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Open Mailpit/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Documentation/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Connection')).toBeInTheDocument()
+    expect(screen.getByText('Uptime')).toBeInTheDocument()
+    expect(screen.getByText('Capabilities')).toBeInTheDocument()
+    expect(screen.getByText('Ignored duplicates')).toBeInTheDocument()
+
+    const relay = screen.getByRole('group', { name: 'Relay' })
+    expect(within(relay).getByText('Available')).toBeInTheDocument()
+    expect(
+      within(relay).getByText('Relay configured in Mailpit.'),
+    ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('group', { name: 'SpamAssassin' })).getByText(
+        'Unavailable',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('renders the Delivery relay callout in English', () => {
+    setQueries(
+      makeQuery(makeInfo()),
+      makeQuery(
+        makeWebUi({
+          MessageRelay: {
+            Enabled: false,
+            SMTPServer: '',
+            ReturnPath: '',
+            AllowedRecipients: '',
+            BlockedRecipients: '',
+            OverrideFrom: '',
+            PreserveMessageIDs: false,
+          },
+        }),
+      ),
+    )
+
+    renderSettings('/ajustes/entrega', 'en')
+
+    expect(screen.getByText('Relay not configured')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Configured when Mailpit starts. Release will not be available on this instance.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'What is not published' }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders the Delivery values in English', () => {
+    setQueries(
+      makeQuery(makeInfo()),
+      makeQuery(
+        makeWebUi({
+          MessageRelay: {
+            Enabled: true,
+            SMTPServer: 'smtp.local:25',
+            ReturnPath: 'bounce@test.local',
+            AllowedRecipients: '',
+            BlockedRecipients: '',
+            OverrideFrom: '',
+            PreserveMessageIDs: false,
+          },
+        }),
+      ),
+    )
+
+    renderSettings('/ajustes/entrega', 'en')
+
+    expect(
+      screen.getByText('Effective relay configuration and instance limits.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('SMTP server')).toBeInTheDocument()
+    expect(screen.getByText('No')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Copy SMTP server' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('SMTP authentication')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Mailpit documentation/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders About in English', async () => {
+    setQueries(
+      makeQuery(makeInfo({ Version: 'v1.34.1' })),
+      makeQuery(makeWebUi()),
+    )
+
+    renderSettings('/ajustes/acerca-de', 'en')
+
+    expect(
+      screen.getByText(
+        'Versions and licenses of the pieces that make up the workbench.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Documentation/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /GitHub/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /OpenAPI/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Licenses' }))
+    expect(
+      await screen.findByText('Mailpit Workbench · internal use'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Dependencies · see package.json'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'View runtime status' }),
+    ).toHaveAttribute('href', '/ajustes/mailpit')
   })
 })

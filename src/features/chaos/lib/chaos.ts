@@ -1,4 +1,5 @@
 import type { ChaosTrigger, ChaosTriggers } from '@/api/types'
+import type { MessageKey, Translate } from '@/lib/i18n/translate'
 
 export type ChaosTriggerKey = keyof ChaosTriggers
 
@@ -6,8 +7,8 @@ export interface ChaosTriggerConfig {
   key: ChaosTriggerKey
   label: string
   summaryLabel: string
-  description: string
-  note?: string
+  descriptionKey: MessageKey
+  noteKey?: MessageKey
 }
 
 export const CHAOS_TRIGGERS: readonly ChaosTriggerConfig[] = [
@@ -15,20 +16,20 @@ export const CHAOS_TRIGGERS: readonly ChaosTriggerConfig[] = [
     key: 'Sender',
     label: 'Sender',
     summaryLabel: 'Sender',
-    description: 'Responde con error según el remitente (From, Sender).',
+    descriptionKey: 'chaos.lib.trigger.sender',
   },
   {
     key: 'Recipient',
     label: 'Recipient',
     summaryLabel: 'Recipient',
-    description: 'Responde con error según los destinatarios (To, Cc, Bcc).',
+    descriptionKey: 'chaos.lib.trigger.recipient',
   },
   {
     key: 'Authentication',
     label: 'Authentication',
     summaryLabel: 'Auth',
-    description: 'Responde con error durante la autenticación SMTP.',
-    note: 'Requiere autenticación SMTP configurada en Mailpit; si no lo está, este trigger se ignora.',
+    descriptionKey: 'chaos.lib.trigger.authentication',
+    noteKey: 'chaos.lib.trigger.authenticationNote',
   },
 ]
 
@@ -49,6 +50,14 @@ export type ChaosFieldErrors = Partial<
 const CODE_RANGE_ERROR = 'El código debe ser un número entero entre 400 y 599.'
 const PROBABILITY_RANGE_ERROR =
   'La probabilidad debe ser un número entero entre 0 y 100.'
+
+function codeRangeError(t?: Translate): string {
+  return t ? t('chaos.lib.codeRange') : CODE_RANGE_ERROR
+}
+
+function probabilityRangeError(t?: Translate): string {
+  return t ? t('chaos.lib.probabilityRange') : PROBABILITY_RANGE_ERROR
+}
 
 function parseInteger(value: string): number | null {
   const trimmed = value.trim()
@@ -95,20 +104,23 @@ export function isChaosDirty(a: ChaosDraft, b: ChaosDraft): boolean {
   )
 }
 
-export function validateChaosDraft(draft: ChaosDraft): ChaosFieldErrors {
+export function validateChaosDraft(
+  draft: ChaosDraft,
+  t?: Translate,
+): ChaosFieldErrors {
   const errors: ChaosFieldErrors = {}
 
   for (const { key } of CHAOS_TRIGGERS) {
     const errorCode = parseInteger(draft[key].errorCode)
     if (errorCode === null || errorCode < 400 || errorCode > 599) {
-      errors[key] = { ...errors[key], errorCode: CODE_RANGE_ERROR }
+      errors[key] = { ...errors[key], errorCode: codeRangeError(t) }
     }
 
     const probability = parseInteger(draft[key].probability)
     if (probability === null || probability < 0 || probability > 100) {
       errors[key] = {
         ...errors[key],
-        probability: PROBABILITY_RANGE_ERROR,
+        probability: probabilityRangeError(t),
       }
     }
   }
@@ -120,32 +132,46 @@ export function hasChaosErrors(errors: ChaosFieldErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
-export function formatChaosEffect(probability: number, errorCode: number): string {
-  if (probability <= 0) return 'Desactivado'
-  if (probability >= 100) return 'Todos los correos fallarán'
+export function formatChaosEffect(
+  probability: number,
+  errorCode: number,
+  t?: Translate,
+): string {
+  if (probability <= 0) return t ? t('chaos.lib.disabled') : 'Desactivado'
+  if (probability >= 100) {
+    return t ? t('chaos.lib.allFail') : 'Todos los correos fallarán'
+  }
   if (probability === 50) {
-    return `Aproximadamente 1 de cada 2 correos recibirá un ${errorCode}`
+    return t
+      ? t('chaos.lib.half', { code: errorCode })
+      : `Aproximadamente 1 de cada 2 correos recibirá un ${errorCode}`
   }
   if (probability < 50) {
-    return `Aproximadamente 1 de cada ${Math.round(
-      100 / probability,
-    )} correos recibirá un ${errorCode}`
+    const rate = Math.round(100 / probability)
+    return t
+      ? t('chaos.lib.oneIn', { rate, code: errorCode })
+      : `Aproximadamente 1 de cada ${rate} correos recibirá un ${errorCode}`
   }
-  return `Aproximadamente ${probability} de cada 100 correos recibirá un ${errorCode}`
+  return t
+    ? t('chaos.lib.ofHundred', { probability, code: errorCode })
+    : `Aproximadamente ${probability} de cada 100 correos recibirá un ${errorCode}`
 }
 
-export function triggerEffect(draft: ChaosTriggerDraft): string {
+export function triggerEffect(
+  draft: ChaosTriggerDraft,
+  t?: Translate,
+): string {
   const probability = parseInteger(draft.probability)
   const errorCode = parseInteger(draft.errorCode)
 
   if (probability === null || probability < 0 || probability > 100) {
-    return 'Probabilidad no válida'
+    return t ? t('chaos.lib.invalidProbability') : 'Probabilidad no válida'
   }
   if (errorCode === null || errorCode < 400 || errorCode > 599) {
-    return 'Código de error no válido'
+    return t ? t('chaos.lib.invalidCode') : 'Código de error no válido'
   }
 
-  return formatChaosEffect(probability, errorCode)
+  return formatChaosEffect(probability, errorCode, t)
 }
 
 export function hasActiveChaos(triggers: ChaosTriggers): boolean {
@@ -161,9 +187,12 @@ export function zeroChaosTriggers(triggers: ChaosTriggers): ChaosTriggers {
 }
 
 /** Same summary the banner shows, including the Auth abbreviation. */
-export function chaosSummary(triggers: ChaosTriggers): string {
+export function chaosSummary(
+  triggers: ChaosTriggers,
+  t?: Translate,
+): string {
   const parts = CHAOS_TRIGGERS.map(
     ({ key, summaryLabel }) => `${summaryLabel} ${triggers[key].Probability}%`,
-  )
-  return `CHAOS ACTIVO · ${parts.join(' · ')}`
+  ).join(' · ')
+  return t ? t('chaos.lib.summary', { parts }) : `CHAOS ACTIVO · ${parts}`
 }

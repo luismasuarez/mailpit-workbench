@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createTranslator } from '@/lib/i18n/translate'
 import { makeChaos } from '@/test/fixtures'
 import {
   chaosSummary,
@@ -36,6 +37,56 @@ describe('formatChaosEffect', () => {
     expect(
       triggerEffect({ errorCode: '399', probability: '50' }),
     ).toBe('Código de error no válido')
+  })
+})
+
+describe('chaos copy in English', () => {
+  const en = createTranslator('en')
+
+  it('formats effects and validation errors when t is passed', () => {
+    expect(formatChaosEffect(0, 451, en)).toBe('Disabled')
+    expect(formatChaosEffect(50, 451, en)).toBe(
+      'About 1 in 2 emails will receive a 451',
+    )
+    expect(formatChaosEffect(100, 451, en)).toBe('Every email will fail')
+    expect(formatChaosEffect(25, 550, en)).toBe(
+      'About 1 in 4 emails will receive a 550',
+    )
+    expect(formatChaosEffect(75, 451, en)).toBe(
+      'About 75 in 100 emails will receive a 451',
+    )
+    expect(triggerEffect({ errorCode: '451', probability: '101' }, en)).toBe(
+      'Invalid probability',
+    )
+    expect(triggerEffect({ errorCode: '399', probability: '50' }, en)).toBe(
+      'Invalid error code',
+    )
+  })
+
+  it('validates the draft and summarizes the banner in English', () => {
+    const errors = validateChaosDraft(
+      {
+        Sender: { errorCode: '399', probability: '101' },
+        Recipient: { errorCode: '451', probability: '0' },
+        Authentication: { errorCode: '500.5', probability: '-1' },
+      },
+      en,
+    )
+
+    expect(errors.Sender).toEqual({
+      errorCode: 'The code must be an integer between 400 and 599.',
+      probability: 'The probability must be an integer between 0 and 100.',
+    })
+
+    const triggers = makeChaos({
+      Sender: { ErrorCode: 451, Probability: 50 },
+      Recipient: { ErrorCode: 451, Probability: 25 },
+      Authentication: { ErrorCode: 535, Probability: 0 },
+    })
+
+    expect(chaosSummary(triggers, en)).toBe(
+      'CHAOS ACTIVE · Sender 50% · Recipient 25% · Auth 0%',
+    )
   })
 })
 

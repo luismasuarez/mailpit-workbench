@@ -3,6 +3,7 @@ import { AlertTriangle, HelpCircle, Info, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
 import type { ChaosTriggers } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import { ErrorState } from '@/components/ErrorState'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -28,17 +29,14 @@ import { useChaos, useSetChaos } from '@/features/chaos/queries'
 import { useCapabilities } from '@/features/instance/queries'
 import { SettingsSection } from '../components/SettingsSection'
 
-const CHAOS_DESCRIPTION =
-  'Simula rechazos SMTP en la ingesta y la autenticación. No afecta al Send API ni a release.'
-
-const CODE_HELP = '4xx temporal · 5xx permanente'
-
 function ChaosSkeleton() {
+  const { t } = useI18n()
+
   return (
     <div
       className="mt-4 space-y-4"
       role="status"
-      aria-label="Cargando configuración de Chaos"
+      aria-label={t('settings.chaos.loading')}
     >
       {CHAOS_TRIGGERS.map(({ key }) => (
         <div
@@ -58,6 +56,8 @@ function ChaosSkeleton() {
 }
 
 function DisabledCallout() {
+  const { t } = useI18n()
+
   return (
     <div
       role="status"
@@ -71,18 +71,18 @@ function DisabledCallout() {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-medium">
-            Chaos no está habilitado en Mailpit
+            {t('settings.chaos.disabledTitle')}
           </p>
           <StatusBadge tone="neutral" icon="minus">
-            Deshabilitado
+            {t('settings.chaos.disabledBadge')}
           </StatusBadge>
         </div>
         <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-muted-foreground">
-          Chaos se habilita al arrancar Mailpit con{' '}
-          <code className="font-mono text-[11px]">--enable-chaos</code> (o{' '}
-          <code className="font-mono text-[11px]">MP_ENABLE_CHAOS=true</code>).
-          No se puede activar desde esta interfaz; por eso aquí no se muestran
-          controles.
+          {t('settings.chaos.disabledBefore')}{' '}
+          <code className="font-mono text-[11px]">--enable-chaos</code>{' ('}
+          {t('settings.chaos.disabledOr')}{' '}
+          <code className="font-mono text-[11px]">MP_ENABLE_CHAOS=true</code>
+          {t('settings.chaos.disabledAfter')}
         </p>
       </div>
     </div>
@@ -90,6 +90,8 @@ function DisabledCallout() {
 }
 
 function UnknownCallout({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n()
+
   return (
     <div
       role="status"
@@ -102,15 +104,14 @@ function UnknownCallout({ onRetry }: { onRetry: () => void }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-medium">
-            No se pudo leer la configuración de Mailpit
+            {t('settings.chaos.unknownTitle')}
           </p>
           <StatusBadge tone="neutral" icon="help">
-            Desconocido
+            {t('settings.chaos.unknownBadge')}
           </StatusBadge>
         </div>
         <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-muted-foreground">
-          No se puede confirmar si Chaos está habilitado, así que no se
-          muestran controles. Reintenta leer la configuración de Mailpit.
+          {t('settings.chaos.unknownDescription')}
         </p>
         <Button
           type="button"
@@ -119,7 +120,7 @@ function UnknownCallout({ onRetry }: { onRetry: () => void }) {
           className="mt-2"
           onClick={onRetry}
         >
-          Reintentar
+          {t('common.retry')}
         </Button>
       </div>
     </div>
@@ -127,6 +128,7 @@ function UnknownCallout({ onRetry }: { onRetry: () => void }) {
 }
 
 function ChaosEditor() {
+  const { t } = useI18n()
   const chaosQuery = useChaos({ enabled: true })
   const setChaos = useSetChaos()
   const baseId = useId()
@@ -148,8 +150,8 @@ function ChaosEditor() {
     return (
       <ErrorState
         className="min-h-[220px]"
-        title="No se pudo cargar la configuración de Chaos"
-        message={describeMailpitError(chaosQuery.error)}
+        title={t('settings.chaos.loadErrorTitle')}
+        message={describeMailpitError(chaosQuery.error, undefined, t)}
         onRetry={() => void chaosQuery.refetch()}
       />
     )
@@ -209,14 +211,11 @@ function ChaosEditor() {
     if (setChaos.isPending) return
 
     setSaveError(null)
-    const nextErrors = validateChaosDraft(currentForm.draft)
+    const nextErrors = validateChaosDraft(currentForm.draft, t)
     setErrors(nextErrors)
     if (hasChaosErrors(nextErrors)) return
 
-    void save(
-      toChaosTriggers(currentForm.draft),
-      'Cambios de Chaos guardados.',
-    )
+    void save(toChaosTriggers(currentForm.draft), t('settings.chaos.toast.saved'))
   }
 
   const disableAll = () => {
@@ -230,14 +229,11 @@ function ChaosEditor() {
     }
     setForm({ ...currentForm, draft })
 
-    const nextErrors = validateChaosDraft(draft)
+    const nextErrors = validateChaosDraft(draft, t)
     setErrors(nextErrors)
     if (hasChaosErrors(nextErrors)) return
 
-    void save(
-      toChaosTriggers(draft),
-      'Chaos desactivado: los tres triggers están a 0 %.',
-    )
+    void save(toChaosTriggers(draft), t('settings.chaos.toast.disabled'))
   }
 
   const reloadFromServer = () => {
@@ -259,11 +255,7 @@ function ChaosEditor() {
           style={{ color: 'var(--wb-info)' }}
           aria-hidden="true"
         />
-        <p>
-          La API de Mailpit no tiene un interruptor global: una probabilidad de
-          0 % desactiva cada trigger. Los cambios afectan a toda la instancia y
-          no hay auto-desactivación ni historial.
-        </p>
+        <p>{t('settings.chaos.apiNote')}</p>
       </div>
 
       {remoteChanged ? (
@@ -283,8 +275,7 @@ function ChaosEditor() {
             aria-hidden="true"
           />
           <span className="font-sans">
-            Los valores cambiaron en Mailpit. Tus cambios locales no se
-            sobrescribieron.
+            {t('settings.chaos.remoteChanged')}
           </span>
           <Button
             type="button"
@@ -293,13 +284,13 @@ function ChaosEditor() {
             className="h-auto p-0 text-current"
             onClick={reloadFromServer}
           >
-            Recargar
+            {t('settings.chaos.reload')}
           </Button>
         </div>
       ) : null}
 
       <div className="mt-4 divide-y divide-border-soft border-y border-border-soft">
-        {CHAOS_TRIGGERS.map(({ key, label, description, note }) => {
+        {CHAOS_TRIGGERS.map(({ key, label, descriptionKey, noteKey }) => {
           const trigger = currentForm.draft[key]
           const triggerErrors = errors[key]
           const suffix = key.toLowerCase()
@@ -334,11 +325,11 @@ function ChaosEditor() {
             <fieldset key={key} className="py-4 first:pt-0 last:pb-0">
               <legend className="text-sm font-semibold">{label}</legend>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                {description}
+                {t(descriptionKey)}
               </p>
-              {note ? (
+              {noteKey ? (
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {note}
+                  {t(noteKey)}
                 </p>
               ) : null}
 
@@ -348,7 +339,7 @@ function ChaosEditor() {
                     htmlFor={codeId}
                     className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase"
                   >
-                    Código de error
+                    {t('settings.chaos.codeLabel')}
                   </Label>
                   <Input
                     id={codeId}
@@ -370,7 +361,7 @@ function ChaosEditor() {
                     id={codeHelpId}
                     className="text-xs text-muted-foreground"
                   >
-                    {CODE_HELP}
+                    {t('settings.chaos.codeHelp')}
                   </p>
                   {triggerErrors?.errorCode ? (
                     <p
@@ -388,7 +379,7 @@ function ChaosEditor() {
                     htmlFor={probabilityId}
                     className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase"
                   >
-                    Probabilidad
+                    {t('settings.chaos.probabilityLabel')}
                   </Label>
                   <div className="flex items-center gap-3">
                     <Slider
@@ -401,10 +392,14 @@ function ChaosEditor() {
                         updateField(key, 'probability', String(value))
                       }
                       thumbProps={{
-                        'aria-label': `Probabilidad de ${label}`,
+                        'aria-label': t('settings.chaos.sliderLabel', {
+                          trigger: label,
+                        }),
                         'aria-valuetext': validProbability
-                          ? `${parsedProbability} por ciento`
-                          : 'Valor no válido',
+                          ? t('settings.chaos.sliderValue', {
+                              value: parsedProbability,
+                            })
+                          : t('settings.chaos.sliderInvalid'),
                         'aria-describedby': effectId,
                       }}
                       className="min-w-0 flex-1"
@@ -440,7 +435,7 @@ function ChaosEditor() {
                     id={effectId}
                     className="text-xs text-muted-foreground"
                   >
-                    {triggerEffect(trigger)}
+                    {triggerEffect(trigger, t)}
                   </p>
                   {triggerErrors?.probability ? (
                     <p
@@ -460,9 +455,9 @@ function ChaosEditor() {
 
       {saveError ? (
         <Alert variant="destructive" className="mt-4">
-          <AlertTitle>No se pudo guardar el cambio</AlertTitle>
+          <AlertTitle>{t('settings.chaos.saveErrorTitle')}</AlertTitle>
           <AlertDescription>
-            {describeMailpitError(saveError)}
+            {describeMailpitError(saveError, undefined, t)}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -476,10 +471,10 @@ function ChaosEditor() {
           {setChaos.isPending ? (
             <>
               <Loader2 className="animate-spin" aria-hidden="true" />
-              Guardando…
+              {t('settings.chaos.saving')}
             </>
           ) : (
-            'Guardar cambios'
+            t('settings.chaos.save')
           )}
         </Button>
         <Button
@@ -488,13 +483,13 @@ function ChaosEditor() {
           disabled={setChaos.isPending}
           onClick={disableAll}
         >
-          Desactivar todo
+          {t('settings.chaos.disableAll')}
         </Button>
         <p
           className="text-xs text-muted-foreground sm:ml-auto"
           aria-live="polite"
         >
-          {dirty ? 'Hay cambios sin guardar.' : 'Sin cambios pendientes.'}
+          {dirty ? t('settings.chaos.dirty') : t('settings.chaos.clean')}
         </p>
       </div>
     </form>
@@ -502,6 +497,7 @@ function ChaosEditor() {
 }
 
 export function ChaosSection() {
+  const { t } = useI18n()
   const capabilities = useCapabilities()
   // `chaosStatus` is the real three-state gate; the fallback keeps the section
   // usable for callers that only expose the boolean flag.
@@ -513,7 +509,7 @@ export function ChaosSection() {
   return (
     <SettingsSection
       title="Chaos"
-      description={CHAOS_DESCRIPTION}
+      description={t('settings.chaos.description')}
       provenance={
         chaosStatus === 'enabled'
           ? 'mailpit-live'
