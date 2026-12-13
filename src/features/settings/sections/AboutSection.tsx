@@ -40,6 +40,9 @@ export function AboutSection() {
         <p className="mt-1 font-mono text-xs text-muted-foreground">
           v{__APP_VERSION__}
         </p>
+        <p className="mt-2 max-w-[60ch] text-xs text-muted-foreground">
+          {t('settings.about.unofficial')}
+        </p>
       </section>
 
       <section

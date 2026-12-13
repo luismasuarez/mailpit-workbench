@@ -272,6 +272,8 @@ export const es: Record<MessageKey, string> = {
 
   'settings.about.description':
     'Versiones y licencias de las piezas que forman el workbench.',
+  'settings.about.unofficial':
+    'Proyecto comunitario no oficial. No está afiliado ni respaldado por Mailpit.',
   'settings.about.docs': 'Documentación',
   'settings.about.docsTitle':
     'Abrir la documentación de Mailpit en una nueva pestaña',

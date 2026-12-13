@@ -265,6 +265,8 @@ export const en = {
 
   'settings.about.description':
     'Versions and licenses of the pieces that make up the workbench.',
+  'settings.about.unofficial':
+    'Unofficial community project. Not affiliated with or endorsed by Mailpit.',
   'settings.about.docs': 'Documentation',
   'settings.about.docsTitle': 'Open the Mailpit documentation in a new tab',
   'settings.about.githubTitle': 'Open the Mailpit repository in a new tab',
