@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { MailpitHeaders } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 
 const priority = [
   'From',
@@ -31,6 +32,7 @@ export interface HeadersPanelProps {
 }
 
 export function HeadersPanel({ headers }: HeadersPanelProps) {
+  const { t } = useI18n()
   const [filter, setFilter] = useState('')
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -59,7 +61,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
   }
 
   if (!headers) {
-    return <p className="p-4 text-sm text-muted-foreground">Cargando headers…</p>
+    return <p className="p-4 text-sm text-muted-foreground">{t('message.headers.loading')}</p>
   }
 
   return (
@@ -69,9 +71,9 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
         <Input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filtrar headers…"
+          placeholder={t('message.headers.filterPlaceholder')}
           className="h-8 pl-8"
-          aria-label="Filtrar headers"
+          aria-label={t('message.headers.filterLabel')}
         />
       </div>
       <ScrollArea className="min-h-0 flex-1">
@@ -82,7 +84,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
                 Header
               </TableHead>
               <TableHead className="sticky top-0 z-10 bg-card font-mono text-[10px] tracking-[0.12em] uppercase shadow-[inset_0_-1px_0_var(--wb-border)]">
-                Valor
+                {t('message.headers.valueColumn')}
               </TableHead>
               <TableHead className="sticky top-0 z-10 w-10 bg-card shadow-[inset_0_-1px_0_var(--wb-border)]" />
             </TableRow>
@@ -100,7 +102,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={`Copiar ${name}`}
+                    aria-label={t('message.headers.copy', { name })}
                     data-copied={copied === name ? 'true' : undefined}
                     onClick={() => void copy(name, value)}
                   >
@@ -112,7 +114,7 @@ export function HeadersPanel({ headers }: HeadersPanelProps) {
           </TableBody>
         </table>
         {rows.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">No hay headers que coincidan.</p>
+          <p className="p-4 text-sm text-muted-foreground">{t('message.headers.empty')}</p>
         ) : null}
       </ScrollArea>
     </div>

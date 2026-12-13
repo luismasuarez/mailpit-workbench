@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { formatDuration } from './format'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { formatDuration, formatFullDate, formatListDate, formatRelative } from './format'
 
 describe('formatDuration', () => {
   it('formats seconds', () => {
@@ -28,5 +28,36 @@ describe('formatDuration', () => {
     expect(formatDuration(undefined)).toBe('—')
     expect(formatDuration(-1)).toBe('—')
     expect(formatDuration(Number.NaN)).toBe('—')
+  })
+})
+
+describe('localized dates', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('formats the full date in English and Spanish', () => {
+    expect(formatFullDate('2026-01-15T10:00:00Z', 'en', 'UTC')).toContain('January')
+    expect(formatFullDate('2026-01-15T10:00:00Z', 'es', 'UTC')).toContain('enero')
+  })
+
+  it('formats the list date in English and Spanish', () => {
+    expect(formatListDate('2026-11-20T10:00:00Z', 'en', 'UTC')).toContain('Nov')
+    expect(formatListDate('2026-11-20T10:00:00Z', 'es', 'UTC')).toContain('nov')
+  })
+
+  it('formats relative dates in English and Spanish', () => {
+    expect(formatRelative('2026-12-08T12:00:00Z', 'en')).toContain('days')
+    expect(formatRelative('2026-12-08T12:00:00Z', 'en')).toContain('ago')
+    expect(formatRelative('2026-12-08T12:00:00Z', 'es')).toContain('hace')
+  })
+
+  it('keeps the hour12 time for same-day list dates', () => {
+    expect(formatListDate('2026-12-11T09:30:00Z', 'en', 'UTC')).toBe('9:30 AM')
   })
 })

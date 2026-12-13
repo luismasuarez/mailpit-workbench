@@ -17,14 +17,16 @@ import {
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
+import { useI18n } from '@/app/i18n-context'
 import { useReleaseMessage } from '../hooks/useReleaseMessage'
 import {
   parseReleaseRecipients,
   validateReleaseRecipients,
+  type ReleaseRecipientsError,
 } from '../lib/recipients'
 import { describeReleaseChanges } from '../lib/releaseChanges'
 import type { ReleaseRelayConfig } from '../lib/releaseChanges'
-import { RELEASE_NO_UNDO_NOTE } from '@/lib/releaseCopy'
+import { RELEASE_NO_UNDO_NOTE_KEY } from '@/lib/releaseCopy'
 
 export interface ReleaseDialogProps {
   open: boolean
@@ -42,8 +44,10 @@ export function ReleaseDialog({
   const recipientsId = useId()
   const summaryHeadingId = useId()
   const changesHeadingId = useId()
+  const { t, plural } = useI18n()
   const [rawRecipients, setRawRecipients] = useState('')
-  const [validationError, setValidationError] = useState<string | null>(null)
+  const [validationError, setValidationError] =
+    useState<ReleaseRecipientsError | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const { mutateAsync, isPending, error, reset } = useReleaseMessage()
@@ -54,15 +58,19 @@ export function ReleaseDialog({
   )
   const changes = useMemo(
     () =>
-      describeReleaseChanges({
-        preserveMessageIDs: relay.preserveMessageIDs,
-        returnPath: relay.returnPath,
-        overrideFrom: relay.overrideFrom,
-      }),
+      describeReleaseChanges(
+        {
+          preserveMessageIDs: relay.preserveMessageIDs,
+          returnPath: relay.returnPath,
+          overrideFrom: relay.overrideFrom,
+        },
+        t,
+      ),
     [
       relay.preserveMessageIDs,
       relay.returnPath,
       relay.overrideFrom,
+      t,
     ],
   )
 
@@ -94,7 +102,9 @@ export function ReleaseDialog({
       resetForm()
       onOpenChange(false)
       toast.success(
-        `Aceptado por ${relay.smtpServer || 'el relay configurado'}`,
+        t('message.release.accepted', {
+          server: relay.smtpServer || t('message.release.configuredRelay'),
+        }),
       )
     } catch {
       // The server error stays inside the dialog; the user can retry manually.
@@ -103,19 +113,22 @@ export function ReleaseDialog({
 
   const recipientSummary =
     parsed.recipients.length === 0
-      ? 'Ningún destinatario válido.'
-      : `${parsed.recipients.length} ${
-          parsed.recipients.length === 1
-            ? 'destinatario válido'
-            : 'destinatarios válidos'
-        }.`
+      ? t('message.release.noValidRecipients')
+      : plural('message.release.validRecipients', parsed.recipients.length)
+  const validationMessage = validationError
+    ? t(
+        validationError === 'required'
+          ? 'message.release.error.required'
+          : 'message.release.error.invalid',
+      )
+    : null
   const recipientsErrorId = `${recipientsId}-error`
   const recipientsHintId = `${recipientsId}-hint`
   const recipientsCountId = `${recipientsId}-count`
   const describedBy = [
     recipientsHintId,
     recipientsCountId,
-    validationError ? recipientsErrorId : null,
+    validationMessage ? recipientsErrorId : null,
   ]
     .filter(Boolean)
     .join(' ')
@@ -145,13 +158,13 @@ export function ReleaseDialog({
         >
           <DialogHeader className="gap-1 border-b border-border-soft p-6 pr-12">
             <div className="flex flex-wrap items-center gap-2">
-              <DialogTitle>Reenviar a SMTP real</DialogTitle>
+              <DialogTitle>{t('message.release.title')}</DialogTitle>
               <Badge variant="outline" className="font-mono text-[10px] font-normal">
-                Mailpit · en vivo
+                {t('message.release.liveBadge')}
               </Badge>
             </div>
             <DialogDescription>
-              Sale de Mailpit y se entrega al relay configurado.
+              {t('message.release.description')}
             </DialogDescription>
           </DialogHeader>
 
@@ -167,19 +180,22 @@ export function ReleaseDialog({
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">Relay no configurado</p>
+                  <p className="text-sm font-medium">
+                    {t('message.release.relayNotConfiguredTitle')}
+                  </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Se configura al arrancar Mailpit. No se puede reenviar
-                    desde esta instancia.
+                    {t('message.release.relayNotConfiguredDescription')}
                   </p>
                   <Button asChild variant="outline" size="sm" className="mt-2.5">
-                    <Link to="/ajustes/entrega">Ir a Ajustes › Entrega</Link>
+                    <Link to="/ajustes/entrega">
+                      {t('message.release.goToSettings')}
+                    </Link>
                   </Button>
                 </div>
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label htmlFor={recipientsId}>Destinatarios</Label>
+                <Label htmlFor={recipientsId}>{t('message.release.recipients')}</Label>
                 <Textarea
                   id={recipientsId}
                   ref={textareaRef}
@@ -193,7 +209,7 @@ export function ReleaseDialog({
                   spellCheck={false}
                   autoComplete="off"
                   inputMode="email"
-                  placeholder="uno@dominio.test, dos@dominio.test"
+                  placeholder={t('message.release.recipientsPlaceholder')}
                   aria-invalid={validationError ? true : undefined}
                   aria-describedby={describedBy}
                   className="field-sizing-fixed min-h-16 resize-y font-mono text-xs"
@@ -202,8 +218,7 @@ export function ReleaseDialog({
                   id={recipientsHintId}
                   className="text-xs leading-relaxed text-muted-foreground"
                 >
-                  Separa los emails con coma, espacio o salto de línea. Se
-                  eliminan los duplicados.
+                  {t('message.release.recipientsHint')}
                 </p>
                 <p
                   id={recipientsCountId}
@@ -212,13 +227,13 @@ export function ReleaseDialog({
                 >
                   {recipientSummary}
                 </p>
-                {validationError ? (
+                {validationMessage ? (
                   <p
                     id={recipientsErrorId}
                     role="alert"
                     className="text-xs text-destructive"
                   >
-                    {validationError}
+                    {validationMessage}
                   </p>
                 ) : null}
               </div>
@@ -229,27 +244,29 @@ export function ReleaseDialog({
             <section aria-labelledby={summaryHeadingId}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 id={summaryHeadingId} className="text-sm font-medium">
-                  Relay
+                  {t('message.release.relayTitle')}
                 </h3>
                 {relay.relayEnabled ? (
                   <Link
                     to="/ajustes/entrega"
                     className="inline-flex items-center gap-1 text-xs text-primary underline-offset-4 hover:underline"
                   >
-                    Ver en Ajustes › Entrega
+                    {t('message.release.viewInSettings')}
                   </Link>
                 ) : null}
               </div>
               <dl className="mt-2 divide-y divide-border-soft rounded-lg border border-border-soft">
                 {[
-                  ['Servidor SMTP', relay.smtpServer],
-                  ['Return-Path', relay.returnPath],
-                  ['Allowlist', relay.allowedRecipients],
-                  ['Blocklist', relay.blockedRecipients],
-                  ['Override From', relay.overrideFrom],
+                  [t('message.release.smtpServer'), relay.smtpServer],
+                  [t('message.release.returnPath'), relay.returnPath],
+                  [t('message.release.allowlist'), relay.allowedRecipients],
+                  [t('message.release.blocklist'), relay.blockedRecipients],
+                  [t('message.release.overrideFrom'), relay.overrideFrom],
                   [
-                    'Preserve Message IDs',
-                    relay.preserveMessageIDs ? 'Sí' : 'No',
+                    t('message.release.preserveMessageIds'),
+                    relay.preserveMessageIDs
+                      ? t('message.release.yes')
+                      : t('message.release.no'),
                   ],
                 ].map(([label, value]) => (
                   <div
@@ -276,7 +293,7 @@ export function ReleaseDialog({
 
                 <section aria-labelledby={changesHeadingId}>
                   <h3 id={changesHeadingId} className="text-sm font-medium">
-                    Qué cambia
+                    {t('message.release.changesTitle')}
                   </h3>
                   <ul className="mt-2 space-y-1.5">
                     {changes.map((change) => (
@@ -305,23 +322,22 @@ export function ReleaseDialog({
                   role="status"
                   className="rounded-lg border border-border-soft bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground"
                 >
-                  Mailpit puede tener auto-relay activo y haber reenviado este
-                  mensaje al recibirlo. El workbench no puede verificarlo desde{' '}
-                  <span className="font-mono text-[11px]">/webui</span>: el
-                  mensaje podría haber salido ya.
+                  {t('message.release.autoRelayBefore')}{' '}
+                  <span className="font-mono text-[11px]">/webui</span>
+                  {t('message.release.autoRelayAfter')}
                 </div>
 
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {RELEASE_NO_UNDO_NOTE}
+                  {t(RELEASE_NO_UNDO_NOTE_KEY)}
                 </p>
               </>
             ) : null}
 
             {error ? (
               <Alert variant="destructive">
-                <AlertTitle>No se pudo reenviar</AlertTitle>
+                <AlertTitle>{t('message.release.errorTitle')}</AlertTitle>
                 <AlertDescription>
-                  {describeMailpitError(error, 'release')}
+                  {describeMailpitError(error, 'release', t)}
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -334,7 +350,7 @@ export function ReleaseDialog({
               onClick={close}
               disabled={isPending}
             >
-              Cancelar
+              {t('common.cancel')}
             </Button>
             {relay.relayEnabled ? (
               <Button
@@ -345,10 +361,10 @@ export function ReleaseDialog({
                 {isPending ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden="true" />
-                    Reenviando…
+                    {t('message.release.submitting')}
                   </>
                 ) : (
-                  'Reenviar'
+                  t('message.release.submit')
                 )}
               </Button>
             ) : null}

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useI18n } from '@/app/i18n-context'
 import { usePreferences } from '@/app/preferences-context'
 import { keys } from '@/api/keys'
 import { describeMailpitError } from '@/api/errors'
@@ -30,6 +31,7 @@ export function useMailbox() {
   const { tag, info } = useActiveTag()
   const params = useMailboxParams()
   const { preferences } = usePreferences()
+  const { locale, t } = useI18n()
   const queryClient = useQueryClient()
 
   const {
@@ -45,7 +47,10 @@ export function useMailbox() {
     closeMessage,
   } = params
   const debouncedQuery = useDebouncedValue(rawQuery.trim(), SEARCH_DEBOUNCE_MS)
-  const projectTags = useMemo(() => projectTagsFromCounts(info.data?.Tags), [info.data?.Tags])
+  const projectTags = useMemo(
+    () => projectTagsFromCounts(info.data?.Tags, locale),
+    [info.data?.Tags, locale],
+  )
 
   // Project scope uses Mailpit's own search syntax. "Sin proyecto" excludes
   // every known project tag; unknown wb.project.* tags still show up there.
@@ -111,7 +116,7 @@ export function useMailbox() {
     unread,
     lastReceived,
     loading: listQuery.isFetching || (tag === UNASSIGNED && !info.isFetched),
-    error: listQuery.error ? describeMailpitError(listQuery.error) : null,
+    error: listQuery.error ? describeMailpitError(listQuery.error, undefined, t) : null,
     query: rawQuery,
     setQuery,
     hasQuery,

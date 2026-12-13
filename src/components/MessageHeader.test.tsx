@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { makeDetail, makeSummary } from '@/test/fixtures'
 import { createTestWrapper } from '@/test/render'
-import { RELAY_DISABLED_REASON } from '@/lib/releaseCopy'
+import { createTranslator } from '@/lib/i18n/translate'
 import { MessageHeader, type MessageHeaderProps } from './MessageHeader'
 
 function props(overrides: Partial<MessageHeaderProps> = {}): MessageHeaderProps {
@@ -18,15 +18,17 @@ function props(overrides: Partial<MessageHeaderProps> = {}): MessageHeaderProps 
   }
 }
 
-async function openActionsMenu() {
+async function openActionsMenu(label = 'Más acciones del mensaje') {
   fireEvent.pointerDown(
-    screen.getByRole('button', { name: 'Más acciones del mensaje' }),
+    screen.getByRole('button', { name: label }),
     { button: 0, ctrlKey: false, pointerType: 'mouse' },
   )
   return screen.findByRole('menuitem', { name: 'Reenviar a SMTP…' })
 }
 
 describe('MessageHeader release entry point', () => {
+  const es = createTranslator('es')
+
   it('disables release with a reason when relay is not configured', async () => {
     const onRelease = vi.fn()
     render(<MessageHeader {...props({ relayEnabled: false, onRelease })} />, {
@@ -36,7 +38,7 @@ describe('MessageHeader release entry point', () => {
     const item = await openActionsMenu()
 
     expect(item).toHaveAttribute('aria-disabled', 'true')
-    expect(item).toHaveAttribute('title', RELAY_DISABLED_REASON)
+    expect(item).toHaveAttribute('title', es('message.release.disabledReason'))
     fireEvent.click(item)
     expect(onRelease).not.toHaveBeenCalled()
   })
@@ -52,5 +54,82 @@ describe('MessageHeader release entry point', () => {
     expect(item).not.toHaveAttribute('aria-disabled')
     fireEvent.click(item)
     expect(onRelease).toHaveBeenCalledWith('msg-1')
+  })
+})
+
+describe('MessageHeader English locale', () => {
+  const en = createTranslator('en')
+
+  it('renders the header actions in English', async () => {
+    const onBack = vi.fn()
+    const onToggleRead = vi.fn()
+    const onRequestDelete = vi.fn()
+    render(
+      <MessageHeader
+        {...props({
+          onBack,
+          onToggleRead,
+          onRequestDelete,
+          detail: makeDetail({
+            ListUnsubscribe: {
+              Header: '<mailto:unsub@test.local>',
+              HeaderPost: '',
+              Links: ['mailto:unsub@test.local'],
+              Errors: 'Invalid link.',
+            },
+          }),
+        })}
+      />,
+      { wrapper: createTestWrapper({ locale: 'en' }) },
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Back to inbox' }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }))
+    expect(onToggleRead).toHaveBeenCalledTimes(1)
+
+    expect(screen.getByText('Subscription')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText('Subscription with errors: Invalid link.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('No project')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete message' }))
+    expect(onRequestDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders the actions menu in English without opening release', async () => {
+    const onRelease = vi.fn()
+    render(
+      <MessageHeader {...props({ relayEnabled: false, onRelease })} />,
+      { wrapper: createTestWrapper({ locale: 'en' }) },
+    )
+
+    fireEvent.pointerDown(
+      screen.getByRole('button', { name: 'More message actions' }),
+      { button: 0, ctrlKey: false, pointerType: 'mouse' },
+    )
+
+    const release = await screen.findByRole('menuitem', {
+      name: 'Release to SMTP…',
+    })
+    expect(release).toHaveAttribute('aria-disabled', 'true')
+    expect(release).toHaveAttribute(
+      'title',
+      en('message.release.disabledReason'),
+    )
+    expect(
+      screen.getByRole('menuitem', { name: 'Download .eml' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Open in Mailpit' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Inspector' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(release)
+    expect(onRelease).not.toHaveBeenCalled()
   })
 })

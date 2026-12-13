@@ -9,9 +9,10 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { usePreferences } from '@/app/preferences-context'
+import { useI18n } from '@/app/i18n-context'
 import { TagEditor } from '@/features/taxonomy/components/TagEditor'
 import { UnsubscribeSection } from '@/components/UnsubscribeSection'
-import { addressLine, addressName, formatFullDate, formatSize, pluralize } from '@/lib/format'
+import { addressLine, addressName, formatFullDate, formatSize } from '@/lib/format'
 import { attachmentUrl } from '@/api/urls'
 import type {
   MailpitAttachment,
@@ -37,15 +38,17 @@ function AttachmentItem({
   attachment: MailpitAttachment
   messageId: string
 }) {
+  const { t } = useI18n()
   return (
     <div className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5">
       <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
-        {attachment.FileName || 'Adjunto'} · {formatSize(attachment.Size)}
+        {attachment.FileName || t('message.attachmentFallback')} ·{' '}
+        {formatSize(attachment.Size)}
       </span>
       <Button asChild variant="ghost" size="xs">
         <a href={attachmentUrl(messageId, attachment.PartID)} download>
-          Descargar
+          {t('message.inspector.download')}
         </a>
       </Button>
     </div>
@@ -54,6 +57,7 @@ function AttachmentItem({
 
 export function MessageInspector({ summary, detail }: MessageInspectorProps) {
   const { preferences } = usePreferences()
+  const { locale, t, plural } = useI18n()
   const messageId = detail?.ID ?? summary?.ID
   if (!messageId) return null
 
@@ -92,7 +96,7 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
           <Separator />
 
           <dl className="grid grid-cols-[72px_minmax(0,1fr)] gap-y-2 text-xs">
-            <dt className="text-muted-foreground">Para</dt>
+            <dt className="text-muted-foreground">{t('message.inspector.to')}</dt>
             <dd className="truncate font-mono" title={addressLine(to)}>
               {addressLine(to)}
             </dd>
@@ -104,9 +108,9 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
                 </dd>
               </>
             ) : null}
-            <dt className="text-muted-foreground">Fecha</dt>
-            <dd>{formatFullDate(date, preferences.timeZone)}</dd>
-            <dt className="text-muted-foreground">Tamaño</dt>
+            <dt className="text-muted-foreground">{t('message.inspector.date')}</dt>
+            <dd>{formatFullDate(date, locale, preferences.timeZone)}</dd>
+            <dt className="text-muted-foreground">{t('message.inspector.size')}</dt>
             <dd className="font-mono">{formatSize(size)}</dd>
             <dt className="text-muted-foreground">Message-ID</dt>
             <dd className="truncate font-mono" title={messageID}>
@@ -131,10 +135,12 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
 
           <section>
             <p className="mb-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
-              Adjuntos
+              {t('message.inspector.attachments')}
             </p>
             {attachments.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Sin archivos adjuntos.</p>
+              <p className="text-xs text-muted-foreground">
+                {t('message.inspector.noAttachments')}
+              </p>
             ) : (
               <div className="space-y-1.5">
                 {attachments.map((attachment) => (
@@ -148,7 +154,7 @@ export function MessageInspector({ summary, detail }: MessageInspectorProps) {
             )}
             {inline.length > 0 ? (
               <p className="mt-2 font-mono text-[10px] text-muted-foreground">
-                {inline.length} {pluralize(inline.length, 'imagen inline', 'imágenes inline')}
+                {plural('message.inlineImages', inline.length)}
               </p>
             ) : null}
           </section>

@@ -33,9 +33,12 @@ function props(overrides: Partial<MessagePreviewProps> = {}): MessagePreviewProp
   }
 }
 
-function renderPreview(overrides: Partial<MessagePreviewProps> = {}) {
+function renderPreview(
+  overrides: Partial<MessagePreviewProps> = {},
+  options: { locale?: 'en' | 'es' } = {},
+) {
   return render(<MessagePreview {...props(overrides)} />, {
-    wrapper: createTestWrapper(),
+    wrapper: createTestWrapper({ locale: options.locale }),
   })
 }
 
@@ -107,6 +110,75 @@ describe('MessagePreview detail tabs', () => {
     expect(
       screen.getAllByRole('tab').map((tab) => tab.textContent),
     ).toEqual(['Vista previa', 'Headers', 'Checks', 'Adjuntos'])
+  })
+})
+
+describe('MessagePreview English locale', () => {
+  it('renders the tabs and source selector in English', async () => {
+    renderPreview({}, { locale: 'en' })
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Preview',
+      'Headers',
+      'Checks',
+      'Attachments',
+    ])
+
+    fireEvent.pointerDown(
+      screen.getByRole('combobox', { name: 'Message source' }),
+      { button: 0, ctrlKey: false, pointerType: 'mouse' },
+    )
+
+    expect(
+      await screen.findByRole('option', { name: 'Rendered' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('option', { name: 'HTML source' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Text' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Raw' })).toBeInTheDocument()
+  })
+
+  it('renders the remote image controls in English', () => {
+    renderPreview({}, { locale: 'en' })
+
+    expect(screen.getByText('Remote images blocked')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Refresh preview' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load images' }))
+
+    expect(screen.getByText('Remote images loaded')).toBeInTheDocument()
+    expect(
+      screen.getByTitle('Email preview Mensaje de prueba'),
+    ).toHaveAttribute('src', '/view/msg-1.html?embed=1&allowremote=1')
+    expect(screen.getByText(/Sandbox preview ·/)).toBeInTheDocument()
+  })
+
+  it('renders the empty state in English', () => {
+    renderPreview(
+      { summary: null, detail: null, loading: false },
+      { locale: 'en' },
+    )
+
+    expect(screen.getByText('Select a message')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Choose an email from the list to view its content, headers and attachments.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('renders the error state in English', () => {
+    renderPreview(
+      { error: 'Could not connect to Mailpit.' },
+      { locale: 'en' },
+    )
+
+    expect(
+      screen.getByText('Could not open the message'),
+    ).toBeInTheDocument()
   })
 })
 

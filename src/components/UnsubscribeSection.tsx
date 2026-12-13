@@ -1,5 +1,6 @@
 import { AlertTriangle, ExternalLink, Mail } from 'lucide-react'
 import type { MailpitMessageDetail } from '@/api/types'
+import { useI18n } from '@/app/i18n-context'
 import {
   resolveUnsubscribeLinks,
   unsubscribeLinkKind,
@@ -10,6 +11,8 @@ export interface UnsubscribeSectionProps {
 }
 
 export function UnsubscribeSection({ data }: UnsubscribeSectionProps) {
+  const { t } = useI18n()
+
   if (!data.Header) return null
 
   const links = resolveUnsubscribeLinks(data.Links, data.Header)
@@ -20,7 +23,7 @@ export function UnsubscribeSection({ data }: UnsubscribeSectionProps) {
         id="unsubscribe-heading"
         className="mb-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground"
       >
-        Suscripción
+        {t('message.subscription')}
       </p>
       <p className="font-mono text-[11px] break-all text-muted-foreground">{data.Header}</p>
 
