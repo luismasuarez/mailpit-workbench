@@ -10,7 +10,7 @@ export class MailpitError extends Error {
 
 async function readError(response: Response): Promise<string> {
   const text = await response.text().catch(() => '')
-  return text.trim() || response.statusText || 'Mailpit devolvió un error.'
+  return text.trim() || response.statusText
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

@@ -153,18 +153,20 @@ respeta la restricción principal del mantenedor: **no crearle trabajo recurrent
 
 Objetivo: una segunda locale real, sin convertir el copy en una capa pesada.
 
+> Plan detallado del primer slice: [`i18n-slice-1-plan.md`](./i18n-slice-1-plan.md).
+> Estado 2026-12-13: slices 1–8 implementados y verificados; la migración i18n está completa.
+
 **Decisión:** capa propia, sin `i18next` ni `react-i18next`. Con dos locales, un catálogo plano y
 tipado, la dependencia añadiría más configuración que valor. Si en el futuro hay tres o más locales
 o un flujo de traducción externo, se revisa.
 
 **Modelo propuesto:**
 
-- `src/i18n/locale.ts`: `Locale = 'en' | 'es'`, `resolveLocale()` e `isLocale()`.
-- `src/i18n/messages/en.ts` (fuente) y `src/i18n/messages/es.ts`: claves planas con puntos, por
-  ejemplo `shell.sidebar.inbox` o `mailbox.empty.title`.
-- `src/i18n/I18nProvider.tsx` y `useI18n()`: `t(key, params?)`, interpolación `{count}` y
-  pluralización con `Intl.PluralRules` (`_one` / `_other`).
-- `src/i18n/format.ts`: `useFormatters()` para fecha, hora, número, relativo y lista.
+- `src/lib/i18n/locale.ts`: `Locale = 'en' | 'es'`, `resolveLocale()` e `isLocale()`.
+- `src/lib/i18n/messages/en.ts` (fuente) y `src/lib/i18n/messages/es.ts`: claves planas con puntos,
+  por ejemplo `shell.sidebar.inbox` o `mailbox.empty.title`.
+- `src/app/i18n.tsx` e `useI18n()` (`src/app/i18n-context.ts`): `t(key, params?)`, `plural(key, count)`,
+  interpolación y pluralización con `Intl.PluralRules` (`_one` / `_other`).
 - Preferencia `locale: 'system' | 'en' | 'es'` en `wb.prefs`. `system` resuelve
   `navigator.languages` (cualquier `es-*` → `es`; el resto → `en`). El `lang` de `<html>` sigue la
   locale activa y se fija antes del paint desde el bootstrap de `index.html`.
