@@ -1,3 +1,5 @@
+import type { Locale } from './i18n/locale'
+
 export const PROJECT_TAG_PREFIX = 'wb.project.'
 
 /** Mailpit rejects a message with more than 100 tags. */
@@ -39,9 +41,10 @@ export function tagColor(tag: string): string {
 
 export function projectTagsFromCounts(
   counts: Record<string, number> | null | undefined,
+  locale: Locale = 'es',
 ): string[] {
   if (!counts) return []
   return Object.keys(counts)
     .filter(isProjectTag)
-    .sort((a, b) => tagLabel(a).localeCompare(tagLabel(b), 'es'))
+    .sort((a, b) => tagLabel(a).localeCompare(tagLabel(b), locale))
 }

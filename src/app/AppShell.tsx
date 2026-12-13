@@ -1,6 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
+import { useI18n } from './i18n-context'
 import { AppSidebar } from '@/components/app-sidebar'
 import {
   Breadcrumb,
@@ -49,6 +50,8 @@ export function AppShell({
   breadcrumbs,
   banner,
 }: AppShellProps) {
+  const { t } = useI18n()
+
   return (
     <SidebarProvider
       style={
@@ -109,7 +112,11 @@ export function AppShell({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+              aria-label={
+                theme === 'dark'
+                  ? t('shell.theme.toLight')
+                  : t('shell.theme.toDark')
+              }
               onClick={onToggleTheme}
             >
               {theme === 'dark' ? <Sun /> : <Moon />}

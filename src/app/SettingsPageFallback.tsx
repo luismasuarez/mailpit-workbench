@@ -1,8 +1,11 @@
+import { useI18n } from './i18n-context'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function SettingsPageFallback() {
+  const { t } = useI18n()
+
   return (
-    <div className="wb-page" role="status" aria-label="Cargando ajustes">
+    <div className="wb-page" role="status" aria-label={t('settings.loading')}>
       <header className="wb-page__head">
         <div className="wb-page__heading space-y-2">
           <Skeleton className="h-7 w-32" />

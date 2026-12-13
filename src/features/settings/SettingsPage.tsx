@@ -1,4 +1,5 @@
 import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { useI18n } from '@/app/i18n-context'
 import { useInfo } from '@/features/instance/queries'
 import { cn } from '@/lib/utils'
 import { SettingsSection } from './components/SettingsSection'
@@ -12,20 +13,23 @@ import { TagsSection } from './sections/TagsSection'
 import {
   isSettingsSection,
   SETTINGS_SECTIONS,
-  settingsSectionLabel,
+  settingsSectionKey,
 } from './sections'
 
-function PlaceholderSection({ label }: { label: string }) {
+function PlaceholderSection({ title }: { title: string }) {
+  const { t } = useI18n()
+
   return (
-    <SettingsSection title={label}>
+    <SettingsSection title={title}>
       <p className="py-4 text-sm text-muted-foreground">
-        Sección pendiente. Se implementará en un gate posterior.
+        {t('settings.placeholder')}
       </p>
     </SettingsSection>
   )
 }
 
 export function SettingsPage() {
+  const { t } = useI18n()
   const { section } = useParams<{ section: string }>()
   const info = useInfo()
 
@@ -35,25 +39,26 @@ export function SettingsPage() {
 
   const version = info.data?.Version ?? '—'
   const connection = info.isSuccess
-    ? 'Conectado'
+    ? t('settings.connection.connected')
     : info.isError
-      ? 'Sin conexión'
-      : 'Conectando…'
+      ? t('settings.connection.disconnected')
+      : t('settings.connection.connecting')
+  const sectionKey = settingsSectionKey(section)
 
   return (
     <div className="wb-page wb-page-enter">
       <header className="wb-page__head">
         <div className="wb-page__heading">
-          <h1 className="wb-page__title">Ajustes</h1>
+          <h1 className="wb-page__title">{t('settings.title')}</h1>
           <p className="wb-page__meta" aria-live="polite">
-            Mailpit {version} · {connection}
+            {t('settings.meta', { version, connection })}
           </p>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-8">
         <nav
-          aria-label="Secciones de ajustes"
+          aria-label={t('settings.navLabel')}
           className="flex shrink-0 gap-1 overflow-x-auto pb-1 lg:w-[220px] lg:flex-col lg:overflow-visible lg:pb-0"
         >
           {SETTINGS_SECTIONS.map((item) => (
@@ -77,7 +82,7 @@ export function SettingsPage() {
                       className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-primary"
                     />
                   ) : null}
-                  {item.label}
+                  {t(item.labelKey)}
                 </>
               )}
             </NavLink>
@@ -105,7 +110,7 @@ export function SettingsPage() {
               <AboutSection />
             ) : (
               <PlaceholderSection
-                label={settingsSectionLabel(section) ?? 'Ajustes'}
+                title={sectionKey ? t(sectionKey) : t('settings.title')}
               />
             )}
           </div>

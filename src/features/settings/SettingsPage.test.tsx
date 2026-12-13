@@ -159,4 +159,41 @@ describe('SettingsPage', () => {
       screen.getByText('Sección pendiente. Se implementará en un gate posterior.'),
     ).toBeInTheDocument()
   })
+
+  it('switches the interface language between English and Spanish', async () => {
+    renderSettings()
+
+    expect(
+      screen.getByRole('navigation', { name: 'Secciones de ajustes' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('English'))
+
+    const englishNav = await screen.findByRole('navigation', {
+      name: 'Settings sections',
+    })
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+    expect(
+      within(englishNav).getByRole('link', { name: 'Appearance' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
+    expect(screen.getByText('Saved in this browser')).toBeInTheDocument()
+    await waitFor(() => expect(storedPreferences().locale).toBe('en'))
+    expect(document.documentElement.lang).toBe('en')
+
+    fireEvent.click(within(englishNav).getByRole('link', { name: 'Mailbox' }))
+    await screen.findByRole('heading', { name: 'Mailbox' })
+    expect(
+      screen.getByRole('switch', { name: 'Mark as read when opened' }),
+    ).toBeChecked()
+
+    fireEvent.click(within(englishNav).getByRole('link', { name: 'Appearance' }))
+    await screen.findByRole('heading', { name: 'Appearance' })
+    fireEvent.click(screen.getByText('Español'))
+
+    await screen.findByRole('heading', { name: 'Apariencia' })
+    await waitFor(() => expect(storedPreferences().locale).toBe('es'))
+    expect(document.documentElement.lang).toBe('es')
+    expect(screen.getByText('Se guarda en este navegador')).toBeInTheDocument()
+  })
 })

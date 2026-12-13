@@ -17,6 +17,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import type { ShellStatus } from '@/app/AppShell'
+import { useI18n } from '@/app/i18n-context'
 import { MAILPIT_UI_URL } from '@/api/urls'
 import { projectTagsFromCounts, tagColor, tagLabel, UNASSIGNED } from '@/lib/tags'
 
@@ -28,7 +29,8 @@ export interface AppSidebarProps {
 }
 
 export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarProps) {
-  const projectTags = projectTagsFromCounts(tags)
+  const { locale, t } = useI18n()
+  const projectTags = projectTagsFromCounts(tags, locale)
   const [copiedSmtp, setCopiedSmtp] = useState(false)
   const location = useLocation()
   const settingsActive = location.pathname.startsWith('/ajustes')
@@ -72,16 +74,16 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Bandejas</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('shell.sidebar.group')}</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 isActive={activeTag === null}
-                tooltip="Todos los mensajes"
+                tooltip={t('shell.sidebar.allTooltip')}
                 onClick={() => selectTag(null)}
               >
                 <Inbox />
-                <span>Todos</span>
+                <span>{t('shell.sidebar.all')}</span>
               </SidebarMenuButton>
               {status.total > 0 ? <SidebarMenuBadge>{status.total}</SidebarMenuBadge> : null}
             </SidebarMenuItem>
@@ -103,11 +105,11 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
             <SidebarMenuItem>
               <SidebarMenuButton
                 isActive={activeTag === UNASSIGNED}
-                tooltip="Mensajes sin tag de proyecto"
+                tooltip={t('shell.sidebar.unassignedTooltip')}
                 onClick={() => selectTag(UNASSIGNED)}
               >
                 <CircleHelp />
-                <span>Sin proyecto</span>
+                <span>{t('shell.sidebar.unassigned')}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -117,10 +119,14 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={settingsActive} tooltip="Ajustes">
+            <SidebarMenuButton
+              asChild
+              isActive={settingsActive}
+              tooltip={t('shell.sidebar.settings')}
+            >
               <Link to="/ajustes/apariencia" onClick={() => setOpenMobile(false)}>
                 <Settings />
-                <span>Ajustes</span>
+                <span>{t('shell.sidebar.settings')}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -137,22 +143,26 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
               }}
             />
             Mailpit {status.version ?? '—'} ·{' '}
-            {status.connected ? (status.live ? 'live' : 'polling') : 'offline'}
+            {status.connected
+              ? status.live
+                ? t('shell.status.live')
+                : t('shell.status.polling')
+              : t('shell.status.offline')}
           </span>
           <div className="flex items-center gap-1.5">
             <Server className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="font-mono text-[10px] tracking-[0.12em] uppercase">SMTP</span>
             <span
               className="min-w-0 flex-1 truncate font-mono"
-              title={`Envía los correos de prueba a ${status.smtpAddress}`}
+              title={t('shell.sidebar.smtpTitle', { address: status.smtpAddress })}
             >
               {status.smtpAddress}
             </span>
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="Copiar dirección SMTP"
-              title="Copiar dirección SMTP"
+              aria-label={t('shell.sidebar.copySmtp')}
+              title={t('shell.sidebar.copySmtp')}
               onClick={() => void copySmtpAddress()}
             >
               {copiedSmtp ? <Check className="wb-icon-swap" /> : <Copy />}
@@ -161,7 +171,7 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
           <Button asChild variant="ghost" size="sm" className="justify-start">
             <a href={MAILPIT_UI_URL} target="_blank" rel="noreferrer">
               <ExternalLink className="size-3.5" />
-              Abrir Mailpit
+              {t('shell.sidebar.openMailpit')}
             </a>
           </Button>
         </div>
