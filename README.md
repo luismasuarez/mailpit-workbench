@@ -29,14 +29,27 @@ pnpm check      # lint + typecheck + build
 pnpm gen:api    # regenera src/api/types.gen.ts desde el OpenAPI fijado
 ```
 
-Los tipos de Mailpit se generan desde `src/api/mailpit-openapi.json`, fijado a v1.34.1. El archivo
-generado se versiona; `pnpm gen:api` es determinista y no necesita el servidor en marcha.
+Los tipos de Mailpit se generan desde `src/api/mailpit-openapi.json`, fijado a v1.35.1. El archivo
+generado se versiona; `pnpm gen:api` es determinista y no necesita el servidor en marcha. La matriz
+de compatibilidad está en [`docs/product/mailpit-compatibility.md`](docs/product/mailpit-compatibility.md).
 
 Si otro proyecto ocupa el 5173, Vite elige el siguiente puerto libre y lo imprime en consola.
 `MAILPIT_URL` permite apuntar a otra instancia (por defecto `http://127.0.0.1:8025`); el proxy de
 Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos. El mismo proxy reenvía el WebSocket
 `/api/events` que alimenta el indicador `live` y controla la CSP de `/view`. `VITE_MAILPIT_SMTP`
 cambia la dirección SMTP que muestra la sidebar (por defecto `127.0.0.1:1025`).
+
+## Docker
+
+```bash
+docker compose up --build
+```
+
+- Workbench: <http://localhost:8080>
+- UI oficial de Mailpit: <http://localhost:8025>
+- SMTP: `localhost:1025`
+
+Despliegue, autenticación, TLS y límites en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estructura
 
@@ -64,7 +77,7 @@ resaltado del fuente HTML y se carga bajo demanda.
 El plan S0–S11 está implementado y verificado:
 
 - TypeScript estricto, Vitest + Testing Library y bootstrap de tema/densidad/movimiento antes del paint.
-- Tipos generados desde el OpenAPI de Mailpit v1.34.1; capa `src/api/*` con fetch tipado, errores y URLs.
+- Tipos generados desde el OpenAPI de Mailpit v1.35.1; capa `src/api/*` con fetch tipado, errores y URLs.
 - Router con estado de bandeja en la URL (`tag`, `q`, `page`, `pageSize`, `id`) y deep links.
 - TanStack Query, invalidación por WebSocket, polling solo como fallback y mutaciones optimistas.
 - `useCapabilities()` como fuente única de relay, spam, chaos, duplicados y `hideDeleteAllButton`.
@@ -150,8 +163,8 @@ repositorio no redistribuye su código ni sus avisos.
 
 - Las acciones destructivas siempre confirman; el borrado masivo se limita al tag o búsqueda activa.
 - “Marcar todo leído” y “Eliminar todo” respetan el alcance actual, nunca el buzón completo cuando hay un tag.
-- Marcar como no leído está deshabilitado con Mailpit v1.34.1: la API acepta `Read:false` con IDs pero
-  no lo persiste. El toast de leído no ofrece Deshacer por la misma razón.
+- El estado leído/no leído se sincroniza con Mailpit; el toggle de no leído está pendiente de
+  habilitar tras verificar que `Read:false` sí persiste en el resumen.
 - Un check no disponible es SKIP con razón, nunca PASS.
 - El máximo estado de release es `accepted`; no se usa “delivered”.
 - El preview de correo es un iframe en sandbox; las imágenes remotas se cargan solo con acción explícita.

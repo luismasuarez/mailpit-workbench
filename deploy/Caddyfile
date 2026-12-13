@@ -1,0 +1,61 @@
+# Same-origin gateway for the workbench.
+#
+# Caddy serves the static build from /srv and forwards Mailpit's API, websocket
+# and HTML preview so the browser only ever talks to this origin. Plain HTTP
+# only: TLS is expected to terminate in an external proxy in front of :8080.
+{
+	admin off
+	auto_https off
+}
+
+(mailpit) {
+	reverse_proxy mailpit:8025 {
+		# Mailpit only accepts requests whose Origin host matches its Host
+		# header. Force both so a browser origin on :8080 is never rejected.
+		header_up Host mailpit:8025
+		header_up Origin http://mailpit:8025
+		# Mailpit sends its own CSP; /view replaces it below.
+		header_down -Content-Security-Policy
+	}
+}
+
+:8080 {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		# The workbench embeds /view in a same-origin iframe.
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	handle /api/* {
+		import mailpit
+	}
+
+	# Explicit per-view opt-in for remote images, mirroring the dev/preview
+	# proxy in vite.config.ts. Every other view request keeps img-src 'self'.
+	@preview_remote {
+		path /view/*
+		query allowremote=1
+	}
+	handle @preview_remote {
+		header Content-Security-Policy "default-src 'none'; img-src * data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'"
+		header X-Content-Type-Options nosniff
+		import mailpit
+	}
+
+	handle /view/* {
+		header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'"
+		header X-Content-Type-Options nosniff
+		import mailpit
+	}
+
+	# SPA fallback for client-side routes.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

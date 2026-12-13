@@ -407,17 +407,17 @@ Paquetes: 1.
 
 ## Fuentes web
 
-El workbench carga dos familias tipográficas desde Google Fonts (`index.html`). No están
-empaquetadas en el repositorio ni se distribuyen con el código; el navegador las solicita al
-proveedor en tiempo de ejecución.
+El workbench empaqueta dos familias tipográficas y las sirve desde el propio build, sin
+dependencias en tiempo de ejecución de Google Fonts ni de ningún otro proveedor externo.
+Los archivos viven en `public/fonts/` y se declaran con `@font-face` en `src/styles/fonts.css`.
 
-| Fuente | Uso | Licencia |
-| --- | --- | --- |
-| Outfit | Tipografía de interfaz | SIL Open Font License 1.1 |
-| JetBrains Mono | Texto monoespaciado (fuente, headers, checksums) | SIL Open Font License 1.1 |
+| Fuente | Pesos | Uso | Archivos | Licencia |
+| --- | --- | --- | --- | --- |
+| Outfit | 400, 500, 600, 700 | Tipografía de interfaz | `public/fonts/outfit-{400,500,600,700}.woff2` | SIL Open Font License 1.1 (`public/fonts/OFL-Outfit.txt`) |
+| JetBrains Mono | 400, 500 | Texto monoespaciado (fuente, headers, checksums) | `public/fonts/jetbrains-mono-{400,500}.woff2` | SIL Open Font License 1.1 (`public/fonts/OFL-JetBrainsMono.txt`) |
 
-Cuando las fuentes se sirvan self-hosted, deberán acompañarse del texto de la SIL OFL 1.1
-correspondiente a cada familia.
+Ambas familias se distribuyen bajo la SIL OFL 1.1; el texto completo de la licencia
+acompaña a los archivos en `public/fonts/`.
 
 ## Notas
 
