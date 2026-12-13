@@ -55,11 +55,14 @@ function Harness({ defaultProjectTag }: { defaultProjectTag?: string | null }) {
   )
 }
 
-function renderSheet(defaultProjectTag?: string | null) {
+function renderSheet(
+  defaultProjectTag?: string | null,
+  locale?: 'en' | 'es',
+) {
   const queryClient = createTestQueryClient()
   const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
   render(<Harness defaultProjectTag={defaultProjectTag} />, {
-    wrapper: createTestWrapper({ queryClient }),
+    wrapper: createTestWrapper({ queryClient, locale }),
   })
   return { queryClient, invalidateSpy }
 }
@@ -445,5 +448,101 @@ describe('CreateMessageSheet', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('nota.txt')).toBeInTheDocument()
     expect(screen.getByText('Adjuntos: 4 B')).toBeInTheDocument()
+  })
+})
+
+describe('CreateMessageSheet (en)', () => {
+  it('renders the title, subtitle and sections in English', () => {
+    renderSheet(undefined, 'en')
+
+    expect(
+      screen.getByRole('heading', { name: 'New message' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'It is saved directly in Mailpit; it does not go through SMTP or chaos',
+      ),
+    ).toBeInTheDocument()
+    for (const section of [
+      'Recipients',
+      'Content',
+      'Metadata',
+      'Headers',
+      'Attachments',
+    ]) {
+      expect(screen.getByText(section)).toBeInTheDocument()
+    }
+  })
+
+  it('shows English inline validation and does not call the API', async () => {
+    renderSheet(undefined, 'en')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create message' }))
+
+    expect(await screen.findByText('Enter an email.')).toBeInTheDocument()
+    expect(screen.getByText('Add at least one recipient.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Write the message text or HTML.'),
+    ).toBeInTheDocument()
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('preselects the project from the active mailbox tag', () => {
+    renderSheet('wb.project.alfa', 'en')
+
+    expect(screen.getByRole('combobox', { name: 'Project' })).toHaveTextContent(
+      'Alfa',
+    )
+  })
+
+  it('rejects a hand-written project tag with the English error', () => {
+    renderSheet(undefined, 'en')
+
+    const tags = screen.getByRole('textbox', { name: 'Other tags' })
+    fireEvent.change(tags, { target: { value: 'wb.project.beta' } })
+    fireEvent.keyDown(tags, { key: 'Enter' })
+
+    expect(
+      screen.getByText(
+        'Project tags (wb.project.*) are chosen in the Project field.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Remove wb.project.beta' }),
+    ).toBeNull()
+  })
+
+  it('localizes the recipient chip actions', () => {
+    renderSheet(undefined, 'en')
+
+    const to = screen.getByRole('textbox', { name: 'To' })
+    fireEvent.change(to, { target: { value: 'to@test.local' } })
+    fireEvent.keyDown(to, { key: 'Enter' })
+
+    expect(
+      screen.getByRole('button', { name: 'Remove to@test.local' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows English header errors and remove labels', () => {
+    renderSheet(undefined, 'en')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add header' }))
+    const headerKeys = screen.getAllByRole('textbox', { name: 'Key' })
+    const headerValues = screen.getAllByRole('textbox', { name: 'Value' })
+    fireEvent.change(headerKeys[0], { target: { value: 'DaTe' } })
+    fireEvent.change(headerValues[0], {
+      target: { value: '2026-12-11' },
+    })
+
+    expect(
+      screen.getByText(
+        'Mailpit sets “Date” when creating the message; it cannot be defined.',
+      ),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove header DaTe' }))
+
+    expect(screen.queryByDisplayValue('DaTe')).toBeNull()
   })
 })

@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { describeMailpitError } from '@/api/errors'
 import { MailpitError } from '@/api/http'
+import { useI18n } from '@/app/i18n-context'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -66,23 +67,27 @@ export function CreateMessageSheet({
 }: CreateMessageSheetProps) {
   const navigate = useNavigate()
   const info = useInfo()
+  const { locale, t } = useI18n()
   const { mutateAsync, isPending, error, reset: resetMutation } = useCreateMessage()
   const [contentTab, setContentTab] = useState<ContentTab>('text')
   const [attachmentsReading, setAttachmentsReading] = useState(false)
 
   const projectTags = useMemo(
-    () => projectTagsFromCounts(info.data?.Tags),
-    [info.data?.Tags],
+    () => projectTagsFromCounts(info.data?.Tags, locale),
+    [info.data?.Tags, locale],
   )
   const otherTagSuggestions = useMemo(
     () =>
       Object.keys(info.data?.Tags ?? {})
         .filter((tag) => !isProjectTag(tag))
-        .sort((a, b) => a.localeCompare(b, 'es')),
-    [info.data?.Tags],
+        .sort((a, b) => a.localeCompare(b, locale)),
+    [info.data?.Tags, locale],
   )
 
-  const schema = useMemo(() => createMessageSchema(projectTags), [projectTags])
+  const schema = useMemo(
+    () => createMessageSchema(projectTags, t),
+    [projectTags, t],
+  )
   const form = useForm<MessageFormValues>({
     resolver: zodResolver(schema),
     defaultValues: createEmptyMessageForm(defaultProjectTag ?? ''),
@@ -120,9 +125,9 @@ export function CreateMessageSheet({
     try {
       const result = await mutateAsync(buildSendRequest(values))
       onOpenChange(false)
-      toast.success('Mensaje creado', {
+      toast.success(t('composer.toast.created'), {
         action: {
-          label: 'Ver mensaje',
+          label: t('composer.toast.view'),
           onClick: () => navigate(`/?id=${encodeURIComponent(result.ID)}`),
         },
       })
@@ -150,19 +155,18 @@ export function CreateMessageSheet({
           className="flex min-h-0 flex-1 flex-col"
         >
           <SheetHeader className="gap-1 border-b border-border-soft p-6 pr-12">
-            <SheetTitle>Crear mensaje</SheetTitle>
-            <SheetDescription>
-              Se guarda directamente en Mailpit; no pasa por SMTP ni por chaos
-            </SheetDescription>
+            <SheetTitle>{t('composer.title')}</SheetTitle>
+            <SheetDescription>{t('composer.subtitle')}</SheetDescription>
           </SheetHeader>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-6">
             <div className="space-y-6">
               <fieldset className="space-y-3">
-                <legend className="text-sm font-semibold">Destinatarios</legend>
+                <legend className="text-sm font-semibold">
+                  {t('composer.recipients.legend')}
+                </legend>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  From es obligatorio y se necesita al menos un destinatario entre
-                  To, Cc o Bcc.
+                  {t('composer.recipients.description')}
                 </p>
 
                 <div className="space-y-1.5">
@@ -171,7 +175,7 @@ export function CreateMessageSheet({
                     id="composer-from"
                     type="email"
                     autoComplete="email"
-                    placeholder="remitente@dominio.test"
+                    placeholder={t('composer.from.placeholder')}
                     aria-invalid={errors.from ? true : undefined}
                     aria-describedby={
                       errors.from
@@ -184,7 +188,7 @@ export function CreateMessageSheet({
                     id="composer-from-hint"
                     className="text-xs leading-relaxed text-muted-foreground"
                   >
-                    Obligatorio. Mailpit lo guarda como remitente del mensaje.
+                    {t('composer.from.hint')}
                   </p>
                   {errors.from ? (
                     <p
@@ -208,8 +212,8 @@ export function CreateMessageSheet({
                         value={field.value}
                         onChange={field.onChange}
                         error={errors.to?.message}
-                        hint="Pulsa Enter o coma para añadir."
-                        placeholder="destinatario@dominio.test"
+                        hint={t('composer.recipients.hint')}
+                        placeholder={t('composer.recipients.toPlaceholder')}
                       />
                     )}
                   />
@@ -223,7 +227,7 @@ export function CreateMessageSheet({
                         value={field.value}
                         onChange={field.onChange}
                         error={errors.cc?.message}
-                        placeholder="cc@dominio.test"
+                        placeholder={t('composer.recipients.ccPlaceholder')}
                       />
                     )}
                   />
@@ -237,7 +241,7 @@ export function CreateMessageSheet({
                         value={field.value}
                         onChange={field.onChange}
                         error={errors.bcc?.message}
-                        placeholder="bcc@dominio.test"
+                        placeholder={t('composer.recipients.bccPlaceholder')}
                       />
                     )}
                   />
@@ -251,7 +255,7 @@ export function CreateMessageSheet({
                         value={field.value}
                         onChange={field.onChange}
                         error={errors.replyTo?.message}
-                        placeholder="reply@dominio.test"
+                        placeholder={t('composer.recipients.replyToPlaceholder')}
                       />
                     )}
                   />
@@ -261,18 +265,21 @@ export function CreateMessageSheet({
               <Separator />
 
               <fieldset className="space-y-3">
-                <legend className="text-sm font-semibold">Contenido</legend>
+                <legend className="text-sm font-semibold">
+                  {t('composer.content.legend')}
+                </legend>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Escribe al menos el texto o el HTML. El campo inactivo conserva
-                  su contenido al cambiar de pestaña.
+                  {t('composer.content.description')}
                 </p>
 
                 <Tabs
                   value={contentTab}
                   onValueChange={(value) => setContentTab(value as ContentTab)}
                 >
-                  <TabsList aria-label="Formato del contenido">
-                    <TabsTrigger value="text">Texto</TabsTrigger>
+                  <TabsList aria-label={t('composer.content.format')}>
+                    <TabsTrigger value="text">
+                      {t('composer.content.text')}
+                    </TabsTrigger>
                     <TabsTrigger value="html">HTML</TabsTrigger>
                   </TabsList>
 
@@ -282,12 +289,12 @@ export function CreateMessageSheet({
                     className="mt-2 data-[state=inactive]:hidden"
                   >
                     <Label htmlFor="composer-text" className="mb-1.5">
-                      Texto
+                      {t('composer.content.text')}
                     </Label>
                     <Textarea
                       id="composer-text"
                       rows={8}
-                      placeholder="Cuerpo del mensaje en texto plano."
+                      placeholder={t('composer.content.textPlaceholder')}
                       aria-invalid={contentError ? true : undefined}
                       aria-describedby={
                         contentError ? 'composer-content-error' : undefined
@@ -308,7 +315,7 @@ export function CreateMessageSheet({
                       id="composer-html"
                       rows={10}
                       spellCheck={false}
-                      placeholder="<p>Hola</p>"
+                      placeholder={t('composer.content.htmlPlaceholder')}
                       className="font-mono text-xs"
                       aria-invalid={contentError ? true : undefined}
                       aria-describedby={
@@ -333,7 +340,7 @@ export function CreateMessageSheet({
                   <Label htmlFor="composer-subject">Subject</Label>
                   <Input
                     id="composer-subject"
-                    placeholder="Opcional"
+                    placeholder={t('composer.subject.placeholder')}
                     autoComplete="off"
                     {...register('subject')}
                   />
@@ -343,16 +350,20 @@ export function CreateMessageSheet({
               <Separator />
 
               <fieldset className="space-y-3">
-                <legend className="text-sm font-semibold">Metadatos</legend>
+                <legend className="text-sm font-semibold">
+                  {t('composer.metadata.legend')}
+                </legend>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  El proyecto empieza seleccionado si la bandeja tiene uno activo.
-                  Los tags <span className="font-mono">wb.project.*</span> solo se
-                  asignan desde Proyecto.
+                  {t('composer.metadata.descriptionBefore')}{' '}
+                  <span className="font-mono">wb.project.*</span>{' '}
+                  {t('composer.metadata.descriptionAfter')}
                 </p>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="composer-project">Proyecto</Label>
+                    <Label htmlFor="composer-project">
+                      {t('composer.project.label')}
+                    </Label>
                     <Controller
                       control={control}
                       name="project"
@@ -373,10 +384,12 @@ export function CreateMessageSheet({
                                 : undefined
                             }
                           >
-                            <SelectValue placeholder="Sin proyecto" />
+                            <SelectValue placeholder={t('composer.project.none')} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={NO_PROJECT}>Sin proyecto</SelectItem>
+                            <SelectItem value={NO_PROJECT}>
+                              {t('composer.project.none')}
+                            </SelectItem>
                             {projectTags.map((tag) => (
                               <SelectItem key={tag} value={tag}>
                                 {tagLabel(tag)}
@@ -403,13 +416,13 @@ export function CreateMessageSheet({
                     render={({ field }) => (
                       <TagField
                         id="composer-tags"
-                        label="Otros tags"
+                        label={t('composer.tags.label')}
                         value={field.value}
                         onChange={field.onChange}
                         suggestions={otherTagSuggestions}
                         projectTag={project}
                         error={errors.tags?.message}
-                        hint={`${MAX_MESSAGE_TAGS} tags como máximo, proyecto incluido.`}
+                        hint={t('composer.tags.hint', { max: MAX_MESSAGE_TAGS })}
                         disabled={isPending}
                       />
                     )}
@@ -422,8 +435,7 @@ export function CreateMessageSheet({
               <fieldset className="space-y-3">
                 <legend className="text-sm font-semibold">Headers</legend>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Headers extra para el fixture. Los que Mailpit ya controla no se
-                  pueden sobrescribir.
+                  {t('composer.headers.description')}
                 </p>
                 <Controller
                   control={control}
@@ -442,10 +454,11 @@ export function CreateMessageSheet({
               <Separator />
 
               <fieldset className="space-y-3">
-                <legend className="text-sm font-semibold">Adjuntos</legend>
+                <legend className="text-sm font-semibold">
+                  {t('composer.attachments.legend')}
+                </legend>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Se leen en el navegador y se envían solo al crear el mensaje. Las
-                  imágenes pueden marcarse como inline con un ContentID.
+                  {t('composer.attachments.description')}
                 </p>
                 <Controller
                   control={control}
@@ -471,12 +484,14 @@ export function CreateMessageSheet({
                       : undefined
                   }
                 >
-                  <AlertTitle>No se pudo crear el mensaje</AlertTitle>
+                  <AlertTitle>{t('composer.error.title')}</AlertTitle>
                   <AlertDescription>
-                    {describeMailpitError(error)}
+                    {describeMailpitError(error, undefined, t)}
                     {errorStatus === 413 && attachmentSize > 0 ? (
                       <p className="mt-1 font-mono text-[11px]">
-                        Adjuntos: {formatSize(attachmentSize)}
+                        {t('composer.error.attachmentsSize', {
+                          size: formatSize(attachmentSize),
+                        })}
                       </p>
                     ) : null}
                   </AlertDescription>
@@ -490,11 +505,14 @@ export function CreateMessageSheet({
               className="font-mono text-[11px] text-muted-foreground tabular-nums"
               aria-live="polite"
             >
-              {tagCount}/{MAX_MESSAGE_TAGS} tags
+              {t('composer.tags.counter', {
+                count: tagCount,
+                max: MAX_MESSAGE_TAGS,
+              })}
             </span>
             <div className="flex items-center gap-2">
               <Button type="button" variant="ghost" onClick={close} disabled={isPending}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -504,15 +522,15 @@ export function CreateMessageSheet({
                 {isPending ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden="true" />
-                    Creando…
+                    {t('composer.submitting')}
                   </>
                 ) : attachmentsReading ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden="true" />
-                    Leyendo adjuntos…
+                    {t('composer.attachmentsReading')}
                   </>
                 ) : (
-                  'Crear mensaje'
+                  t('composer.submit')
                 )}
               </Button>
             </div>

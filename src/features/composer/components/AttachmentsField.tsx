@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { useI18n } from '@/app/i18n-context'
 import { formatSize } from '@/lib/format'
 import {
-  CONTENT_ID_REQUIRED,
   contentIdFromFileName,
   isImageContentType,
   totalAttachmentSize,
@@ -73,8 +73,9 @@ export function AttachmentsField({
   onReadingChange,
   disabled = false,
 }: AttachmentsFieldProps) {
+  const { plural, t } = useI18n()
   const [reading, setReading] = useState(false)
-  const [readError, setReadError] = useState<string | null>(null)
+  const [readError, setReadError] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const valueRef = useRef(value)
@@ -95,7 +96,7 @@ export function AttachmentsField({
   async function addFiles(files: File[]) {
     if (files.length === 0) return
 
-    setReadError(null)
+    setReadError(false)
     setReading(true)
     onReadingChange?.(true)
 
@@ -117,7 +118,7 @@ export function AttachmentsField({
         onChange([...valueRef.current, ...readable])
       }
       if (readable.length < settled.length) {
-        setReadError('No se pudieron leer algunos archivos. Inténtalo de nuevo.')
+        setReadError(true)
       }
     } finally {
       if (activeRef.current) {
@@ -149,9 +150,9 @@ export function AttachmentsField({
           <Paperclip className="size-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">Archivos</p>
+          <p className="text-sm font-medium">{t('composer.attachments.files')}</p>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Se leen en el navegador; nada se sube hasta crear el mensaje.
+            {t('composer.attachments.fieldDescription')}
           </p>
         </div>
         <Button
@@ -165,10 +166,10 @@ export function AttachmentsField({
           {reading ? (
             <>
               <Loader2 className="animate-spin" aria-hidden="true" />
-              Leyendo…
+              {t('composer.attachments.reading')}
             </>
           ) : (
-            'Añadir archivos'
+            t('composer.attachments.add')
           )}
         </Button>
         <input
@@ -178,7 +179,7 @@ export function AttachmentsField({
           multiple
           tabIndex={-1}
           disabled={disabled || reading}
-          aria-label="Seleccionar archivos adjuntos"
+          aria-label={t('composer.attachments.select')}
           className="sr-only"
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? [])
@@ -191,17 +192,15 @@ export function AttachmentsField({
       {value.length > 0 ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
-            <span>
-              {value.length} {value.length === 1 ? 'archivo' : 'archivos'}
-            </span>
+            <span>{plural('composer.attachments.count', value.length)}</span>
             <span className="tabular-nums" aria-live="polite">
-              Total: {formatSize(totalSize)}
+              {t('composer.attachments.total', { size: formatSize(totalSize) })}
             </span>
           </div>
 
           <ul
             className="max-h-[200px] space-y-2 overflow-y-auto"
-            aria-label="Archivos adjuntos seleccionados"
+            aria-label={t('composer.attachments.selected')}
           >
             {value.map((attachment, index) => {
               const image = isImageContentType(attachment.contentType)
@@ -212,7 +211,7 @@ export function AttachmentsField({
               const contentIdErrorId = `${id}-${attachment.id}-content-id-error`
               const contentIdError =
                 attachment.inline && !attachment.contentId.trim()
-                  ? CONTENT_ID_REQUIRED
+                  ? t('composer.error.contentIdRequired')
                   : undefined
 
               return (
@@ -239,7 +238,9 @@ export function AttachmentsField({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Quitar ${attachment.name}`}
+                      aria-label={t('composer.attachments.remove', {
+                        name: attachment.name,
+                      })}
                       onClick={() => removeAttachment(index)}
                       disabled={disabled}
                     >
@@ -269,8 +270,9 @@ export function AttachmentsField({
                           id={inlineHintId}
                           className="text-xs text-muted-foreground"
                         >
-                          Actívalo para insertarla con{' '}
-                          <span className="font-mono">cid:</span>.
+                          {t('composer.attachments.inlineHintBefore')}{' '}
+                          <span className="font-mono">cid:</span>
+                          {t('composer.attachments.inlineHintAfter')}
                         </span>
                       </div>
 
@@ -303,11 +305,11 @@ export function AttachmentsField({
                             id={contentIdHintId}
                             className="text-xs leading-relaxed text-muted-foreground"
                           >
-                            Referéncialo en el HTML con{' '}
+                            {t('composer.attachments.contentIdHintBefore')}{' '}
                             <span className="font-mono">
                               cid:{attachment.contentId.trim() || '…'}
                             </span>
-                            .
+                            {t('composer.attachments.contentIdHintAfter')}
                           </p>
                           {contentIdError ? (
                             <p
@@ -329,13 +331,13 @@ export function AttachmentsField({
         </div>
       ) : (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Sin adjuntos. Las imágenes permiten marcarse como inline.
+          {t('composer.attachments.empty')}
         </p>
       )}
 
       {readError ? (
         <p role="alert" className="text-xs text-destructive">
-          {readError}
+          {t('composer.attachments.readError')}
         </p>
       ) : null}
     </div>
