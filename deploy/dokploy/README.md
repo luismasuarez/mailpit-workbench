@@ -109,6 +109,13 @@ red interna de Docker, nunca por el dominio público ni por el puerto `1025` pub
    credenciales. Después del cambio, limpia caché de configuración si aplica
    (`php artisan config:clear`) y redeploy/restart de Mi Proyecto.
 
+   Si Mi Proyecto usa un Compose con una red interna propia (por ejemplo `mi-proyecto-net: internal: true`),
+   el servicio que envía correo suele ser `worker`: añade `dokploy-network` a sus `networks` y
+   define en el entorno del stack `SMTP_HOST=<appName de Mailpit Workbench>`, `SMTP_PORT=1025`,
+   `SMTP_FROM` y, si quieres agrupar los correos en el workbench,
+   `SMTP_TAGS=wb.project.mi-proyecto`. Al desplegar, los logs del worker deben mostrar
+   `smtp verified` con el host y puerto internos.
+
 4. Envía un correo de prueba desde Mi Proyecto (por ejemplo, un reset de contraseña). Abre la URL de
    Mailpit Workbench con tu Basic Auth y el mensaje deberá aparecer en la bandeja.
 
