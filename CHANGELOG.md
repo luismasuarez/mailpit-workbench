@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/luismasuarez/mailpit-workbench/compare/v1.0.0...v1.1.0) (2026-12-14)
+
+
+### Added
+
+* **deploy:** add single-container Mailpit image for Dokploy ([3cf77f3](https://github.com/luismasuarez/mailpit-workbench/commit/3cf77f357ce08a813e3e52c7818169203fcfd0c3))
+
 ## [1.0.0](https://github.com/luismasuarez/mailpit-workbench/compare/v0.1.0...v1.0.0) (2026-12-14)
 
 
