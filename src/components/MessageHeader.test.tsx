@@ -57,6 +57,48 @@ describe('MessageHeader release entry point', () => {
   })
 })
 
+describe('MessageHeader read toggle', () => {
+  const es = createTranslator('es')
+
+  it('marks an unread message as read', () => {
+    const onToggleRead = vi.fn()
+    render(<MessageHeader {...props({ read: false, onToggleRead })} />, {
+      wrapper: createTestWrapper(),
+    })
+
+    const button = screen.getByRole('button', { name: 'Marcar como leído' })
+    expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button).toHaveAttribute('title', 'Marcar como leído')
+
+    fireEvent.click(button)
+    expect(onToggleRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks a read message as unread', () => {
+    const onToggleRead = vi.fn()
+    render(<MessageHeader {...props({ read: true, onToggleRead })} />, {
+      wrapper: createTestWrapper(),
+    })
+
+    const button = screen.getByRole('button', { name: es('message.read.markAsUnread') })
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveAttribute('title', 'Marcar como no leído')
+
+    fireEvent.click(button)
+    expect(onToggleRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders the unread action in English', () => {
+    const onToggleRead = vi.fn()
+    render(<MessageHeader {...props({ read: true, onToggleRead })} />, {
+      wrapper: createTestWrapper({ locale: 'en' }),
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as unread' }))
+    expect(onToggleRead).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('MessageHeader English locale', () => {
   const en = createTranslator('en')
 

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Toaster } from '@/components/ui/sonner'
 import {
   headersFixture,
   jsonResponse,
@@ -74,6 +76,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  toast.dismiss()
   vi.unstubAllGlobals()
   Object.defineProperty(window, 'innerWidth', {
     configurable: true,
@@ -205,6 +208,79 @@ describe('MailboxPage English locale', () => {
 
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+  })
+})
+
+describe('MailboxPage read toggle', () => {
+  function installReadStateMock(initialRead: boolean) {
+    let read = initialRead
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.includes('/api/v1/info')) return jsonResponse(makeInfo())
+        if (url.includes('/api/v1/webui')) return jsonResponse(makeWebUi())
+        if (url.includes('/api/v1/messages')) {
+          if (init?.method === 'PUT') {
+            read = (JSON.parse(String(init.body)) as { Read: boolean }).Read
+            return new Response('ok')
+          }
+          return jsonResponse(
+            makeList({ messages: [makeSummary({ Read: read })] }),
+          )
+        }
+        if (url.includes('/api/v1/message/msg-1/headers')) {
+          return jsonResponse(headersFixture)
+        }
+        if (url.includes('/api/v1/message/msg-1')) return jsonResponse(makeDetail())
+        return jsonResponse({}, 404)
+      },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const readPuts = () =>
+      fetchMock.mock.calls
+        .filter(
+          ([url, init]) =>
+            String(url).includes('/api/v1/messages') && init?.method === 'PUT',
+        )
+        .map(
+          ([, init]) =>
+            JSON.parse(String(init?.body)) as { IDs: string[]; Read: boolean },
+        )
+    return { readPuts }
+  }
+
+  it('marks a read message as unread and Undo restores it', async () => {
+    const { readPuts } = installReadStateMock(true)
+    render(
+      <>
+        <MailboxPage />
+        <Toaster />
+      </>,
+      { wrapper: createTestWrapper({ route: '/?id=msg-1' }) },
+    )
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Marcar como no leído' }),
+    )
+
+    await waitFor(() => {
+      expect(readPuts()[0]).toEqual({ IDs: ['msg-1'], Read: false })
+    })
+    expect(await screen.findByText('Marcado como no leído')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a la bandeja' }))
+    await waitFor(() =>
+      expect(screen.getByRole('option')).toHaveAttribute('data-read', 'false'),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+
+    await waitFor(() => {
+      expect(readPuts()[1]).toEqual({ IDs: ['msg-1'], Read: true })
+    })
+    await waitFor(() =>
+      expect(screen.getByRole('option')).toHaveAttribute('data-read', 'true'),
     )
   })
 })

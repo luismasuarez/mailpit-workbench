@@ -139,24 +139,15 @@ export function MessageHeader({
 
       <div className="flex shrink-0 items-center gap-0.5">
         {read ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-disabled={true}
-                aria-label={t('message.read.unavailableLabel')}
-                title={t('message.read.unavailableTitle')}
-                className="cursor-not-allowed opacity-50"
-                onClick={(event) => event.preventDefault()}
-              >
-                <Mail />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {t('message.read.unavailableTooltip')}
-            </TooltipContent>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('message.read.markAsUnread')}
+            title={t('message.read.markAsUnread')}
+            onClick={onToggleRead}
+          >
+            <Mail />
+          </Button>
         ) : (
           <Button
             variant="ghost"

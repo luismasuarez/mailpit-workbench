@@ -11,6 +11,7 @@ export const en = {
   'common.copyNamed': 'Copy {label}',
   'common.copiedNamed': '{label} copied',
   'common.copied': 'Copied',
+  'common.undo': 'Undo',
   'common.newTab': ' (opens in a new tab)',
   'common.binary': 'Binary',
   'common.docker': 'Docker',
@@ -59,8 +60,7 @@ export const en = {
   'mailbox.deleteMessages.one': 'Delete 1 message',
   'mailbox.deleteMessages.other': 'Delete {count} messages',
   'mailbox.toast.markedRead': 'Marked as read',
-  'mailbox.toast.markedReadDescription':
-    'Mailpit v1.34.1 does not allow marking a message as unread again.',
+  'mailbox.toast.markedUnread': 'Marked as unread',
   'mailbox.toast.messageDeleted': 'Message deleted.',
   'mailbox.delete.title': 'Delete message',
   'mailbox.delete.confirm': 'Delete',
@@ -341,12 +341,7 @@ export const en = {
   'message.subscription': 'Subscription',
   'message.subscriptionError': 'Subscription with errors: {error}',
   'message.read.markAsRead': 'Mark as read',
-  'message.read.unavailableLabel':
-    'Mark as unread unavailable: Mailpit v1.34.1 does not store the unread state',
-  'message.read.unavailableTitle':
-    'Unavailable: Mailpit v1.34.1 does not store the unread state',
-  'message.read.unavailableTooltip':
-    'Mailpit v1.34.1 does not store the unread state.',
+  'message.read.markAsUnread': 'Mark as unread',
   'message.action.moreLabel': 'More message actions',
   'message.action.moreTitle': 'More actions',
   'message.action.downloadEml': 'Download .eml',
