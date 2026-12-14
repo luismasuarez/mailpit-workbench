@@ -134,10 +134,14 @@ Notas de verificación:
 
 ## 6. Checklist E2E con v1.35.1
 
+> Estado: suite Playwright en `e2e/` y workflow `E2E` en CI. Cubre listado/búsqueda, tags, leído/no
+> leído (persistencia confirmada), composer, live, release deshabilitado y Checks locales. Quedan
+> auth, webroot, relay real, chaos y preview con imágenes remotas.
+
 1. `mailpit` v1.35.1 con base temporal; `/api/v1/info` y `/api/v1/webui` con la forma esperada.
 2. Listado y búsqueda con `tz`; término inválido → error visible, sin romper la navegación.
-3. Marcar leído y “marcar todo leído” por tag y por búsqueda; comprobar `Read:false` por IDs antes de
-   decidir si se rehabilita la acción.
+3. Marcar leído y “marcar todo leído” por tag y por búsqueda; `Read:false` confirmado por API y
+   habilitado en la UI con Deshacer.
 4. Tags: reemplazo completo por `PUT /tags`, renombrado y borrado.
 5. Checks: HTML, enlaces con y sin `follow` (solo http/https), SA y Rspamd cuando estén habilitados.
 6. Chaos: leer, activar y desactivar los tres triggers.
