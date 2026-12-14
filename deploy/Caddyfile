@@ -9,17 +9,19 @@
 }
 
 (mailpit) {
-	reverse_proxy mailpit:8025 {
+	reverse_proxy {$MAILPIT_UPSTREAM:mailpit:8025} {
 		# Mailpit only accepts requests whose Origin host matches its Host
-		# header. Force both so a browser origin on :8080 is never rejected.
-		header_up Host mailpit:8025
-		header_up Origin http://mailpit:8025
+		# header. Force both so a browser origin on the public port is never
+		# rejected. The defaults match the compose stack; the single-image
+		# build overrides them with a loopback upstream.
+		header_up Host {$MAILPIT_UPSTREAM:mailpit:8025}
+		header_up Origin http://{$MAILPIT_UPSTREAM:mailpit:8025}
 		# Mailpit sends its own CSP; /view replaces it below.
 		header_down -Content-Security-Policy
 	}
 }
 
-:8080 {
+:{$WORKBENCH_PORT:8080} {
 	encode zstd gzip
 
 	header {

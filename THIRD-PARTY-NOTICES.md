@@ -428,4 +428,7 @@ acompaña a los archivos en `public/fonts/`.
 - Las licencias se toman tal como las declara cada paquete; no se han reinterpretado.
 
 Mailpit es un proyecto independiente con su propia licencia MIT y sus propios avisos:
-consulta <https://github.com/axllent/mailpit>. Este repositorio no redistribuye su código.
+consulta <https://github.com/axllent/mailpit>. Este repositorio no incluye su código fuente; la
+imagen todo-en-uno (`Dockerfile.mailpit`) empaqueta el binario oficial de Mailpit v1.35.1 y su
+texto de licencia en `/licenses/mailpit-LICENSE.txt` (copia en
+[`deploy/licenses/mailpit-LICENSE.txt`](deploy/licenses/mailpit-LICENSE.txt)).

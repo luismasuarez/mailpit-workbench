@@ -1,0 +1,33 @@
+# Alternative Dokploy Docker Compose deployment.
+# The recommended path is a Dokploy Application so Basic Auth is managed from
+# the Dokploy UI. Use this file when you prefer a Compose stack, a persistent
+# volume, and a deterministic internal hostname for other Dokploy projects.
+#
+# In Dokploy: create a Docker Compose service using this file, set the image
+# tag below if needed, add a domain pointing to service "mailpit" port 8025,
+# and attach a Traefik basicAuth middleware (see deploy/dokploy/README.md).
+
+services:
+  mailpit:
+    image: ${MAILPIT_WORKBENCH_IMAGE:-ghcr.io/luismasuarez/mailpit-workbench:latest}
+    restart: unless-stopped
+    expose:
+      - "8025"
+      - "1025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "1000"
+      MP_MAX_AGE: 7d
+    volumes:
+      - mailpit-data:/data
+    networks:
+      dokploy-network:
+        aliases:
+          - mailpit-workbench
+
+volumes:
+  mailpit-data:
+
+networks:
+  dokploy-network:
+    external: true
