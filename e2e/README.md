@@ -30,7 +30,50 @@ pnpm exec playwright test e2e/inbox.spec.ts
 PLAYWRIGHT_CHROMIUM_EXECUTABLE="$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome" pnpm test:e2e
 ```
 
-`MAILPIT_URL` overrides the Mailpit base URL used by the API helpers.
+`MAILPIT_URL` overrides the Mailpit base URL used by the API helpers and the
+Vite proxy. `PLAYWRIGHT_BASE_URL` overrides the app URL and the port Playwright
+starts Vite on (defaults to `http://127.0.0.1:5173`).
+
+## Real release (relay) fixture
+
+`relay.spec.ts` needs two Mailpit instances:
+
+- **source**: UI/API on `127.0.0.1:8027`, SMTP on `127.0.0.1:1027`, started
+  with `MP_SMTP_RELAY_CONFIG=/relay.yaml`. `e2e/relay/relay.yaml` points the
+  relay at the `relay` service on port 1025.
+- **sink**: UI/API on `127.0.0.1:8028`; it receives the released message.
+
+Start both, run the spec, and remove them afterwards:
+
+```bash
+./e2e/relay/run.sh
+```
+
+The script starts `e2e/relay/docker-compose.yml` with
+`MAILPIT_E2E_IMAGE=axllent/mailpit:v1.35.1`, lets Playwright start Vite on
+5175 plugged into the source instance, and tears the stack down on exit. If
+Docker Hub is unreachable, use the locally cached `v1.34.1` image:
+
+```bash
+MAILPIT_E2E_IMAGE=axllent/mailpit:v1.34.1 ./e2e/relay/run.sh
+E2E_KEEP_RELAY=1 ./e2e/relay/run.sh   # keep containers for debugging
+```
+
+Equivalent manual run:
+
+```bash
+docker compose -f e2e/relay/docker-compose.yml up -d --wait
+E2E_RELAY=1 \
+  RELAY_MAILPIT_URL=http://127.0.0.1:8027 \
+  RELAY_SINK_URL=http://127.0.0.1:8028 \
+  MAILPIT_URL=http://127.0.0.1:8027 \
+  PLAYWRIGHT_BASE_URL=http://127.0.0.1:5175 \
+  pnpm exec playwright test e2e/relay.spec.ts
+docker compose -f e2e/relay/docker-compose.yml down -v
+```
+
+Without `E2E_RELAY=1` the spec is skipped, so `pnpm test:e2e` and the normal
+CI job never need the relay stack.
 
 ## Determinism
 
@@ -55,13 +98,16 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE="$HOME/.cache/ms-playwright/chromium-1255/chrome-
 | `composer.spec.ts` | The composer opens, sends a message, shows the success toast and the stored message is verified through the Mailpit search API. |
 | `live.spec.ts` | With the page open, a message created through the API appears without a reload (Mailpit WebSocket path). |
 | `release.spec.ts` | With no relay configured, "Release to SMTP…" is disabled and carries the reason; the test never releases a message. |
+| `relay.spec.ts` | Skipped unless `E2E_RELAY=1`. Releases a seeded message through the real dialog against a source Mailpit with an SMTP relay, asserts the accepted toast and verifies the message and body arrive at a sink Mailpit. |
 | `checks.spec.ts` | The Checks tab renders the local HTML compatibility report and makes no external requests. |
 
 ## Out of scope (and why)
 
-- **Actual release**: requires a Mailpit instance started with a real SMTP relay
-  and credentials. The suite only asserts the disabled path; it never sends mail
-  outside Mailpit.
+- **Deliverability**: a release is only verifiable up to "accepted" by the
+  relay. `relay.spec.ts` proves Mailpit's SMTP path with a sink Mailpit; real
+  delivery, SPF/DMARC and remote-provider behavior are not tested.
+- **Relay auth/TLS**: the fixture relay is plain SMTP without credentials.
+  Authenticated (`auth: plain|login|cram-md5`) and TLS relays are not exercised.
 - **Auth**: the supported Mailpit instances expose no authentication, and the
   app assumes direct API access. There is no login flow to drive.
 - **Webroot/subpath deployment**: the app is tested at `/`; a Mailpit instance
@@ -82,3 +128,8 @@ dispatches. It starts the same `axllent/mailpit:v1.35.1` service on ports
 `pnpm exec playwright install --with-deps chromium`, and runs `pnpm test:e2e`.
 Traces, screenshots and videos are retained only for failures in
 `test-results/`.
+
+`.github/workflows/e2e-relay.yml` starts the relay compose fixture on ports
+8027/8028 (source and sink), points `MAILPIT_URL` at the source and runs only
+`e2e/relay.spec.ts`. It runs on the same triggers and pins the same action
+SHAs.

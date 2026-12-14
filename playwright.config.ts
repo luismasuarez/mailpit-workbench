@@ -1,7 +1,14 @@
 import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
 
-const BASE_URL = 'http://127.0.0.1:5173'
+const DEFAULT_BASE_URL = 'http://127.0.0.1:5173'
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? DEFAULT_BASE_URL
+// The dev server port follows the base URL so the relay run can use 5175
+// without touching the default 5173 setup.
+const BASE_PORT = new URL(BASE_URL).port || '80'
+// Vite refuses a second dev server for the same project unless the lock is
+// bypassed. Only override this when a non-default base URL is requested.
+const BYPASS_LOCK = BASE_URL === DEFAULT_BASE_URL ? '' : ' --bypass-lock'
 
 // The public Playwright CDN is blocked from this network, so local runs use an
 // already-installed browser: an explicit executable, or the system Chrome.
@@ -49,7 +56,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev --host 127.0.0.1 --port 5173',
+    command: `pnpm dev --host 127.0.0.1 --port ${BASE_PORT}${BYPASS_LOCK}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

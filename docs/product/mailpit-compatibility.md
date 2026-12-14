@@ -134,9 +134,10 @@ Notas de verificación:
 
 ## 6. Checklist E2E con v1.35.1
 
-> Estado: suite Playwright en `e2e/` y workflow `E2E` en CI. Cubre listado/búsqueda, tags, leído/no
-> leído (persistencia confirmada), composer, live, release deshabilitado y Checks locales. Quedan
-> auth, webroot, relay real, chaos y preview con imágenes remotas.
+> Estado: suite Playwright en `e2e/` y workflows `E2E` + `E2E relay` en CI. Cubre listado/búsqueda,
+> tags, leído/no leído (persistencia confirmada), composer, live, release real con relay,
+> release deshabilitado y Checks locales. Quedan auth, webroot, chaos y preview con imágenes
+> remotas.
 
 1. `mailpit` v1.35.1 con base temporal; `/api/v1/info` y `/api/v1/webui` con la forma esperada.
 2. Listado y búsqueda con `tz`; término inválido → error visible, sin romper la navegación.

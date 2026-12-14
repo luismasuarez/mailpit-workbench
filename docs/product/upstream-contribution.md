@@ -278,8 +278,8 @@ Reglas: un PR por tema, sin refactors mezclados, con test de regresión, `npm te
 
 > Estado 2026-12-13: `LICENSE` MIT, aviso de terceros, marca “no oficial”, CI de `pnpm check` +
 > `pnpm test`, OpenAPI v1.35.1, fuentes self-hosted, Docker/proxy, marcar como no leído, E2E del
-> camino crítico, README en inglés y demo resueltos. Quedan E2E de auth/webroot/relay y v1.0.0 antes
-> de la propuesta formal.
+> camino crítico y de release real, README en inglés y demo resueltos. Auth y webroot quedan
+> documentados como limitaciones opcionales del compañero. Falta v1.0.0 y la propuesta formal.
 
 | Área | Criterio | Cómo se verifica |
 |---|---|---|

@@ -1,0 +1,49 @@
+# Two Mailpit instances for the real release E2E:
+#   source: UI/API on 127.0.0.1:8027, SMTP on 127.0.0.1:1027, relays to `relay`.
+#   relay:  sink inbox on 127.0.0.1:8028.
+#
+# Override the image when Docker Hub is unreachable, e.g.:
+#   MAILPIT_E2E_IMAGE=axllent/mailpit:v1.34.1 docker compose -f e2e/relay/docker-compose.yml up -d
+name: mailpit-e2e-relay
+
+services:
+  source:
+    image: ${MAILPIT_E2E_IMAGE:-axllent/mailpit:v1.35.1}
+    environment:
+      MP_SMTP_RELAY_CONFIG: /relay.yaml
+      MP_LABEL: e2e-source
+    volumes:
+      - ./relay.yaml:/relay.yaml:ro
+    ports:
+      - "127.0.0.1:8027:8025"
+      - "127.0.0.1:1027:1025"
+    depends_on:
+      relay:
+        condition: service_healthy
+    networks:
+      - relay
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8025/api/v1/info || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  relay:
+    image: ${MAILPIT_E2E_IMAGE:-axllent/mailpit:v1.35.1}
+    environment:
+      MP_LABEL: e2e-sink
+    ports:
+      - "127.0.0.1:8028:8025"
+    networks:
+      - relay
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8025/api/v1/info || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+networks:
+  relay:
+    driver: bridge
