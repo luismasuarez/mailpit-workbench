@@ -21,21 +21,40 @@ los usa como filtro. Para separar correos, la app que envía añade `X-Tags: wb.
 Recorrido de ~25 s por la bandeja, el filtro por proyecto, el mensaje, headers, adjuntos, composer y
 checks. Generado con `pnpm demo:record`; detalles en [`docs/demo/README.md`](docs/demo/README.md).
 
-## Requisitos
+## Inicio rápido
 
-- Node 20.19+ y pnpm.
-- Mailpit escuchando en `http://127.0.0.1:8025` (HTTP/API) y `127.0.0.1:1025` (SMTP).
+| Modo | Para qué | Comando / URLs | Guía completa |
+|---|---|---|---|
+| **Local (Vite + Mailpit)** | Desarrollar la UI o probar correo en tu máquina. | `docker compose up -d mailpit` y `pnpm install && pnpm dev` → <http://127.0.0.1:5173> | [`docs/getting-started.md`](docs/getting-started.md) |
+| **Docker Compose (2 contenedores)** | Probar el stack completo en una máquina. | `docker compose up --build` → workbench `:8080`, UI Mailpit `:8025`, SMTP `:1025` | [`docs/deploy.md`](docs/deploy.md) |
+| **Imagen todo-en-uno** (`Dockerfile.mailpit`) | Un solo contenedor con Mailpit + workbench; base para Dokploy o reverse proxy. | `docker build -f Dockerfile.mailpit -t ghcr.io/<owner>/mailpit-workbench:<tag> .` y `docker run ...` → UI pública `:8025`, SMTP `:1025`, Mailpit interno `127.0.0.1:8026` | [`docs/deploy.md`](docs/deploy.md) |
+| **Dokploy Application** | Despliegue con HTTPS + Basic Auth/SSO en Traefik y SMTP interno entre proyectos. | Imagen GHCR + dominio `mailpit.example.com`; las apps envían a `mailpit-workbench:1025` | [`deploy/dokploy/README.md`](deploy/dokploy/README.md) |
+| **VPS genérico, Kubernetes, CI/E2E** | Reverse proxy Caddy/nginx/Traefik, forward-auth/SSO, Kubernetes o pipelines. | Dominio HTTPS → proxy → `127.0.0.1:8025`; SMTP por red privada `:1025` | [`docs/other-deployments.md`](docs/other-deployments.md) |
 
-## Arranque
+Reglas de seguridad que aplican a todos los despliegues:
+
+- El dominio HTTP de la UI/API **no recibe correo**: las aplicaciones envían SMTP al puerto `1025`
+  por la red interna (`mailpit-workbench:1025`), nunca al dominio HTTPS.
+- No publiques `1025`, `8025`, `1110` ni `8026` en el host si usas un reverse proxy; expón solo
+  HTTPS.
+- Basic Auth/SSO en el borde protege UI, API, preview y WebSocket, pero **no protege SMTP**. El
+  workbench no tiene cuentas por usuario: es un buzón compartido y todo usuario autenticado ve todos
+  los correos.
+
+## Desarrollo local
+
+Requisitos: Node 20.19+ (recomendado 22), pnpm 12 y Mailpit v1.35.1 en `http://127.0.0.1:8025`
+(HTTP/API) y `127.0.0.1:1025` (SMTP). Pasos completos, variables (`MAILPIT_URL`,
+`VITE_MAILPIT_SMTP`, `VITE_MAILPIT_UI`), envío de correo de prueba y troubleshooting en
+[`docs/getting-started.md`](docs/getting-started.md).
 
 ```bash
+docker compose up -d mailpit   # Mailpit v1.35.1 en 8025/1025
 pnpm install
-pnpm dev        # http://127.0.0.1:5173
-pnpm build      # tsc -b && vite build
-pnpm lint       # oxlint
-pnpm test       # Vitest + Testing Library
-pnpm check      # lint + typecheck + build
-pnpm gen:api    # regenera src/api/types.gen.ts desde el OpenAPI fijado
+pnpm dev                       # http://127.0.0.1:5173
+pnpm check                     # lint + typecheck + build
+pnpm test                      # Vitest + Testing Library
+pnpm gen:api                   # regenera src/api/types.gen.ts desde el OpenAPI fijado
 ```
 
 Los tipos de Mailpit se generan desde `src/api/mailpit-openapi.json`, fijado a v1.35.1. El archivo
@@ -43,32 +62,37 @@ generado se versiona; `pnpm gen:api` es determinista y no necesita el servidor e
 de compatibilidad está en [`docs/product/mailpit-compatibility.md`](docs/product/mailpit-compatibility.md).
 
 Si otro proyecto ocupa el 5173, Vite elige el siguiente puerto libre y lo imprime en consola.
-`MAILPIT_URL` permite apuntar a otra instancia (por defecto `http://127.0.0.1:8025`); el proxy de
-Vite reescribe `Origin` porque Mailpit rechaza orígenes ajenos. El mismo proxy reenvía el WebSocket
-`/api/events` que alimenta el indicador `live` y controla la CSP de `/view`. `VITE_MAILPIT_SMTP`
-cambia la dirección SMTP que muestra la sidebar (por defecto `127.0.0.1:1025`).
+`MAILPIT_URL` apunta el proxy de Vite a otra instancia; el proxy reescribe `Origin` porque Mailpit
+rechaza orígenes ajenos, reenvía el WebSocket `/api/events` que alimenta el indicador `live` y
+controla la CSP de `/view`.
 
-## Docker
+## Docker en resumen
 
 ```bash
+# Dos contenedores: workbench en 8080, UI oficial de Mailpit en 8025, SMTP en 1025
 docker compose up --build
+
+# Imagen todo-en-uno: UI pública en 8025, SMTP en 1025, Mailpit interno en 127.0.0.1:8026
+docker build -f Dockerfile.mailpit -t ghcr.io/<owner>/mailpit-workbench:<tag> .
+docker run --rm -p 1025:1025 -p 8025:8025 ghcr.io/<owner>/mailpit-workbench:<tag>
 ```
 
-- Workbench: <http://localhost:8080>
-- UI oficial de Mailpit: <http://localhost:8025>
-- SMTP: `localhost:1025`
-
-Para una sola imagen con Mailpit y el workbench en el mismo contenedor (UI en `8025`, SMTP en
-`1025`):
-
-```bash
-docker build -f Dockerfile.mailpit -t mailpit-workbench:local .
-docker run --rm -p 1025:1025 -p 8025:8025 mailpit-workbench:local
-```
-
-Despliegue, autenticación, TLS y límites en [`docs/deploy.md`](docs/deploy.md). Para Dokploy
-(imagen GHCR, Basic Auth en Traefik y conexión SMTP interna desde otros proyectos) sigue
+Despliegue completo (Compose, imagen todo-en-uno, persistencia `/data` con
+`MP_DATABASE=/data/mailpit.db`, TLS, auth en el borde, actualización y límites) en
+[`docs/deploy.md`](docs/deploy.md). Para Dokploy sigue
 [`deploy/dokploy/README.md`](deploy/dokploy/README.md).
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [`docs/getting-started.md`](docs/getting-started.md) | Desarrollo local paso a paso, variables, scripts, envío de correo de prueba, API/UI y troubleshooting. |
+| [`docs/deploy.md`](docs/deploy.md) | Despliegue Docker: Compose de dos contenedores, imagen todo-en-uno, auth/TLS en el borde, persistencia y respaldo, actualización, límites y troubleshooting. |
+| [`deploy/dokploy/README.md`](deploy/dokploy/README.md) | Runbook de Dokploy: publicación GHCR, Application, Dominio/HTTPS, Basic Auth/SSO de Traefik, SMTP interno en `dokploy-network`, Compose alternativo y checklist de seguridad. |
+| [`docs/other-deployments.md`](docs/other-deployments.md) | VPS con Caddy/nginx/Traefik, forward-auth/SSO, Kubernetes, CI/E2E y conexión SMTP sin exponer `1025`. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Entorno local, chequeos, commits, releases, gitleaks y respuesta ante fugas. |
+| [`docs/product/mailpit-compatibility.md`](docs/product/mailpit-compatibility.md) | Contrato OpenAPI consumido, versión fijada de Mailpit y actualización del pin. |
+| [`e2e/README.md`](e2e/README.md) | Suite Playwright, fixture de relay y ejecución local/CI. |
 
 ## Estructura
 
