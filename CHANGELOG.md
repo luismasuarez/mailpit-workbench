@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0](https://github.com/luismasuarez/mailpit-workbench/compare/v0.1.0...v1.0.0) (2026-12-14)
+
+
+* release 1.0.0 ([5621b12](https://github.com/luismasuarez/mailpit-workbench/commit/5621b123d56ab2f165c10b606dd191c20479356a))
+
+
+### Added
+
+* **deploy:** add Docker stack, self-hosted fonts and Mailpit v1.35.1 ([a318719](https://github.com/luismasuarez/mailpit-workbench/commit/a31871924eb8ee1b638171c0154967cfdc58c199))
+* **mailbox:** enable mark as unread with undo ([c764d85](https://github.com/luismasuarez/mailpit-workbench/commit/c764d8557be76ba7c13d2832e2086cd6334ef22d))
+* **settings:** add copyable Mailpit startup commands ([88c86c9](https://github.com/luismasuarez/mailpit-workbench/commit/88c86c9c25d4c30248efd5a5ac8801a4c3fb1c71))
+
 ## 0.1.0 (2026-12-13)
 
 
