@@ -1,5 +1,7 @@
 # Mailpit Workbench
 
+[English](README.en.md) · **Español**
+
 [![CI](https://github.com/luismasuarez/mailpit-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/luismasuarez/mailpit-workbench/actions/workflows/ci.yml)
 
 UI de escritorio para probar correo transaccional en local sobre [Mailpit](https://mailpit.axllent.org/).
@@ -11,6 +13,13 @@ legible con filtros por tag, lectura de HTML/fuente/headers, checks, composer y 
 Estado actual: **inbox-first y paridad funcional con Mailpit**. No hay registro de proyectos ni
 autenticación. Los tags `wb.project.*` de Mailpit son los proyectos: la barra lateral los detecta y
 los usa como filtro. Para separar correos, la app que envía añade `X-Tags: wb.project.<slug>`.
+
+## Demo
+
+[![Demo del workbench](docs/demo/workbench-demo-poster.jpg)](docs/demo/workbench-demo.mp4)
+
+Recorrido de ~25 s por la bandeja, el filtro por proyecto, el mensaje, headers, adjuntos, composer y
+checks. Generado con `pnpm demo:record`; detalles en [`docs/demo/README.md`](docs/demo/README.md).
 
 ## Requisitos
 

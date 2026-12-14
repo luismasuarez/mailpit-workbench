@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "demo:record": "node scripts/record-demo.mjs",
     "gen:api": "openapi-typescript src/api/mailpit-openapi.json -o src/api/types.gen.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm build"
   },
