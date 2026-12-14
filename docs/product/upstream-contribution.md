@@ -305,6 +305,9 @@ Reglas: un PR por tema, sin refactors mezclados, con test de regresión, `npm te
 
 ## 6. Borradores
 
+Versiones listas para pegar, con datos reales y sin publicar, en [`docs/outreach/`](../../docs/outreach/README.md).
+Los textos originales de este apartado se conservan como referencia histórica.
+
 > Enviar estos textos solo cuando la checklist de §5 esté completa. Si se copian antes, hay que
 > quitar las promesas que todavía no sean ciertas (E2E, licencia, demo, release).
 
@@ -338,9 +341,7 @@ Demo: <url>
 Repo: <url>
 Screenshots: <url>
 
-AI disclosure: the UI was built with AI assistance and reviewed/tested by me. I maintain it and I am
-happy to answer questions about the architecture or security model. If this does not fit the
-project, no problem at all — I will keep it as a separate community project.
+If this does not fit the project, no problem at all — I will keep it as a separate community project.
 ```
 
 Notas:
