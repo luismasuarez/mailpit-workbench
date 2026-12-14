@@ -163,8 +163,8 @@ repositorio no redistribuye su código ni sus avisos.
 
 - Las acciones destructivas siempre confirman; el borrado masivo se limita al tag o búsqueda activa.
 - “Marcar todo leído” y “Eliminar todo” respetan el alcance actual, nunca el buzón completo cuando hay un tag.
-- El estado leído/no leído se sincroniza con Mailpit; el toggle de no leído está pendiente de
-  habilitar tras verificar que `Read:false` sí persiste en el resumen.
+- El estado leído/no leído se sincroniza con Mailpit y el toggle funciona en ambos sentidos; cada
+  cambio muestra un toast con Deshacer.
 - Un check no disponible es SKIP con razón, nunca PASS.
 - El máximo estado de release es `accepted`; no se usa “delivered”.
 - El preview de correo es un iframe en sandbox; las imágenes remotas se cargan solo con acción explícita.

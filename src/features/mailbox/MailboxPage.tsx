@@ -160,6 +160,25 @@ export function MailboxPage() {
     setComposerOpen(true)
   }, [])
 
+  const applyRead = useCallback(
+    (id: string, read: boolean) => {
+      markRead({ id, read })
+      const toastId = `read-${id}`
+      toast(read ? t('mailbox.toast.markedRead') : t('mailbox.toast.markedUnread'), {
+        // One toast per message: a new transition replaces the previous one.
+        id: toastId,
+        action: {
+          label: t('common.undo'),
+          onClick: () => {
+            toast.dismiss(toastId)
+            markRead({ id, read: !read })
+          },
+        },
+      })
+    },
+    [markRead, t],
+  )
+
   // Opening an unread message marks it read unless the preference disables it.
   useEffect(() => {
     if (!selectedId) {
@@ -181,26 +200,15 @@ export function MailboxPage() {
       return
     }
 
-    markRead({ id: selectedId, read: true })
-    toast(t('mailbox.toast.markedRead'), {
-      // One toast per message. Mailpit v1.34.1 does not persist Read:false
-      // with IDs, so there is no reliable undo for this transition.
-      id: `read-${selectedId}`,
-      description: t('mailbox.toast.markedReadDescription'),
-    })
-  }, [selectedId, messages, markRead, preferences.markReadOnOpen, t])
+    applyRead(selectedId, true)
+  }, [selectedId, messages, applyRead, preferences.markReadOnOpen])
 
   const handleToggleRead = useCallback(() => {
-    // Mailpit v1.34.1 accepts Read:false with IDs but does not persist it, so
-    // the UI only offers the transition it can keep: unread -> read.
-    if (!selectedSummary || selectedSummary.Read) return
+    if (!selectedSummary) return
+    // Toggling read state must not re-trigger the mark-read-on-open effect.
     openedRef.current = selectedSummary.ID
-    markRead({ id: selectedSummary.ID, read: true })
-    toast(t('mailbox.toast.markedRead'), {
-      id: `read-toggle-${selectedSummary.ID}`,
-      description: t('mailbox.toast.markedReadDescription'),
-    })
-  }, [selectedSummary, markRead, t])
+    applyRead(selectedSummary.ID, !selectedSummary.Read)
+  }, [selectedSummary, applyRead])
 
   const handleSelect = useCallback(
     (id: string) => {

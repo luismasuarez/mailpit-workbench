@@ -13,6 +13,7 @@ export const es: Record<MessageKey, string> = {
   'common.copyNamed': 'Copiar {label}',
   'common.copiedNamed': '{label} copiado',
   'common.copied': 'Copiado',
+  'common.undo': 'Deshacer',
   'common.newTab': ' (abre en una nueva pestaña)',
   'common.binary': 'Binario',
   'common.docker': 'Docker',
@@ -61,8 +62,7 @@ export const es: Record<MessageKey, string> = {
   'mailbox.deleteMessages.one': 'Eliminar 1 mensaje',
   'mailbox.deleteMessages.other': 'Eliminar {count} mensajes',
   'mailbox.toast.markedRead': 'Marcado como leído',
-  'mailbox.toast.markedReadDescription':
-    'Mailpit v1.34.1 no permite volver a no leído.',
+  'mailbox.toast.markedUnread': 'Marcado como no leído',
   'mailbox.toast.messageDeleted': 'Mensaje eliminado.',
   'mailbox.delete.title': 'Eliminar mensaje',
   'mailbox.delete.confirm': 'Eliminar',
@@ -355,12 +355,7 @@ export const es: Record<MessageKey, string> = {
   'message.subscription': 'Suscripción',
   'message.subscriptionError': 'Suscripción con errores: {error}',
   'message.read.markAsRead': 'Marcar como leído',
-  'message.read.unavailableLabel':
-    'Marcar como no leído no disponible: Mailpit v1.34.1 no guarda el estado no leído',
-  'message.read.unavailableTitle':
-    'No disponible: Mailpit v1.34.1 no guarda el estado no leído',
-  'message.read.unavailableTooltip':
-    'Mailpit v1.34.1 no guarda el estado no leído.',
+  'message.read.markAsUnread': 'Marcar como no leído',
   'message.action.moreLabel': 'Más acciones del mensaje',
   'message.action.moreTitle': 'Más acciones',
   'message.action.downloadEml': 'Descargar .eml',
