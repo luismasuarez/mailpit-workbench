@@ -58,7 +58,17 @@ docker compose up --build
 - Official Mailpit UI: <http://localhost:8025>
 - SMTP: `localhost:1025`
 
-Deployment, authentication, TLS and limits in [`docs/deploy.md`](docs/deploy.md).
+For a single image with Mailpit and the workbench in the same container (UI on `8025`, SMTP on
+`1025`):
+
+```bash
+docker build -f Dockerfile.mailpit -t mailpit-workbench:local .
+docker run --rm -p 1025:1025 -p 8025:8025 mailpit-workbench:local
+```
+
+Deployment, authentication, TLS and limits in [`docs/deploy.md`](docs/deploy.md). For Dokploy
+(GHCR image, Traefik Basic Auth and internal SMTP from other projects), see
+[`deploy/dokploy/README.md`](deploy/dokploy/README.md).
 
 ## Structure
 

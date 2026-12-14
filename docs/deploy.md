@@ -29,6 +29,41 @@ Abre `http://localhost:8080`. La UI oficial de Mailpit queda en `http://localhos
 La primera build instala dependencias con pnpm 12 sobre Node 22 y ejecuta `pnpm build`; la imagen final
 solo contiene Caddy, `dist/` y `deploy/Caddyfile`. No hay secretos ni variables de build en la imagen.
 
+## Imagen todo-en-uno para Mailpit
+
+`Dockerfile.mailpit` construye una sola imagen con Mailpit y el workbench, pensada para instalarse
+como sustituto del contenedor oficial:
+
+```bash
+docker build -f Dockerfile.mailpit -t ghcr.io/luismasuarez/mailpit-workbench:1.0.0 .
+docker run --rm -p 1025:1025 -p 8025:8025 \
+  ghcr.io/luismasuarez/mailpit-workbench:1.0.0
+```
+
+- Workbench (UI pública): <http://localhost:8025>
+- SMTP: `localhost:1025`
+- Mailpit escucha su HTTP/API únicamente en `127.0.0.1:8026` dentro del contenedor; Caddy expone el
+  workbench en `8025`, reescribe `Host`/`Origin` y mantiene la CSP estricta de `/view`.
+- El entrypoint reenvía sus argumentos a `/mailpit`, así que opciones como `--database`,
+  `--ui-auth-file` o `--smtp-auth-file` siguen funcionando:
+  `docker run ... ghcr.io/luismasuarez/mailpit-workbench:1.0.0 --ui-auth-file /auth/mailpit.htpasswd`.
+  No pases `--listen`: rompería el proxy interno.
+- Las variables `MP_*` de Mailpit siguen aplicando. El healthcheck reutiliza `/mailpit readyz`
+  contra el puerto interno `8026`.
+- `VITE_MAILPIT_UI` y `VITE_MAILPIT_SMTP` se pueden fijar como `ARG` de build para ajustar los
+  enlaces mostrados por la UI. En este modo no hay UI oficial pública: el enlace a Mailpit apunta al
+  propio workbench, y el enlace «ver en Mailpit» de cada mensaje funciona como ruta same-origin
+  `/view/...` solo si se accede desde `localhost:8025`.
+- La imagen incluye `LICENSE`, `THIRD-PARTY-NOTICES.md` y la licencia MIT de Mailpit en
+  `/licenses/`. Sigue siendo un proyecto comunitario no oficial.
+
+`deploy/Caddyfile` usa variables con los valores del compose como defecto
+(`WORKBENCH_PORT=8080`, `MAILPIT_UPSTREAM=mailpit:8025`); la imagen todo-en-uno los sobrescribe con
+`WORKBENCH_PORT=8025` y `MAILPIT_UPSTREAM=127.0.0.1:8026` sin afectar a `docker compose`.
+
+La publicación de la imagen a GHCR y el despliegue en Dokploy con Basic Auth de Traefik y envío
+interno desde otros proyectos están en [`deploy/dokploy/README.md`](../deploy/dokploy/README.md).
+
 ## Cómo se compone
 
 - **Build**: Node 22 + pnpm 12, `pnpm install --frozen-lockfile` y `pnpm build`.
