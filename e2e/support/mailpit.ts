@@ -74,14 +74,22 @@ export interface MailpitApi {
   search(query: string): Promise<MailpitSearchResponse>
   getMessage(id: string): Promise<MailpitMessageDetail>
   getWebUi(): Promise<MailpitWebUiConfig>
+  deleteByQuery(query: string): Promise<void>
   deleteByTag(tag: string): Promise<void>
 }
 
-export function createMailpitApi(request: APIRequestContext): MailpitApi {
+/**
+ * `baseUrl` defaults to `MAILPIT_URL` so existing specs keep working; the relay
+ * spec uses it to talk to the source and the sink instance separately.
+ */
+export function createMailpitApi(
+  request: APIRequestContext,
+  baseUrl: string = MAILPIT_URL,
+): MailpitApi {
   return {
     async seed(projectTag, input) {
       const tags = [projectTag, ...(input.tags ?? [])]
-      const response = await request.post(`${MAILPIT_URL}/api/v1/send`, {
+      const response = await request.post(`${baseUrl}/api/v1/send`, {
         data: {
           From: {
             Email: input.from ?? 'e2e-sender@example.test',
@@ -122,7 +130,7 @@ export function createMailpitApi(request: APIRequestContext): MailpitApi {
 
     async search(query) {
       const response = await request.get(
-        `${MAILPIT_URL}/api/v1/search?${new URLSearchParams({ query, tz: 'UTC' }).toString()}`,
+        `${baseUrl}/api/v1/search?${new URLSearchParams({ query, tz: 'UTC' }).toString()}`,
       )
       await assertOk(response, `Searching Mailpit for "${query}"`)
       return (await response.json()) as MailpitSearchResponse
@@ -130,14 +138,14 @@ export function createMailpitApi(request: APIRequestContext): MailpitApi {
 
     async getMessage(id) {
       const response = await request.get(
-        `${MAILPIT_URL}/api/v1/message/${encodeURIComponent(id)}`,
+        `${baseUrl}/api/v1/message/${encodeURIComponent(id)}`,
       )
       await assertOk(response, `Fetching Mailpit message ${id}`)
       return (await response.json()) as MailpitMessageDetail
     },
 
     async getWebUi() {
-      const response = await request.get(`${MAILPIT_URL}/api/v1/webui`)
+      const response = await request.get(`${baseUrl}/api/v1/webui`)
       await assertOk(response, 'Fetching the Mailpit WebUI configuration')
       const config = (await response.json()) as Partial<MailpitWebUiConfig>
       return {
@@ -148,10 +156,17 @@ export function createMailpitApi(request: APIRequestContext): MailpitApi {
       }
     },
 
+    async deleteByQuery(query) {
+      const response = await request.delete(
+        `${baseUrl}/api/v1/search?${new URLSearchParams({ query }).toString()}`,
+      )
+      await assertOk(response, `Deleting messages matching "${query}"`)
+    },
+
     async deleteByTag(tag) {
       const query = new URLSearchParams({ query: `tag:${tag}` })
       const response = await request.delete(
-        `${MAILPIT_URL}/api/v1/search?${query.toString()}`,
+        `${baseUrl}/api/v1/search?${query.toString()}`,
       )
       await assertOk(response, `Deleting messages tagged ${tag}`)
     },

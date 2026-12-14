@@ -1,0 +1,5 @@
+# Mailpit SMTP relay configuration used only by the E2E relay fixture.
+# `relay` is the compose service name of the sink Mailpit instance.
+# SMTP relaying: https://mailpit.axllent.org/docs/configuration/smtp-relay/
+host: relay
+port: 1025

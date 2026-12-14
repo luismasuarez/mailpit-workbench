@@ -1,0 +1,60 @@
+name: E2E relay
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-relay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      MAILPIT_E2E_IMAGE: axllent/mailpit:v1.35.1
+      E2E_RELAY: '1'
+      RELAY_MAILPIT_URL: http://127.0.0.1:8027
+      RELAY_SINK_URL: http://127.0.0.1:8028
+      MAILPIT_URL: http://127.0.0.1:8027
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      # Installs pnpm itself. Must run before setup-node so its cache finds pnpm.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The same fixture the local script uses: a source Mailpit relaying to a
+      # sink Mailpit. It runs after checkout because service containers start
+      # before the first step, so they cannot bind a checked-in relay.yaml.
+      - name: Start relay Mailpit stack
+        run: docker compose -f e2e/relay/docker-compose.yml up -d --wait --wait-timeout 120
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run release relay E2E
+        run: pnpm exec playwright test e2e/relay.spec.ts
+
+      - name: Stop relay Mailpit stack
+        if: always()
+        run: docker compose -f e2e/relay/docker-compose.yml down -v --remove-orphans
