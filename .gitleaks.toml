@@ -15,6 +15,22 @@ description = "Absolute developer home directory path"
 regex = '''/home/[A-Za-z0-9._-]+/(?:dev|projects|src|work)/'''
 tags = ["privacy"]
 
+# The pinned Mailpit OpenAPI document is integrity-checked by its public
+# SHA-256 digest in older documentation. That digest is not a credential.
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Public OpenAPI SHA-256 digest"
+  condition = "AND"
+  regexTarget = "secret"
+  regexes = ['''^[0-9a-f]{64}$''']
+  paths = [
+    '''^packages/mailpit-client/src/constants\.ts$''',
+    '''^ROADMAP\.md$''',
+    '''^docs/plans/S2-mailpit-adapter\.md$''',
+  ]
+
 [[allowlists]]
 description = "The scanner config itself contains rule definitions and placeholders"
 paths = [
