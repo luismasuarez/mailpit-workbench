@@ -214,7 +214,7 @@ En desktop, Inbox es **lista + mensaje**: la lista ocupa una columna redimension
 
 La dirección visual se llama **Instrument Glass**. El chrome de la aplicación —topbar, sidebar y superficie principal— es vidrio ahumado sobre un fondo verde-azulado profundo con una rejilla enmascarada y dos luces violeta/índigo muy suaves. Los datos —tablas, formularios, código, inspector y preview de correo— viven en **planos sólidos** para que se lean sin esfuerzo. La luz es direccional: un borde superior de 1 px, un brillo interior y halos cortos en el acento violeta. El vidrio no es decoración: marca la jerarquía del chrome y desaparece donde importa el dato.
 
-El resultado es una herramienta moderna y profesional para desarrolladores: alta densidad, contraste real, estados explícitos y un único acento violeta que funciona como señal. Nada de neón, nada de vidrio sobre vidrio, nada de gradientes de marketing. Tampoco es un clon de la UI de Mailpit ni de la marca de mi-consola: la geometría de islas es una referencia, la identidad es propia.
+El resultado es una herramienta moderna y profesional para desarrolladores: alta densidad, contraste real, estados explícitos y un único acento violeta que funciona como señal. Nada de neón, nada de vidrio sobre vidrio, nada de gradientes de marketing. Tampoco es un clon de la UI de Mailpit ni de la marca de otra consola: la geometría de islas es una referencia, la identidad es propia.
 
 > **Corte actual (2026-12-10): Inbox-first.** Implementado: shell con Sidebar, tag rail, bandeja, mensaje, headers, fuente resaltada, adjuntos, marcado de leído y borrado con alcance. Marcar como no leído no está disponible con Mailpit v1.34.1: su API acepta `Read:false` con IDs pero no lo persiste. Fuera: proyectos CRUD, plantillas, fixtures, escenarios, runs, checks, chaos, release, auth y configuración de Mailpit. Las secciones de este documento que mencionan esas capacidades son contratos de fases futuras, no UI actual.
 >
@@ -423,7 +423,7 @@ comment markers. Read each file before use.
 - No reservar una columna permanente para el inspector: se abre bajo demanda.
 - No llenar la toolbar de la lista con filtros, orden o refrescos duplicados en este corte.
 - No inventar métricas, gráficos o estados que el producto no tiene.
-- No copiar la UI, el logo o la mascota de Mailpit ni de mi-consola; el acento es violeta, no cyan.
+- No copiar la UI, el logo o la mascota de Mailpit ni de otras herramientas; el acento es violeta, no cyan.
 
 ## Iconography
 

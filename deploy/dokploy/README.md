@@ -1,7 +1,7 @@
 # Despliegue en Dokploy
 
 Esta guía cubre la imagen todo-en-uno de Mailpit Workbench (`Dockerfile.mailpit`) desplegada en
-Dokploy con Basic Auth de Dokploy/Traefik y el envío interno desde proyectos como Mi Proyecto.
+Dokploy con Basic Auth de Dokploy/Traefik y el envío interno desde otros proyectos.
 
 ## 1. Publicar la imagen
 
@@ -35,7 +35,7 @@ Usa una **Application** para que Dokploy gestione Basic Auth desde su interfaz.
 
 1. En tu proyecto de Dokploy crea una Application llamada `mailpit-workbench`.
 2. En **Source**:
-   - Elige **Docker Image** y usa `ghcr.io/luismasuarez/mailpit-workbench:latest` (o el tag fijado,
+   - Elige **Docker Image** y usa `ghcr.io/<owner>/mailpit-workbench:latest` (o el tag fijado,
      por ejemplo `:1.0.0`), o
    - elige tu repositorio Git y el Dockerfile `Dockerfile.mailpit`.
 3. En **Advanced → Networks**, confirma que el servicio está conectado a `dokploy-network` (es lo
@@ -66,19 +66,19 @@ Usa una **Application** para que Dokploy gestione Basic Auth desde su interfaz.
 No añadas `--ui-auth-file` de Mailpit a la vez que Basic Auth de Dokploy con credenciales
 distintas: Traefik puede eliminar la cabecera `Authorization` y Mailpit devolvería `401`.
 
-## 3. Conectar Mi Proyecto para enviar correos de prueba
+## 3. Conectar una aplicación para enviar correos de prueba
 
-La autenticación HTTP del workbench no afecta al envío SMTP. Mi Proyecto debe hablar con Mailpit por la
-red interna de Docker, nunca por el dominio público ni por el puerto `1025` publicado a internet.
+La autenticación HTTP del workbench no afecta al envío SMTP. La aplicación debe hablar con Mailpit por
+la red interna de Docker, nunca por el dominio público ni por el puerto `1025` publicado a internet.
 
-1. Asegúrate de que Mi Proyecto y `mailpit-workbench` están en la **misma red** de Dokploy
-   (`Advanced → Networks`; normalmente `dokploy-network`). Si Mi Proyecto usa una red aislada, conéctala
-   a la misma red que Mailpit o agrégalas a una red común.
+1. Asegúrate de que la aplicación y `mailpit-workbench` están en la **misma red** de Dokploy
+   (`Advanced → Networks`; normalmente `dokploy-network`). Si la aplicación usa una red aislada,
+   conéctala a la misma red que Mailpit o agrégalas a una red común.
 2. Obtén el nombre DNS interno de Mailpit. Prueba primero con el nombre del servicio o del
    contenedor que muestra Dokploy:
 
    ```bash
-   # En el terminal del contenedor de Mi Proyecto:
+   # En el terminal del contenedor de la aplicación:
    getent hosts mailpit-workbench
    nc -zv mailpit-workbench 1025
    ```
@@ -93,7 +93,7 @@ red interna de Docker, nunca por el dominio público ni por el puerto `1025` pub
 
    Usa ese nombre exacto en `MAIL_HOST`.
 
-3. Configura el mailer de Mi Proyecto. Ejemplo para Laravel:
+3. Configura el mailer de la aplicación. Ejemplo para Laravel:
 
    ```env
    MAIL_MAILER=smtp
@@ -102,28 +102,28 @@ red interna de Docker, nunca por el dominio público ni por el puerto `1025` pub
    MAIL_USERNAME=
    MAIL_PASSWORD=
    MAIL_ENCRYPTION=null
-   MAIL_FROM_ADDRESS=dev@mi-proyecto.local
+   MAIL_FROM_ADDRESS=dev@example.test
    ```
 
    En otros frameworks: host interno, puerto `1025`, SMTP sin TLS (`secure=false`) y sin
    credenciales. Después del cambio, limpia caché de configuración si aplica
-   (`php artisan config:clear`) y redeploy/restart de Mi Proyecto.
+   (`php artisan config:clear`) y redeploy/restart de la aplicación.
 
-   Si Mi Proyecto usa un Compose con una red interna propia (por ejemplo `mi-proyecto-net: internal: true`),
-   el servicio que envía correo suele ser `worker`: añade `dokploy-network` a sus `networks` y
-   define en el entorno del stack `SMTP_HOST=<appName de Mailpit Workbench>`, `SMTP_PORT=1025`,
-   `SMTP_FROM` y, si quieres agrupar los correos en el workbench,
-   `SMTP_TAGS=wb.project.mi-proyecto`. Al desplegar, los logs del worker deben mostrar
-   `smtp verified` con el host y puerto internos.
+   Si la aplicación usa un Compose con una red interna propia (por ejemplo
+   `mi-proyecto-net: internal: true`), el servicio que envía correo suele ser `worker`: añade
+   `dokploy-network` a sus `networks` y define en el entorno del stack
+   `SMTP_HOST=<appName de Mailpit Workbench>`, `SMTP_PORT=1025`, `SMTP_FROM` y, si quieres agrupar
+   los correos en el workbench, `SMTP_TAGS=wb.project.mi-proyecto`. Al desplegar, los logs del
+   worker deben mostrar `smtp verified` con el host y puerto internos.
 
-4. Envía un correo de prueba desde Mi Proyecto (por ejemplo, un reset de contraseña). Abre la URL de
-   Mailpit Workbench con tu Basic Auth y el mensaje deberá aparecer en la bandeja.
+4. Envía un correo de prueba desde la aplicación (por ejemplo, un reset de contraseña). Abre la URL
+   de Mailpit Workbench con tu Basic Auth y el mensaje deberá aparecer en la bandeja.
 
-5. Si quieres aislar el SMTP para que solo Mi Proyecto pueda inyectar correo, crea una red Docker privada
-   y conecta solo Mi Proyecto y Mailpit; mantén Mailpit también en `dokploy-network` para Traefik. Como
-   alternativa, activa autenticación SMTP en Mailpit con `--smtp-auth-file` o `MP_SMTP_AUTH_FILE` y
-   configura las mismas credenciales en Mi Proyecto (sin TLS dentro de Docker necesitarás
-   `--smtp-auth-allow-insecure`, o configura TLS).
+5. Si quieres aislar el SMTP para que solo la aplicación pueda inyectar correo, crea una red Docker
+   privada y conecta solo la aplicación y Mailpit; mantén Mailpit también en `dokploy-network`
+   para Traefik. Como alternativa, activa autenticación SMTP en Mailpit con `--smtp-auth-file` o
+   `MP_SMTP_AUTH_FILE` y configura las mismas credenciales en la aplicación (sin TLS dentro de
+   Docker necesitarás `--smtp-auth-allow-insecure`, o configura TLS).
 
 ## 4. Alternativa: desplegar como Docker Compose
 
@@ -133,7 +133,7 @@ Si prefieres un stack Compose con volumen persistente y un hostname interno fijo
 fijar una versión concreta.
 
 - Añade un dominio al servicio `mailpit`, puerto `8025`, con HTTPS.
-- El alias de red `mailpit-workbench` queda disponible para Mi Proyecto en `dokploy-network`.
+- El alias de red `mailpit-workbench` queda disponible para la aplicación en `dokploy-network`.
 - En Dokploy, la interfaz de **Basic Auth** integrada está pensada para Applications; para un
   Compose crea el middleware en la configuración dinámica de Traefik:
 
@@ -155,7 +155,7 @@ fijar una versión concreta.
 - No publiques `1025`, `1110` ni `8026` en el host; solo el dominio HTTPS hacia `8025`.
 - Activa Basic Auth o SSO antes de compartir la URL.
 - Usa HTTPS con Let's Encrypt desde Dokploy/Traefik.
-- No uses el dominio público de Mailpit como servidor SMTP de Mi Proyecto; usa el host interno `:1025`.
+- No uses el dominio público de Mailpit como servidor SMTP de la aplicación; usa el host interno `:1025`.
 - Considera limitar `MP_MAX_MESSAGES`/`MP_MAX_AGE` y respaldar el volumen `/data` si los correos
   importan.
 - El workbench no tiene cuentas por usuario: toda persona autenticada ve todos los correos.

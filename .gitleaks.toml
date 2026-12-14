@@ -1,0 +1,23 @@
+title = "Mailpit Workbench secret and privacy scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "google-api-key-header"
+description = "Google API key literal in a config header"
+regex = '''(?i)X-Goog-Api-Key["']?\s*[:=]\s*["'][A-Za-z0-9._-]{20,}["']'''
+tags = ["secret", "google"]
+
+[[rules]]
+id = "local-developer-home-path"
+description = "Absolute developer home directory path"
+regex = '''/home/[A-Za-z0-9._-]+/(?:dev|projects|src|work)/'''
+tags = ["privacy"]
+
+[[allowlists]]
+description = "The scanner config itself contains rule definitions and placeholders"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^\.gitleaks\.local\.toml$''',
+]

@@ -41,7 +41,7 @@ Estado alternativo del segmented control "Links":
 - botón primario "Comprobar enlaces del mensaje" con icono de check.
 - antes de ejecutar, un estado vacío con icono de cadena y "Aún no se han comprobado los enlaces".
 - después de ejecutar, una tabla de 44 px con columnas URL, Código, Resultado y Acción. Ejemplos:
-  `https://mi-proyecto.test/voucher` · 200 · OK (verde); `https://cdn.mi-proyecto.test/logo.png` · 404 ·
+  `https://example.test/voucher` · 200 · OK (verde); `https://cdn.example.com/logo.png` · 404 ·
   Roto (rojo); un enlace omitido por timeout · 504 · Error (ámbar). Cada fila tiene "Abrir" y
   "Copiar URL".
 - si no hay enlaces: "No se detectaron enlaces" con explicación y botón "Volver a HTML check".

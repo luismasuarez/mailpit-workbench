@@ -35,9 +35,9 @@ solo contiene Caddy, `dist/` y `deploy/Caddyfile`. No hay secretos ni variables 
 como sustituto del contenedor oficial:
 
 ```bash
-docker build -f Dockerfile.mailpit -t ghcr.io/luismasuarez/mailpit-workbench:1.0.0 .
+docker build -f Dockerfile.mailpit -t ghcr.io/<owner>/mailpit-workbench:1.0.0 .
 docker run --rm -p 1025:1025 -p 8025:8025 \
-  ghcr.io/luismasuarez/mailpit-workbench:1.0.0
+  ghcr.io/<owner>/mailpit-workbench:1.0.0
 ```
 
 - Workbench (UI pública): <http://localhost:8025>
@@ -46,7 +46,7 @@ docker run --rm -p 1025:1025 -p 8025:8025 \
   workbench en `8025`, reescribe `Host`/`Origin` y mantiene la CSP estricta de `/view`.
 - El entrypoint reenvía sus argumentos a `/mailpit`, así que opciones como `--database`,
   `--ui-auth-file` o `--smtp-auth-file` siguen funcionando:
-  `docker run ... ghcr.io/luismasuarez/mailpit-workbench:1.0.0 --ui-auth-file /auth/mailpit.htpasswd`.
+  `docker run ... ghcr.io/<owner>/mailpit-workbench:1.0.0 --ui-auth-file /auth/mailpit.htpasswd`.
   No pases `--listen`: rompería el proxy interno.
 - Las variables `MP_*` de Mailpit siguen aplicando. El healthcheck reutiliza `/mailpit readyz`
   contra el puerto interno `8026`.

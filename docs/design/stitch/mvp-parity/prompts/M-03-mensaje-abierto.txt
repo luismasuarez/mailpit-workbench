@@ -7,7 +7,7 @@ calmada; no es una landing, no es un cliente de correo genérico y no es un dash
 Dirección visual: Instrument Glass. Un control room oscuro y luminoso. El chrome (sidebar y
 superficie principal, con el header integrado en esta última) es vidrio ahumado; los datos (tablas,
 formularios, código, inspector y preview de correo) son superficies sólidas. No copies la UI ni la
-marca de Mailpit o mi-consola; el acento es violeta, no cyan. La luz es direccional, no decorativa:
+marca de Mailpit u otra consola; el acento es violeta, no cyan. La luz es direccional, no decorativa:
 borde superior de 1 px, brillo interior y halos cortos en el acento violeta. Nada de glass dentro de
 glass; nada de glass en tablas, formularios, código o preview de correo.
 
@@ -67,7 +67,7 @@ densidad.
 HEADER DEL DETALLE
 
 Breadcrumb "Mi Proyecto › Inbox › Tu voucher está listo". Botón back circular a la izquierda. Título
-"Tu voucher está listo" 20/600. Línea meta: "Mi Proyecto <no-reply@mi-proyecto.local> · hace 2 min · 48 KB".
+"Tu voucher está listo" 20/600. Línea meta: "Mi Proyecto <no-reply@example.test> · hace 2 min · 48 KB".
 Tags en mono: "wb.project.mi-proyecto" (gestionado, sin x) y "wb.run.01J8Z9" si existe. A la derecha:
 botón secundario "Marcar como no leído" con icono de ojo tachado, botón ghost "Descargar .eml" con
 chevron, botón secundario "Abrir en Mailpit" con icono de enlace externo, flechas anterior/siguiente
@@ -99,7 +99,7 @@ ejecutes HTML en el documento principal.
 INSPECTOR
 
 Rail de 320 px con secciones separadas por bordes de 1 px y labels mono uppercase:
-- REMITENTE: Mi Proyecto, no-reply@mi-proyecto.local, avatar de iniciales "FR"; PARA: dev+qa@mi-proyecto.local;
+- REMITENTE: Mi Proyecto, no-reply@example.test, avatar de iniciales "MP"; PARA: dev+qa@example.test;
   FECHA: 09 dic 2026 · 10:42:18.
 - ETIQUETAS: chip "wb.project.mi-proyecto" con icono de proyecto y un botón "Cambiar proyecto"; debajo,
   chips de etiquetas no gestionadas con x y un combobox "Añadir etiqueta…" con sugerencias. En el

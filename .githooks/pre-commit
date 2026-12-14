@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks is not installed; install it before committing (or use git commit --no-verify)." >&2
+  exit 1
+fi
+
+config=".gitleaks.toml"
+tmp_config=""
+if [ -f ".gitleaks.local.toml" ]; then
+  tmp_config="$(mktemp)"
+  cat ".gitleaks.toml" ".gitleaks.local.toml" > "$tmp_config"
+  config="$tmp_config"
+  trap 'rm -f "$tmp_config"' EXIT
+fi
+
+gitleaks git --staged --pre-commit --config "$config" --redact --verbose .

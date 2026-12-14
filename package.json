@@ -19,6 +19,9 @@
     "test:e2e:ui": "playwright test --ui",
     "demo:record": "node scripts/record-demo.mjs",
     "gen:api": "openapi-typescript src/api/mailpit-openapi.json -o src/api/types.gen.ts",
+    "secrets:scan": "gitleaks git --config .gitleaks.toml --redact --verbose",
+    "secrets:scan:files": "gitleaks dir --config .gitleaks.toml --redact --verbose",
+    "prepare": "git config core.hooksPath .githooks || true",
     "check": "pnpm lint && pnpm typecheck && pnpm build"
   },
   "dependencies": {

@@ -4,6 +4,7 @@
 !.env.example
 .opencode/opencode.jsonc
 .opencode/*.local.jsonc
+.gitleaks.local.toml
 
 # Logs
 logs
