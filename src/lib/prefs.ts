@@ -20,6 +20,7 @@ export interface Preferences {
   pageSize: PageSize
   timeZone: string
   markReadOnOpen: boolean
+  browserNotifications: boolean
 }
 
 export function getBrowserTimeZone(): string {
@@ -38,6 +39,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pageSize: PAGE_SIZE_DEFAULT,
   timeZone: getBrowserTimeZone(),
   markReadOnOpen: true,
+  browserNotifications: false,
 }
 
 const FALLBACK_TIME_ZONES = [
@@ -128,6 +130,10 @@ export function parsePreferences(
       typeof record?.markReadOnOpen === 'boolean'
         ? record.markReadOnOpen
         : defaults.markReadOnOpen,
+    browserNotifications:
+      typeof record?.browserNotifications === 'boolean'
+        ? record.browserNotifications
+        : defaults.browserNotifications,
   }
 }
 

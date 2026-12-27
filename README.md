@@ -126,7 +126,9 @@ El plan S0–S11 está implementado y verificado:
 - `useCapabilities()` como fuente única de relay, spam, chaos, duplicados y `hideDeleteAllButton`.
 - `ErrorState` compartido y error boundary de ruta.
 - Preferencias locales: idioma (`system`/`en`/`es`), tema sistema/claro/oscuro, densidad, movimiento
-  reducido, filas por página, zona horaria y marcar leído al abrir.
+  reducido, filas por página, zona horaria, marcar leído al abrir y notificaciones del navegador.
+- Badge de no leídos en título/favicon (y `setAppBadge` si está soportado) y notificaciones de
+  escritorio con permiso explícito desde Ajustes › Bandeja.
 
 ## Idioma
 

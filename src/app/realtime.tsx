@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { keys } from '@/api/keys'
-import type { MailpitInfo } from '@/api/types'
+import type { MailpitInfo, MailpitMessageSummary } from '@/api/types'
 import { subscribeMailpitEvents } from '@/lib/mailpitEvents'
 
 const INVALIDATE_DEBOUNCE_MS = 350
@@ -11,11 +11,21 @@ const POLLING_INTERVAL_MS = 15_000
  * Bridges Mailpit WebSocket events into the Query cache. The socket is the
  * primary refresh path; polling only runs while it is closed.
  */
-export function useRealtime() {
+export interface RealtimeOptions {
+  /** Called for each WebSocket `new` event before the cache refreshes. */
+  onNewMessage?: (message: MailpitMessageSummary) => void
+}
+
+export function useRealtime(options: RealtimeOptions = {}) {
   const queryClient = useQueryClient()
   const [live, setLive] = useState(false)
   const hasConnected = useRef(false)
   const invalidateTimer = useRef<number | null>(null)
+  const onNewMessageRef = useRef(options.onNewMessage)
+
+  useEffect(() => {
+    onNewMessageRef.current = options.onNewMessage
+  }, [options.onNewMessage])
 
   useEffect(() => {
     const invalidateMessagesAndInfo = () => {
@@ -49,6 +59,7 @@ export function useRealtime() {
             )
             return
           case 'new':
+            onNewMessageRef.current?.(event.Data)
             invalidateMessagesAndInfo()
             return
           case 'update':

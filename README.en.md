@@ -129,7 +129,9 @@ The S0–S11 plan is implemented and verified:
 - `useCapabilities()` as the single source for relay, spam, chaos, duplicates and `hideDeleteAllButton`.
 - Shared `ErrorState` and route error boundary.
 - Local preferences: language (`system`/`en`/`es`), system/light/dark theme, density, reduced
-  motion, rows per page, time zone and mark as read on open.
+  motion, rows per page, time zone, mark as read on open and browser notifications.
+- Unread badge in the title/favicon (plus `setAppBadge` when supported) and desktop notifications
+  with explicit permission from Settings › Inbox.
 
 ## Language
 

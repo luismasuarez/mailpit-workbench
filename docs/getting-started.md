@@ -234,6 +234,33 @@ cuerpo.
   <https://mailpit.axllent.org/docs/api-v1/> y el subconjunto que consume el workbench en
   [`docs/product/mailpit-compatibility.md`](product/mailpit-compatibility.md).
 
+## Notificaciones y badge de pestaña
+
+Workbench refleja los correos no leídos en la pestaña del navegador:
+
+- El **título** muestra `(n)` delante de `Mailpit Workbench`.
+- El **favicon** lleva un contador de no leídos y se restaura cuando llega a `0`.
+- Si el navegador soporta `navigator.setAppBadge` (por ejemplo una PWA instalada), también se
+  actualiza el badge del sistema.
+- Las **notificaciones de escritorio** avisan de cada correo nuevo con remitente y asunto; al
+  pulsar la notificación se enfoca la pestaña y se abre ese mensaje. Hay un throttle de 2 s para
+  no encadenar avisos idénticos.
+
+Para activarlas ve a **Ajustes › Bandeja › Notificaciones del navegador** y pulsa **Activar
+notificaciones**. El navegador pedirá permiso; si lo deniegas, la propia fila lo indica y hay que
+volver a permitirlo en los ajustes del sitio y recargar. Una vez concedido, el interruptor permite
+silenciarlas sin retirar el permiso.
+
+Requisitos y límites:
+
+- `Notification` necesita un **contexto seguro**: `https://` o `http://localhost` /
+  `http://*.localhost` en navegadores modernos. En `http://127.0.0.1` también se considera local.
+- Las notificaciones funcionan mientras Workbench está abierta en una pestaña (aunque esté en
+  segundo plano). Con la pestaña cerrada harían falta Service Worker, Web Push y un backend de
+  suscripciones; Mailpit no lo ofrece.
+- En navegadores que no soportan notificaciones o `setAppBadge`, el título y el favicon siguen
+  funcionando y Ajustes muestra el estado correspondiente.
+
 ## Tests y verificación
 
 ```bash

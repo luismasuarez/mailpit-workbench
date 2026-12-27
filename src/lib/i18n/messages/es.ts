@@ -178,6 +178,18 @@ export const es: Record<MessageKey, string> = {
   'settings.mailbox.timeZone': 'Zona horaria',
   'settings.mailbox.timeZoneDescription':
     'Se usa en la búsqueda y en las fechas mostradas.',
+  'settings.mailbox.notifications': 'Notificaciones del navegador',
+  'settings.mailbox.notificationsDescription':
+    'Muestra una notificación de escritorio y marca la pestaña cuando llega un correo nuevo.',
+  'settings.mailbox.notificationsEnable': 'Activar notificaciones',
+  'settings.mailbox.notificationsUnsupported':
+    'Este navegador no admite notificaciones de escritorio.',
+  'settings.mailbox.notificationsInsecure':
+    'Las notificaciones de escritorio requieren HTTPS o localhost.',
+  'settings.mailbox.notificationsDenied':
+    'Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes del navegador y recarga.',
+  'notification.newMailTitle': 'Nuevo correo de {sender}',
+  'notification.unknownSender': 'Remitente desconocido',
 
   'settings.mailpit.description':
     'Estado, runtime y capacidades de la instancia configurada.',

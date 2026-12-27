@@ -72,6 +72,26 @@ describe('useRealtime', () => {
     expect(queryClient.getQueryState(keys.info)?.isInvalidated).toBe(true)
   })
 
+  it('forwards new messages to the notification callback', () => {
+    const queryClient = createTestQueryClient({ gcTime: Infinity })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    const onNewMessage = vi.fn()
+    renderHook(() => useRealtime({ onNewMessage }), { wrapper })
+    const summary = makeSummary({ ID: 'msg-new' })
+
+    act(() => {
+      handlers?.onEvent?.({ Type: 'new', Data: summary })
+    })
+    expect(onNewMessage).toHaveBeenCalledWith(summary)
+
+    act(() => {
+      handlers?.onEvent?.({ Type: 'stats', Data: { Total: 1, Unread: 1, Version: 'v1.35.1' } })
+    })
+    expect(onNewMessage).toHaveBeenCalledTimes(1)
+  })
+
   it('invalidates the affected detail on update and delete events', () => {
     const queryClient = createTestQueryClient({ gcTime: Infinity })
     queryClient.setQueryData(keys.message('msg-1'), {

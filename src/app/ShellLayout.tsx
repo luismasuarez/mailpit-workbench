@@ -11,6 +11,8 @@ import { tagLabel, UNASSIGNED } from '@/lib/tags'
 import { AppShell, type BreadcrumbEntry, type ShellStatus } from './AppShell'
 import { usePreferences } from './preferences-context'
 import { useRealtime } from './realtime'
+import { useMailNotifications } from './useBrowserNotifications'
+import { useUnreadBadge } from './useUnreadBadge'
 
 export function ShellLayout() {
   const { t } = useI18n()
@@ -18,7 +20,9 @@ export function ShellLayout() {
   const info = useInfo()
   const { tag: activeTag } = useActiveTag()
   const { selectTag } = useMailboxParams()
-  const { live } = useRealtime()
+  const notifyNewMessage = useMailNotifications()
+  const { live } = useRealtime({ onNewMessage: notifyNewMessage })
+  useUnreadBadge(info.data?.Unread ?? 0)
   const location = useLocation()
 
   const tags = info.data?.Tags ?? {}

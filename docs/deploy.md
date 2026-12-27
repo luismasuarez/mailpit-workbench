@@ -23,6 +23,9 @@ forward-auth/SSO, Kubernetes y CI usa [`docs/other-deployments.md`](other-deploy
 - **El workbench no tiene cuentas por usuario:** es un buzón compartido de un solo tenant. Toda
   persona autenticada en el borde ve todos los correos capturados y puede administrar tags, chaos o
   mensajes según los permisos de Mailpit.
+- **Las notificaciones del navegador requieren HTTPS y permiso explícito del usuario** (Ajustes ›
+  Bandeja); el título y el favicon con no leídos funcionan igualmente en contexto seguro. Con la
+  pestaña cerrada no hay notificaciones: Mailpit no dispone de Web Push/backend de suscripciones.
 
 ## Modos de despliegue
 

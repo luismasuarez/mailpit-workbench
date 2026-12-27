@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useI18n } from '@/app/i18n-context'
 import { usePreferences } from '@/app/preferences-context'
 import {
@@ -8,7 +8,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import {
+  notificationPermissionState,
+  requestNotificationPermission,
+  type NotificationState,
+} from '@/lib/browserNotifications'
 import {
   getTimeZoneOptions,
   PAGE_SIZE_OPTIONS,
@@ -24,6 +30,20 @@ export function MailboxSection() {
     () => getTimeZoneOptions(preferences.timeZone),
     [preferences.timeZone],
   )
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationState>(() => notificationPermissionState())
+
+  useEffect(() => {
+    const refresh = () => setNotificationPermission(notificationPermissionState())
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [])
+
+  const enableNotifications = async () => {
+    const next = await requestNotificationPermission()
+    setNotificationPermission(next)
+    if (next === 'granted') setPreference('browserNotifications', true)
+  }
 
   return (
     <SettingsSection
@@ -72,6 +92,60 @@ export function MailboxSection() {
           }
           aria-describedby="settings-mark-read-description"
         />
+      </SettingRow>
+
+      <SettingRow
+        id="settings-browser-notifications"
+        label={t('settings.mailbox.notifications')}
+        description={t('settings.mailbox.notificationsDescription')}
+      >
+        {notificationPermission === 'unsupported' ? (
+          <p
+            role="status"
+            className="max-w-[280px] text-xs text-muted-foreground"
+          >
+            {t('settings.mailbox.notificationsUnsupported')}
+          </p>
+        ) : notificationPermission === 'insecure' ? (
+          <p
+            role="status"
+            className="max-w-[280px] text-xs text-muted-foreground"
+          >
+            {t('settings.mailbox.notificationsInsecure')}
+          </p>
+        ) : notificationPermission === 'denied' ? (
+          <p
+            role="status"
+            className="max-w-[280px] text-xs text-muted-foreground"
+          >
+            {t('settings.mailbox.notificationsDenied')}
+          </p>
+        ) : notificationPermission === 'granted' ? (
+          <>
+            <Switch
+              id="settings-browser-notifications"
+              checked={preferences.browserNotifications}
+              onCheckedChange={(checked) =>
+                setPreference('browserNotifications', checked)
+              }
+              aria-describedby="settings-browser-notifications-description"
+            />
+            <span className="text-xs text-muted-foreground" aria-live="polite">
+              {preferences.browserNotifications
+                ? t('settings.appearance.on')
+                : t('settings.appearance.off')}
+            </span>
+          </>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void enableNotifications()}
+          >
+            {t('settings.mailbox.notificationsEnable')}
+          </Button>
+        )}
       </SettingRow>
 
       <SettingRow

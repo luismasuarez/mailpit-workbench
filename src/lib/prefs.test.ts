@@ -29,6 +29,7 @@ describe('preferences', () => {
       pageSize: 50,
       timeZone: 'UTC',
       markReadOnOpen: true,
+      browserNotifications: false,
     })
   })
 
@@ -41,6 +42,7 @@ describe('preferences', () => {
       pageSize: 75,
       timeZone: 'Mars/Olympus',
       markReadOnOpen: 'yes',
+      browserNotifications: 'yes',
     })
 
     expect(parsePreferences(raw, null, base)).toEqual(base)
@@ -77,6 +79,21 @@ describe('preferences', () => {
 
     const stored = JSON.parse(window.localStorage.getItem(PREFS_STORAGE_KEY) ?? '{}')
     expect(stored).toMatchObject({ version: 1, theme: 'light' })
+  })
+
+  it('parses the browser notification preference and falls back to disabled', () => {
+    expect(
+      parsePreferences(JSON.stringify({ browserNotifications: true }), null, base)
+        .browserNotifications,
+    ).toBe(true)
+    expect(
+      parsePreferences(JSON.stringify({ browserNotifications: false }), null, base)
+        .browserNotifications,
+    ).toBe(false)
+    expect(
+      parsePreferences(JSON.stringify({ browserNotifications: 'yes' }), null, base)
+        .browserNotifications,
+    ).toBe(false)
   })
 
   it('resolves system and explicit themes', () => {

@@ -174,6 +174,18 @@ export const en = {
     'When off, opening a message does not change its state.',
   'settings.mailbox.timeZone': 'Time zone',
   'settings.mailbox.timeZoneDescription': 'Used in search and in displayed dates.',
+  'settings.mailbox.notifications': 'Browser notifications',
+  'settings.mailbox.notificationsDescription':
+    'Shows a desktop notification and marks the tab when a new email arrives.',
+  'settings.mailbox.notificationsEnable': 'Enable notifications',
+  'settings.mailbox.notificationsUnsupported':
+    'This browser does not support desktop notifications.',
+  'settings.mailbox.notificationsInsecure':
+    'Desktop notifications require HTTPS or localhost.',
+  'settings.mailbox.notificationsDenied':
+    'Notifications are blocked for this site. Allow them in the browser settings and reload.',
+  'notification.newMailTitle': 'New mail from {sender}',
+  'notification.unknownSender': 'Unknown sender',
 
   'settings.mailpit.description':
     'Status, runtime and capabilities of the configured instance.',
