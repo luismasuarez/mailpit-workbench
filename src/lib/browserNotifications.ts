@@ -6,7 +6,7 @@ export type NotificationState =
   | 'unsupported'
   | 'insecure'
 
-export const NOTIFICATION_ICON = '/notification.png?v=4'
+export const NOTIFICATION_ICON = '/notification.png?v=5'
 
 /** Feature-detects the Notification API and its secure-context requirement. */
 export function notificationPermissionState(): NotificationState {

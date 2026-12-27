@@ -1,5 +1,5 @@
 export const APP_TITLE = 'Mailpit Workbench'
-export const FAVICON_BASE_HREF = '/favicon.svg?v=4'
+export const FAVICON_BASE_HREF = '/favicon.svg?v=5'
 
 const BADGE_BACKGROUND = '#dc2626'
 const BADGE_FOREGROUND = '#ffffff'

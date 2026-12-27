@@ -22,6 +22,7 @@ function faviconLink(): HTMLLinkElement | null {
  */
 export function useUnreadBadge(unread: number): void {
   const linkRef = useRef<HTMLLinkElement | null>(null)
+  const blobUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
     document.title = titleForUnread(unread)
@@ -32,13 +33,30 @@ export function useUnreadBadge(unread: number): void {
   }, [unread])
 
   useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current)
+        blobUrlRef.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
     if (!linkRef.current) linkRef.current = faviconLink()
     const link = linkRef.current
     if (!link) return
 
+    const clearBlobUrl = () => {
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current)
+        blobUrlRef.current = null
+      }
+    }
+
     // Always redraw from the pristine app icon. Reading link.href here would
     // compound badges on remounts or fast client-side transitions.
     const restoreBaseIcon = () => {
+      clearBlobUrl()
       link.setAttribute('href', FAVICON_BASE_HREF)
       link.setAttribute('type', 'image/svg+xml')
       link.setAttribute('sizes', 'any')
@@ -47,6 +65,15 @@ export function useUnreadBadge(unread: number): void {
     if (unread <= 0) return
 
     let cancelled = false
+    const applyPngIcon = (url: string, revokable: boolean) => {
+      const previous = blobUrlRef.current
+      link.setAttribute('href', url)
+      link.setAttribute('type', 'image/png')
+      link.setAttribute('sizes', '64x64')
+      blobUrlRef.current = revokable ? url : null
+      if (previous && previous !== url) URL.revokeObjectURL(previous)
+    }
+
     const image = new Image()
     image.onload = () => {
       if (cancelled) return
@@ -57,11 +84,24 @@ export function useUnreadBadge(unread: number): void {
         const ctx = canvas.getContext('2d')
         if (!ctx) return
         paintFaviconBadge(ctx, image, unread, FAVICON_SIZE)
-        // The generated badge is PNG. Update type/sizes too: Chromium tolerates
-        // a stale image/svg+xml hint, but Brave rejects the mismatched favicon.
-        link.setAttribute('href', canvas.toDataURL('image/png'))
-        link.setAttribute('type', 'image/png')
-        link.setAttribute('sizes', '64x64')
+
+        // Blob URLs work in Brave, which rejects data: favicons. Keep
+        // toDataURL as a fallback for older engines without canvas.toBlob.
+        if (
+          typeof canvas.toBlob === 'function' &&
+          typeof URL.createObjectURL === 'function'
+        ) {
+          canvas.toBlob((blob) => {
+            if (cancelled) return
+            if (!blob) {
+              restoreBaseIcon()
+              return
+            }
+            applyPngIcon(URL.createObjectURL(blob), true)
+          }, 'image/png')
+        } else {
+          applyPngIcon(canvas.toDataURL('image/png'), false)
+        }
       } catch {
         restoreBaseIcon()
       }
