@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Check, CircleHelp, Copy, ExternalLink, Inbox, MailOpen, Server, Settings, Tag } from 'lucide-react'
+import { Check, CircleHelp, Copy, ExternalLink, Inbox, Server, Settings, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Sidebar,
@@ -59,9 +59,13 @@ export function AppSidebar({ tags, activeTag, onSelectTag, status }: AppSidebarP
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Mailpit Workbench">
               <Link to="/">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <MailOpen className="size-4" />
-                </span>
+                <img
+                  src="/logo.svg"
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="size-8 shrink-0"
+                />
                 <span className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-medium">Mailpit Workbench</span>
                   <span className="truncate text-xs text-muted-foreground">local mail</span>

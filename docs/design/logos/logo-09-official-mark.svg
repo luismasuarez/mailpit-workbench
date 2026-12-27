@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Mailpit Workbench — marca</title>
+  <desc id="desc">Bandeja de entrada con ranura, línea violeta y punto de notificación.</desc>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="14" r="10.5" fill="#7561d4" fill-opacity=".2" />
+    <path
+      d="M7 25h14l4.5 6.5h13L43 25h14v19a7 7 0 0 1-7 7H14a7 7 0 0 1-7-7V25Z"
+      stroke="currentColor"
+      stroke-width="3"
+    />
+    <path d="M20 18h24" stroke="currentColor" stroke-width="3" opacity=".55" />
+    <path d="M24 38h16" stroke="#7561d4" stroke-width="3" />
+    <circle cx="48" cy="14" r="5.5" fill="#7561d4" />
+  </g>
+</svg>

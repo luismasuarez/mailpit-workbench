@@ -1,18 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#7561d4" />
-  <path
-    d="M18 22h28v20a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V22Z"
-    fill="none"
-    stroke="#ffffff"
-    stroke-linejoin="round"
-    stroke-width="3"
-  />
-  <path
-    d="M18 30h9l3 4h4l3-4h9"
-    fill="none"
-    stroke="#ffffff"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    stroke-width="3"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="title desc">
+  <title id="title">Mailpit Workbench</title>
+  <desc id="desc">Bandeja de entrada con ranura, línea violeta y punto de notificación.</desc>
+  <defs>
+    <linearGradient id="bg" x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#173035" />
+      <stop offset=".52" stop-color="#101f22" />
+      <stop offset="1" stop-color="#091315" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(32 19) rotate(90) scale(30 32)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7561d4" stop-opacity=".42" />
+      <stop offset=".55" stop-color="#7561d4" stop-opacity=".12" />
+      <stop offset="1" stop-color="#7561d4" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mark" x1="10" y1="14" x2="52" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" />
+      <stop offset="1" stop-color="#ded9f7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="23" y1="15" x2="47" y2="45" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a99bff" />
+      <stop offset=".55" stop-color="#7561d4" />
+      <stop offset="1" stop-color="#6551c5" />
+    </linearGradient>
+    <linearGradient id="rim" x1="5" y1="2" x2="59" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".22" />
+      <stop offset=".42" stop-color="#ffffff" stop-opacity=".05" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".12" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14.5" fill="url(#bg)" />
+  <rect width="64" height="64" rx="14.5" fill="url(#glow)" />
+  <rect x=".625" y=".625" width="62.75" height="62.75" rx="13.875" fill="none" stroke="url(#rim)" stroke-width="1.25" />
+  <g transform="translate(-1.5 3.2) scale(.86)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="14" r="10.5" fill="#7561d4" fill-opacity=".2" />
+    <path d="M7 25h14l4.5 6.5h13L43 25h14v19a7 7 0 0 1-7 7H14a7 7 0 0 1-7-7V25Z" stroke="url(#mark)" stroke-width="3.2" />
+    <path d="M20 18h24" stroke="url(#mark)" stroke-width="3.2" opacity=".55" />
+    <path d="M24 38h16" stroke="url(#accent)" stroke-width="3.2" />
+    <circle cx="48" cy="14" r="5.5" fill="url(#accent)" />
+  </g>
 </svg>

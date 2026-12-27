@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/design/logos/logo-09-official-icon.svg" width="96" height="96" alt="Mailpit Workbench" />
+</p>
+
 # Mailpit Workbench
 
 [English](README.en.md) · **Español**
