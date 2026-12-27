@@ -87,7 +87,7 @@ describe('browserNotifications', () => {
     expect(fake.title).toBe('Nuevo correo de sender@example.test')
     expect(fake.options).toMatchObject({
       body: 'Asunto de prueba',
-      icon: '/favicon.svg',
+      icon: '/notification.png?v=2',
       tag: 'mailpit-msg-42',
     })
 

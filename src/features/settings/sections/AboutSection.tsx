@@ -34,12 +34,23 @@ export function AboutSection() {
         aria-labelledby="settings-about-workbench"
         className="border-b border-border-soft py-4"
       >
-        <h3 id="settings-about-workbench" className="text-sm font-semibold">
-          Mailpit Workbench
-        </h3>
-        <p className="mt-1 font-mono text-xs text-muted-foreground">
-          v{__APP_VERSION__}
-        </p>
+        <div className="flex items-center gap-3">
+          <img
+            src="/logo.svg"
+            alt=""
+            width={40}
+            height={40}
+            className="size-10 shrink-0"
+          />
+          <div>
+            <h3 id="settings-about-workbench" className="text-sm font-semibold">
+              Mailpit Workbench
+            </h3>
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
+              v{__APP_VERSION__}
+            </p>
+          </div>
+        </div>
         <p className="mt-2 max-w-[60ch] text-xs text-muted-foreground">
           {t('settings.about.unofficial')}
         </p>
