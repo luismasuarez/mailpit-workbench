@@ -37,7 +37,7 @@ beforeEach(() => {
   link.id = 'app-favicon'
   link.rel = 'icon'
   link.type = 'image/svg+xml'
-  link.setAttribute('href', '/favicon.svg?v=3')
+  link.setAttribute('href', '/favicon.svg?v=4')
   document.head.append(link)
 })
 
@@ -72,12 +72,14 @@ describe('useUnreadBadge', () => {
       expect(icon?.getAttribute('href')).toBe('data:image/png;base64,badge'),
     )
     expect(context.fillText).toHaveBeenCalledWith('3', expect.any(Number), expect.any(Number))
+    expect(icon?.getAttribute('type')).toBe('image/png')
     expect(document.head.querySelector<HTMLLinkElement>('link[href="/favicon.ico"]')).not.toBeNull()
 
     rerender({ unread: 0 })
 
     expect(document.title).toBe(APP_TITLE)
-    expect(icon?.getAttribute('href')).toBe('/favicon.svg?v=3')
+    expect(icon?.getAttribute('href')).toBe('/favicon.svg?v=4')
+    expect(icon?.getAttribute('type')).toBe('image/svg+xml')
     expect(setAppBadge).toHaveBeenCalledWith(0)
     Reflect.deleteProperty(navigator, 'setAppBadge')
   })

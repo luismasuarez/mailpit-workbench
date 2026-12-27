@@ -38,7 +38,12 @@ export function useUnreadBadge(unread: number): void {
 
     // Always redraw from the pristine app icon. Reading link.href here would
     // compound badges on remounts or fast client-side transitions.
-    link.setAttribute('href', FAVICON_BASE_HREF)
+    const restoreBaseIcon = () => {
+      link.setAttribute('href', FAVICON_BASE_HREF)
+      link.setAttribute('type', 'image/svg+xml')
+      link.setAttribute('sizes', 'any')
+    }
+    restoreBaseIcon()
     if (unread <= 0) return
 
     let cancelled = false
@@ -52,13 +57,17 @@ export function useUnreadBadge(unread: number): void {
         const ctx = canvas.getContext('2d')
         if (!ctx) return
         paintFaviconBadge(ctx, image, unread, FAVICON_SIZE)
+        // The generated badge is PNG. Update type/sizes too: Chromium tolerates
+        // a stale image/svg+xml hint, but Brave rejects the mismatched favicon.
         link.setAttribute('href', canvas.toDataURL('image/png'))
+        link.setAttribute('type', 'image/png')
+        link.setAttribute('sizes', '64x64')
       } catch {
-        link.setAttribute('href', FAVICON_BASE_HREF)
+        restoreBaseIcon()
       }
     }
     image.onerror = () => {
-      if (!cancelled) link.setAttribute('href', FAVICON_BASE_HREF)
+      if (!cancelled) restoreBaseIcon()
     }
     image.src = FAVICON_BASE_HREF
 
