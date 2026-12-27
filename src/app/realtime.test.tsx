@@ -64,6 +64,10 @@ describe('useRealtime', () => {
     act(() => {
       handlers?.onEvent?.({ Type: 'new', Data: makeSummary() })
     })
+    expect(queryClient.getQueryData<MailpitInfo>(keys.info)).toMatchObject({
+      Messages: 10,
+      Unread: 4,
+    })
     act(() => {
       vi.advanceTimersByTime(400)
     })

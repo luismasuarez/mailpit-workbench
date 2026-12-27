@@ -60,6 +60,15 @@ export function useRealtime(options: RealtimeOptions = {}) {
             return
           case 'new':
             onNewMessageRef.current?.(event.Data)
+            queryClient.setQueryData<MailpitInfo>(keys.info, (current) =>
+              current
+                ? {
+                    ...current,
+                    Messages: current.Messages + 1,
+                    Unread: current.Unread + (event.Data.Read ? 0 : 1),
+                  }
+                : current,
+            )
             invalidateMessagesAndInfo()
             return
           case 'update':
@@ -90,8 +99,9 @@ export function useRealtime(options: RealtimeOptions = {}) {
   useEffect(() => {
     if (live) return
 
+    // Keep polling even in background tabs: timers are throttled by browsers,
+    // but the unread badge still catches up when the WebSocket is unavailable.
     const interval = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return
       void queryClient.invalidateQueries({ queryKey: keys.allMessages })
       void queryClient.invalidateQueries({ queryKey: keys.info })
     }, POLLING_INTERVAL_MS)

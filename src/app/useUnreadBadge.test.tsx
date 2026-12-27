@@ -29,9 +29,15 @@ const context = {
 
 beforeEach(() => {
   vi.stubGlobal('Image', FakeImage)
+  const legacy = document.createElement('link')
+  legacy.rel = 'icon'
+  legacy.setAttribute('href', '/favicon.ico')
+  document.head.append(legacy)
   const link = document.createElement('link')
+  link.id = 'app-favicon'
   link.rel = 'icon'
-  link.setAttribute('href', '/favicon.svg')
+  link.type = 'image/svg+xml'
+  link.setAttribute('href', '/favicon.svg?v=3')
   document.head.append(link)
 })
 
@@ -61,16 +67,17 @@ describe('useUnreadBadge', () => {
 
     expect(document.title).toBe(`(3) ${APP_TITLE}`)
     expect(setAppBadge).toHaveBeenCalledWith(3)
-    const icon = document.head.querySelector<HTMLLinkElement>('link[rel~="icon"]')
+    const icon = document.head.querySelector<HTMLLinkElement>('#app-favicon')
     await waitFor(() =>
       expect(icon?.getAttribute('href')).toBe('data:image/png;base64,badge'),
     )
     expect(context.fillText).toHaveBeenCalledWith('3', expect.any(Number), expect.any(Number))
+    expect(document.head.querySelector<HTMLLinkElement>('link[href="/favicon.ico"]')).not.toBeNull()
 
     rerender({ unread: 0 })
 
     expect(document.title).toBe(APP_TITLE)
-    expect(icon?.getAttribute('href')).toBe('/favicon.svg')
+    expect(icon?.getAttribute('href')).toBe('/favicon.svg?v=3')
     expect(setAppBadge).toHaveBeenCalledWith(0)
     Reflect.deleteProperty(navigator, 'setAppBadge')
   })
