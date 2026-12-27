@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.0](https://github.com/luismasuarez/mailpit-workbench/compare/v1.1.0...v1.2.0) (2026-12-27)
+
+
+### Added
+
+* **brand:** apply the inbox-signal logo across the workbench ([8342d76](https://github.com/luismasuarez/mailpit-workbench/commit/8342d7678d8cfd9a57911fa57ab0f9d911aed8df))
+* **notifications:** add unread tab badges and browser notifications ([cece8db](https://github.com/luismasuarez/mailpit-workbench/commit/cece8db1cde699965ced22a7a60c963f8db9624b))
+
+
+### Fixed
+
+* **brand:** keep a single SVG favicon for unread badges ([d16e80b](https://github.com/luismasuarez/mailpit-workbench/commit/d16e80b68a7251168f51fbf45101ea982584ed29))
+* **brand:** ship ico, png, manifest and cache-busted favicons ([32462b4](https://github.com/luismasuarez/mailpit-workbench/commit/32462b44a399955eb36e54fd54bf3c551da0b6d0))
+* **deploy:** revalidate app shell and cache hashed assets ([57fbc1c](https://github.com/luismasuarez/mailpit-workbench/commit/57fbc1ce6524c28e57574fe50f953ca49e96d0e3))
+* **favicon:** update MIME type for generated badge in Brave ([598dceb](https://github.com/luismasuarez/mailpit-workbench/commit/598dcebced4524e2d705d599c57ca6b1bdd66f52))
+* **favicon:** use blob URLs for Brave unread badges ([949d30b](https://github.com/luismasuarez/mailpit-workbench/commit/949d30bcc5ed19d4c6acdde390f5643b280fb6f0))
+
 ## [1.1.0](https://github.com/luismasuarez/mailpit-workbench/compare/v1.0.0...v1.1.0) (2026-12-14)
 
 
